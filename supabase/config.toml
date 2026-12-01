@@ -1,0 +1,49 @@
+# Supabase CLI configuration for LOCAL development (`npm run db:start`).
+# Keys omitted here fall back to the CLI defaults. Hosted-project auth settings
+# must be mirrored manually in the Dashboard (see docs/DATABASE.md -> "Hosted setup").
+
+project_id = "electra-marketplace"
+
+[api]
+enabled = true
+# Only `public` is exposed through the Data API. The `private` schema (helper and
+# trigger functions) is intentionally NOT listed here.
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enabled = true
+# The app uses emailed one-time codes (not magic links), so these redirect URLs only
+# matter if a link-based flow is added later. `electramarketplace` is the scheme in app.json.
+site_url = "electramarketplace://"
+additional_redirect_urls = ["electramarketplace://**", "exp://**"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+# Keep in sync with `passwordSchema` in src/features/auth/schemas/authSchemas.ts
+minimum_password_length = 8
+password_requirements = "letters_digits"
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+secure_password_change = true
+otp_length = 6
+otp_expiry = 3600
+
+# Templates emit a numeric code ({{ .Token }}) that the user types into the app.
+# This avoids deep-link handling for confirmation and password recovery.
+[auth.email.template.confirmation]
+subject = "Your Electra verification code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Your Electra password reset code"
+content_path = "./supabase/templates/recovery.html"

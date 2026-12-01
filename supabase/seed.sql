@@ -1,0 +1,8 @@
+-- Local development seed data. Runs after migrations on `supabase db reset`.
+--
+-- Intentionally empty: users (and therefore profiles) must be created through
+-- Supabase Auth so that the `on_auth_user_created` trigger path is exercised exactly
+-- as in production. Sign up through the app; local emails (verification and reset
+-- codes) are captured by the local mail inbox shown in `npx supabase status`.
+--
+-- Do NOT put real personal data or production credentials in this file.
