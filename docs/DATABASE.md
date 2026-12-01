@@ -121,7 +121,7 @@ Rules: never edit an applied migration; every new table follows the RLS + revoke
 
 ## Generated types
 
-`src/lib/supabase/database.types.ts` is generated from the migrations with `pnpm db:types` and must be committed. CI regenerates it against a fresh database and fails on any difference. The current file was written by hand to match the first migration; the first `pnpm db:types` run replaces it with generator output, which must then be committed.
+`src/lib/supabase/database.types.ts` is generated from the migrations with `pnpm db:types` and must be committed. CI regenerates it against a fresh database and fails on any difference.
 
 ## Tests
 
