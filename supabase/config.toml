@@ -4,13 +4,20 @@
 
 project_id = "electra-marketplace"
 
+# Ports are offset from the CLI defaults (5432x) so Electra's local stack can run alongside
+# other local Supabase projects.
 [api]
 enabled = true
+port = 56321
 # Only `public` is exposed through the Data API. The `private` schema (helper and
 # trigger functions) is intentionally NOT listed here.
 schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
+
+[db]
+port = 56322
+shadow_port = 56320
 
 [db.seed]
 enabled = true
@@ -31,7 +38,7 @@ minimum_password_length = 8
 password_requirements = "letters_digits"
 
 [auth.email]
-enable_signup = true
+enabled = true
 enable_confirmations = true
 double_confirm_changes = true
 secure_password_change = true
