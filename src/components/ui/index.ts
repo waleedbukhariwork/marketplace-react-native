@@ -1,4 +1,5 @@
 export { AppText, type AppTextProps } from './AppText'
+export { BrandMark, type BrandMarkProps } from './BrandMark'
 export { Button, type ButtonProps } from './Button'
 export { Column, type ColumnProps } from './Column'
 export { EmptyState, type EmptyStateProps } from './EmptyState'

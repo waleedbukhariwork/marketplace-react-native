@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><radialGradient id="aurA" cx="250" cy="200" r="620" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#2B45B8" stop-opacity="0.85"/><stop offset="1" stop-color="#2B45B8" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="aurB" cx="860" cy="900" r="560" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#0E7C92" stop-opacity="0.55"/><stop offset="1" stop-color="#0E7C92" stop-opacity="0"/>
+</radialGradient><linearGradient id="ink" x1="300" y1="270" x2="740" y2="760" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#B4C8FF"/><stop offset="0.55" stop-color="#7FB2FF"/><stop offset="1" stop-color="#46E2F6"/>
+</linearGradient>
+<filter id="halo" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="34"/></filter>
+<filter id="soft" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter></defs><rect width="1024" height="1024" fill="#0A0D1A"/>
+<rect width="1024" height="1024" fill="url(#aurA)"/>
+<rect width="1024" height="1024" fill="url(#aurB)"/><g transform="translate(512 512) scale(1.14) translate(-512 -512)">
+<path d="M672 318H352V706H672" fill="none" stroke="url(#ink)" stroke-width="88" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M352 512H520" fill="none" stroke="url(#ink)" stroke-width="88" stroke-linecap="round"/>
+<circle cx="672" cy="512" r="92" fill="#22D3EE" opacity="0.55" filter="url(#halo)"/>
+<circle cx="672" cy="512" r="47" fill="#3DE0F5"/>
+<circle cx="672" cy="512" r="19" fill="#FFFFFF" filter="url(#soft)"/>
+</g></svg>

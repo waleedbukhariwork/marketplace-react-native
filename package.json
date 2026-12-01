@@ -24,7 +24,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types --lang typescript --schema public > src/lib/supabase/database.types.ts && prettier --write src/lib/supabase/database.types.ts",
-    "db:types:check": "bash scripts/check-db-types.sh"
+    "db:types:check": "bash scripts/check-db-types.sh",
+    "brand:build": "node scripts/brand/build-brand-assets.mjs"
   },
   "jest": {
     "preset": "jest-expo",

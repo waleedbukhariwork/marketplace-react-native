@@ -296,9 +296,10 @@ const importsAndExports = [
 		rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax] },
 	},
 	{
-		// Expo Router requires default exports for routes, layouts and +html.
-		name: 'imports-exports/routes',
-		files: ['src/app/**'],
+		// Default exports are allowed only where the platform dictates them: Expo Router routes,
+		// and ambient declarations describing default-exported asset modules.
+		name: 'imports-exports/platform-defaults',
+		files: ['src/app/**', 'src/types/**/*.d.ts'],
 		rules: { 'import/no-default-export': 'off' },
 	},
 ]
