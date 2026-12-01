@@ -1,41 +1,217 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# AGENTS.md: Electra Marketplace
 
-## Expo has changed — do not trust your training data
+Instructions for AI coding agents (and humans) working in this repository. Read this fully before changing code. Deeper detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE.md](docs/DATABASE.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/DECISIONS.md](docs/DECISIONS.md).
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+## Hard rules (apply to every change, every time)
 
-1. Read the major version of the `expo` package in `package.json`.
+1. **Security first, end to end.** Every feature is secure in the database (RLS, grants, constraints, trusted functions), in the transport (typed clients, timeouts, validated responses) and in the app (validated input, no leaked errors or secrets). UI-level checks are never the security boundary.
+2. **Centralized, one place to change.** Anything shared lives in exactly one module and is reused everywhere (see [Centralized building blocks](#centralized-building-blocks)). Never re-implement error handling, form setup, API calls, loading/error states, routes, query keys, config values or copy inline. If something new will be shared, centralize it first.
+3. **Consistent layering across the whole repo.** Every feature follows the same layers and data flow (see [Layering](#layering)). No shortcuts across layers.
+4. **Consistency, scalability, reliability.** Same patterns for the same problems. Code must behave correctly on slow/offline networks, expired sessions and malformed input.
+5. **Zero AI slop.** Code and docs read like they were written by a careful senior engineer: precise names, no filler, no redundant abstractions, no dead code, no speculative features.
+6. **Comments only where needed.** One short line explaining _why_ (a constraint, a security reason, a non-obvious decision). Never restate what the code says, never narrate, no banner comments.
+7. **The owner controls migrations and git.** Agents never apply database migrations (`supabase db push`, SQL against hosted projects) and never `git push`. Agents `git commit` **only when the owner explicitly asks in that moment**, then as logical, focused commits (one concern each: e.g. tooling, database, a feature, docs), with professional Conventional Commit messages (`type(scope): imperative summary` plus a body explaining why), and **no `Co-Authored-By` or other attribution trailers**.
+8. **One import/export standard, everywhere.** Every file follows [Imports and exports](#imports-and-exports). It is enforced by TypeScript (`verbatimModuleSyntax`) and ESLint; never disable or bypass it.
+9. **Every decision supports these rules.** If a requested approach conflicts with them, say so and propose a compliant alternative.
+
+## Product context
+
+Electra is a multi-vendor electronics marketplace, launching in Pakistan and designed for later international expansion. This repo is the **iOS/Android app** (Expo + React Native) for two account types:
+
+- **Customer**: discovers and buys electronics.
+- **Vendor**: runs a store and sells products.
+
+Super Admin is a **separate web app**. Never build admin features into this app.
+
+Implemented: app foundation, design system, authentication (sign-up, email verification by code, sign-in, password reset by code, sign-out, session restoration), customer/vendor route separation, `profiles` + `stores` with RLS. Not built yet: catalog, cart, orders, payments.
+
+## Expo has changed: do not trust your training data
+
+Expo ships breaking changes every SDK release. Before writing code that touches an Expo, EAS, or React Native API:
+
+1. Read the `expo` major version in `package.json` (currently **SDK 58**, React Native 0.88, React 19.3).
 2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+3. For anything else, fetch https://docs.expo.dev/llms.txt and follow links to the specific page. Never answer from memory.
+
+Same for Supabase (`@supabase/supabase-js` v2), TanStack Query v5, Zod v4 and pnpm: check current docs or the installed type definitions before using an API.
 
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+This project uses **pnpm** (pinned in `packageManager`; settings in `pnpm-workspace.yaml`).
 
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+pnpm install                    # install (dependency build scripts are deny-by-default; see pnpm-workspace.yaml)
+pnpm expo install <package>     # ALWAYS use to add deps: resolves SDK-compatible versions (--dev for dev deps)
+pnpm start                      # Expo dev server
+pnpm ios | pnpm android
+pnpm typecheck                  # tsc --noEmit
+pnpm lint                       # expo lint (ESLint flat config + Prettier)
+pnpm format                     # prettier --write .
+pnpm test                       # Jest
+pnpm check                      # typecheck + lint + test: run before declaring work done
+pnpm db:start | db:stop         # local Supabase (Docker)
+pnpm db:reset                   # re-apply migrations + seed to the LOCAL database
+pnpm test:db                    # pgTAP database tests (local)
+pnpm db:types                   # regenerate src/lib/supabase/database.types.ts (needs db:start)
+pnpm db:types:check             # fail if generated types drift from migrations (CI runs this)
+pnpm dlx expo-doctor            # diagnose dependency/config issues
 ```
 
-Run lint and typecheck before declaring any task done.
+## Layering
 
-## Navigation & Routing
+```text
+src/app (route)            thin: re-exports a screen; root layout owns guards
+  → features/<f>/screens   compose components; read hooks; no data access
+  → features/<f>/hooks     TanStack Query useQuery/useMutation with queryKeys
+  → features/<f>/services  the ONLY place that calls Supabase / external APIs; return typed data or throw AppError
+  → lib/supabase/client | lib/api/httpClient
+  → Postgres (RLS, grants, constraints) / external service
+```
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+These boundaries are **enforced by ESLint** (`layering/*` blocks in `eslint.config.js`); a violation fails `pnpm lint` and CI. Never disable the rule; if a boundary is genuinely wrong, change it in `eslint.config.js` with an ADR.
 
-## Building with EAS
+- Screens and feature components never import services, the Supabase client/SDK or `lib/api`. Type-only `@supabase/*` imports are allowed.
+- Hooks and feature providers reach data only through their own feature's services (relative imports).
+- Services never import React, React Native, Expo Router, TanStack or components.
+- A feature may use another feature's hooks and components, never its services.
+- `components/ui` imports only `theme` and `i18n`. `components/form` imports `ui` and react-hook-form. `components/shared` may use `lib` but no feature code.
+- `lib` never imports features, components or the app shell. `config`, `i18n` and `theme` import nothing app-level.
+- Route files contain no logic (only `_layout.tsx` guards and the `index.tsx` redirect).
+- Tests sit in `__tests__/` next to the code; never inside `src/app/`.
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+## Imports and exports
 
-## Rules
+Enforced by `verbatimModuleSyntax` (tsconfig) and the `imports-exports/*` + `layering/*` blocks in `eslint.config.js`. Most ordering issues auto-fix with `pnpm exec eslint . --fix`.
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+**Exports**
+
+- Named exports only. Default exports exist only where Expo Router requires them (`src/app/**`): route files are `export { XScreen as default } from '@/features/...'`.
+- Never `export *`. Index files (`components/ui`, `components/form`, `i18n`, `lib/errors`, `lib/api`, `theme`) list every public name explicitly, so a module's API is deliberate.
+- Types are exported with `type` (`export { Button, type ButtonProps }`). No mutable exports (`export let`).
+
+**Imports**
+
+- Paths: relative only inside the current module (same feature or folder), never climbing more than one level (`../../` is an error). Everything else uses the `@/` alias.
+- A module with an index file is imported through it (`@/components/ui`, never `@/components/ui/Button`). Inside that module, import siblings directly, never the module's own index.
+- Type-only imports use `type` (`import type { X }`, or inline `import { a, type X }` when mixed).
+- Order, alphabetised, one blank line between groups: (1) packages, (2) `@/` aliases, (3) relative. No duplicate imports of the same module.
+- No import cycles. No importing package internals (`*/build/*`, `*/dist/*`, `*/src/*`) or `src/...` paths. Only declared dependencies; devDependencies only in tests and config.
+- No dynamic `import()` or `require()` in app code (tests may use `jest.requireActual`).
+- Side-effect-only imports are allow-listed (`react-native-url-polyfill/auto`); add to the list only with review.
+- `process.env` is read only in `src/config/env.ts`, which validates values and rejects secret keys.
+
+## Centralized building blocks
+
+Use these. Do not create parallel versions.
+
+| Concern                                                | One place                                                       | Use it like                                                                     |
+| ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| App constants (timeouts, stale times, retries, splash) | `src/config/app.ts`                                             | `appConfig.network.requestTimeoutMs`                                            |
+| Route paths                                            | `src/config/routes.ts`                                          | `router.push(routes.signIn)` (never string literals)                            |
+| Public env config + secret-key guard                   | `src/config/env.ts`                                             | `env.supabaseUrl`                                                               |
+| Error type                                             | `src/lib/errors/AppError.ts`                                    | `AppError { kind, userMessage, code }`                                          |
+| Error normalisation                                    | `src/lib/errors/toAppError.ts`                                  | `toAppError(e)`, `getErrorMessage(e)`                                           |
+| All user-facing copy (screens, errors, validation)     | `src/i18n` (`en.ts` catalog)                                    | `copy.auth.signIn.title`, `formatMessage(copy.x, { email })`                    |
+| Error logging / monitoring seam                        | `src/lib/logger.ts` + query/mutation caches in `queryClient.ts` | automatic for queries/mutations; `logger.error` elsewhere                       |
+| Supabase client                                        | `src/lib/supabase/client.ts`                                    | services only                                                                   |
+| Supabase result handling                               | `src/lib/supabase/result.ts`                                    | `throwIfError(error)`, `unwrap(response)`                                       |
+| External REST APIs                                     | `src/lib/api/httpClient.ts`                                     | `client.get(path, { schema })`; without a schema the result is `unknown`        |
+| Timeouts / cancellation                                | `src/lib/api/fetchWithTimeout.ts`                               | used by both clients                                                            |
+| Query client, retry policy                             | `src/lib/query/queryClient.ts`                                  | provided in `AppProviders`                                                      |
+| Query keys                                             | `src/lib/query/queryKeys.ts`                                    | `queryKeys.profile.own(id)`                                                     |
+| Offline / foreground behaviour                         | `src/lib/query/appLifecycle.ts`                                 | wired once in `AppProviders`; queries pause offline, mutations fail fast        |
+| Connectivity in UI                                     | `useIsOnline` / `OfflineBanner` (root layout)                   | `const isOnline = useIsOnline()`                                                |
+| Forms                                                  | `src/lib/forms/useZodForm.ts`                                   | `const { control, submit } = useZodForm(schema, { defaultValues })`             |
+| Form fields                                            | `src/components/form`                                           | `FormTextField`, `FormEmailField`, `FormPasswordField purpose`, `FormCodeField` |
+| Validation schemas                                     | `src/features/<f>/schemas`                                      | shared by forms and services                                                    |
+| Inline errors / success notices                        | `InlineMessage` (`components/ui`)                               | `<InlineMessage message={getErrorMessage(m.error)} />`                          |
+| Full-screen loading                                    | `LoadingView`                                                   |                                                                                 |
+| Error screen with retry                                | `ErrorState`                                                    |                                                                                 |
+| Query loading/error/content                            | `QueryStateView` (`components/shared`)                          | `<QueryStateView query={q}>{(data) => …}</QueryStateView>`                      |
+| Button loading                                         | `Button loading`                                                |                                                                                 |
+| Layout spacing                                         | `Column gap` + `theme` tokens                                   | no ad-hoc spacing numbers                                                       |
+| Design tokens / theming                                | `src/theme`                                                     | `useThemedStyles(createStyles)`                                                 |
+| Session                                                | `AuthProvider` / `useAuth`                                      |                                                                                 |
+| Route decision                                         | `resolveAppRoute` + `useAppRoute`                               |                                                                                 |
+
+## Coding standards
+
+- **TypeScript strict** + `noUncheckedIndexedAccess`. No `any` (lint error), no `@ts-ignore`, no non-null assertions to silence nullability. Use `unknown` and validate at boundaries (Zod).
+- Prettier formatting (tabs, single quotes, no semicolons, width 100): run `pnpm format`.
+- Function components with named exports; route files `export { X as default }`. Small focused files; extract only for real reuse or a clear responsibility.
+- Styling: `StyleSheet.create` + tokens. No hard-coded colors, sizes or spacing. Icons via `expo-symbols`; never emoji.
+- Text through `AppText`; every string comes from `copy` (no literals in components, schemas or errors).
+- Right-to-left safe: use `start`/`end` (`paddingStart`, `marginEnd`, `start:`), never `left`/`right`, for layout. Icons with direction must flip in RTL. Safe-area `edges` are physical and stay `left`/`right`.
+- Accessibility: roles and labels on every interactive element, touch targets ≥ 48, announced errors, Dynamic Type supported.
+- Naming: components/screens `PascalCase.tsx`; hooks `useThing.ts`; services `thingService.ts`; schemas `thingSchemas.ts`; routes kebab-case; SQL snake_case; policies `"<table>: <who> can <what>"`.
+
+## State management
+
+- **Server state → TanStack Query** via feature hooks and `queryKeys`. Never copy server data into React state or a store.
+- **Session → `AuthProvider`.** **Forms → `useZodForm`.** **Local UI → `useState`.**
+- Zustand is not installed. Add it only for genuinely shared client-only state, with an ADR.
+- Mutations never auto-retry. Query retries only for network/timeout/rate-limit (`shouldRetry`).
+
+## Supabase and API rules
+
+- One Supabase client; called only from `features/*/services`, always through `throwIfError`/`unwrap`.
+- Select explicit columns (never `select('*')`).
+- UI shows only `AppError.userMessage` (via `getErrorMessage`), never raw backend text.
+- External APIs: `createHttpClient` with a Zod `schema` on every call. No Axios.
+- Never trust client-provided prices, totals, ownership, roles or stock. Compute and enforce them in the database or trusted server code.
+- Schema change: new migration → pgTAP tests → `pnpm db:types` (commit the result; CI fails on drift) → docs/DATABASE.md.
+
+## Authentication rules
+
+- Session state comes only from `onAuthStateChange` in `AuthProvider`. Don't call other `supabase.auth.*` methods inside that callback.
+- Navigation after auth events is automatic (`resolveAppRoute` + `Stack.Protected`). Never `router.replace` home after sign-in.
+- New app area: add to `AppRoute`, root layout guard, `APP_ROUTE_HREF`, `routes`, and tests.
+- Email flows use one-time codes (`verifyOtp`), not deep links. Route params are untrusted: validate them (`useEmailParam`).
+
+## Security requirements
+
+- Only the **publishable** key ships. `env.ts` refuses secret/service_role keys; never weaken it. No secrets in `EXPO_PUBLIC_*`.
+- Every `public` table: RLS enabled, `revoke all … from anon, authenticated`, explicit column-level grants for writes, per-operation policies `to authenticated` using `(select auth.uid())`, indexes on policy columns, pgTAP tests for allowed **and** denied cases.
+- Privileged columns (roles, status, ownership, prices, stock) are never client-writable.
+- `security definer` functions: `private` schema, `set search_path = ''`, fully-qualified names, execute revoked from `public, anon, authenticated`.
+- Never use `user_metadata` for authorization. Never log tokens, passwords, sessions or personal data.
+- New dependencies: review install scripts; keep `allowBuilds` deny-by-default.
+
+## Testing
+
+- Unit-test pure logic; component-test screens (validation, loading, error states); router tests via `expo-router/testing-library`; pgTAP for every policy.
+- `@testing-library/react-native` v14: `render`, `renderHook`, `fireEvent` are **async**; always `await`.
+- Mock Supabase with `jest.mock('@/lib/supabase/client', () => jest.requireActual('@/test-utils/supabaseMock'))`. No real network in Jest.
+- Never report a test as passing unless it ran. If it couldn't run (e.g. no Docker), say so.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on `main`: `pnpm check` + `pnpm format:check`, then a fresh local Postgres with all migrations, `pnpm test:db` and `pnpm db:types:check`. Keep it green; never skip or weaken a step to merge.
+
+## Migrations
+
+- Create with `pnpm supabase migration new <name>`; verify locally with `pnpm db:reset` + `pnpm test:db`.
+- Never edit a migration that has been applied to a shared environment.
+- **Agents never apply migrations to hosted projects.** The owner runs `supabase db push`.
+
+## Dependencies
+
+- Add with `pnpm expo install`; verify SDK compatibility; prefer Expo modules; record the reason in docs/DECISIONS.md.
+- Rejected for now: Axios, UI kits, animation libraries, Zustand (until needed), AsyncStorage for sessions.
+
+## Expo rules
+
+- `ios/` and `android/` are generated (CNG) and git-ignored. Configure native behaviour in `app.json` / config plugins.
+- Native libraries outside Expo Go need a development build (`pnpm expo run:ios|android` or EAS).
+- EAS CLI: `pnpm dlx eas-cli@latest <command>`.
+
+## Never
+
+- Ship or commit a secret / service_role key, or put secrets in `EXPO_PUBLIC_*`.
+- Disable RLS, write `using (true)` policies, or grant broad privileges to make something work.
+- Apply migrations, commit or push.
+- Add admin features or payment processing without an explicit, reviewed task.
+- Duplicate a centralized concern instead of using or extending it.
+- Suppress type or lint errors to pass checks.
+- Edit generated native folders or applied migrations.
+- Change architecture without updating docs/ARCHITECTURE.md and adding an ADR.
