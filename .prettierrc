@@ -1,0 +1,14 @@
+{
+	"useTabs": true,
+	"singleQuote": true,
+	"jsxSingleQuote": true,
+	"semi": false,
+	"trailingComma": "all",
+	"printWidth": 100,
+	"overrides": [
+		{
+			"files": ["*.json", "*.md", "*.yml", "*.yaml", "*.toml"],
+			"options": { "useTabs": false, "tabWidth": 2 }
+		}
+	]
+}

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "electra-marketplace",
+    "name": "Electra",
     "slug": "electra-marketplace",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -31,9 +31,14 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "image": "./assets/images/splash-icon.png",
+            "backgroundColor": "#0B0D12"
+          }
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,0 +1,12 @@
+# pnpm reads its settings from this file (not package.json). Single-project repo: no `packages`.
+
+# Dependency install scripts are blocked unless reviewed and listed here.
+allowBuilds:
+  # Only compiles from source when explicitly requested; prebuilt binaries ship as optional deps.
+  '@parcel/watcher': false
+
+# Expo supports pnpm's default isolated node_modules from SDK 54. If a native library fails to
+# resolve, fall back with:
+# nodeLinker: hoisted
+minimumReleaseAgeExclude:
+  - '@testing-library/react-native@14.1.1'

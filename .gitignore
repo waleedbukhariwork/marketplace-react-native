@@ -39,3 +39,16 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# All env files except the template (EXPO_PUBLIC_* values are not secret, but keep
+# environment-specific config out of source control).
+.env
+.env.*
+!.env.example
+
+# Supabase local state
+supabase/.branches
+supabase/.temp
+
+# Test output
+coverage/
