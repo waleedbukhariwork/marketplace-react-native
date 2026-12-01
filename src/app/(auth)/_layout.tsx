@@ -1,14 +1,11 @@
 import { Stack } from 'expo-router'
 
+import { useStackScreenOptions } from '@/components/shared/useStackScreenOptions'
+
 export default function AuthLayout() {
+	const screenOptions = useStackScreenOptions()
 	return (
-		<Stack
-			screenOptions={{
-				title: '',
-				headerShadowVisible: false,
-				headerBackButtonDisplayMode: 'minimal',
-			}}
-		>
+		<Stack screenOptions={screenOptions}>
 			<Stack.Screen name='welcome' options={{ headerShown: false }} />
 			<Stack.Screen name='sign-in' />
 			<Stack.Screen name='sign-up' />
