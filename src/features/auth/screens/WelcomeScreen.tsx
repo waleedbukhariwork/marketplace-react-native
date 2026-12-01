@@ -1,17 +1,14 @@
 import { router } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
 import { StyleSheet, View } from 'react-native'
 
-import { AppText, Button, Screen } from '@/components/ui'
+import { AppText, BrandMark, Button, Screen } from '@/components/ui'
 import { routes } from '@/config/routes'
 import { copy } from '@/i18n'
-import { layout, radius, spacing, useThemedStyles, type Theme } from '@/theme'
+import { spacing } from '@/theme'
 
 const t = copy.auth.welcome
 
 export function WelcomeScreen() {
-	const styles = useThemedStyles(createStyles)
-
 	return (
 		<Screen
 			footer={
@@ -38,17 +35,11 @@ export function WelcomeScreen() {
 			}
 		>
 			<View style={styles.hero}>
-				<View style={styles.mark} accessibilityElementsHidden importantForAccessibility='no'>
-					<SymbolView
-						name={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }}
-						size={layout.iconSize.xl}
-						tintColor={styles.markIcon.color}
-					/>
-				</View>
-				<AppText variant='display' accessibilityRole='header'>
+				<BrandMark size={88} decorative style={styles.mark} />
+				<AppText variant='display' align='center' accessibilityRole='header'>
 					{copy.app.name}
 				</AppText>
-				<AppText variant='body' color='textSecondary' style={styles.tagline}>
+				<AppText variant='body' color='textSecondary' align='center' style={styles.tagline}>
 					{copy.app.tagline}
 				</AppText>
 			</View>
@@ -56,18 +47,8 @@ export function WelcomeScreen() {
 	)
 }
 
-const createStyles = ({ colors }: Theme) =>
-	StyleSheet.create({
-		hero: { flex: 1, justifyContent: 'center', gap: spacing.md },
-		mark: {
-			width: 72,
-			height: 72,
-			borderRadius: radius.xl,
-			alignItems: 'center',
-			justifyContent: 'center',
-			backgroundColor: colors.primary,
-			marginBottom: spacing.md,
-		},
-		markIcon: { color: colors.onPrimary },
-		tagline: { maxWidth: 340 },
-	})
+const styles = StyleSheet.create({
+	hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+	mark: { marginBottom: spacing.md },
+	tagline: { maxWidth: 340 },
+})

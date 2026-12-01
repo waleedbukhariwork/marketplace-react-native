@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 
-import { AppText, Column, Screen } from '@/components/ui'
+import { AppText, BrandMark, Column, Screen } from '@/components/ui'
 import { spacing } from '@/theme'
 
 export interface AuthFormScreenProps {
@@ -12,13 +12,14 @@ export interface AuthFormScreenProps {
 
 export function AuthFormScreen({ title, subtitle, children }: AuthFormScreenProps) {
 	return (
-		<Screen scroll edges={['bottom', 'left', 'right']}>
+		<Screen scroll centerContent edges={['bottom', 'left', 'right']}>
 			<Column gap='sm' style={styles.header}>
-				<AppText variant='title' accessibilityRole='header'>
+				<BrandMark size={48} decorative style={styles.mark} />
+				<AppText variant='title' align='center' accessibilityRole='header'>
 					{title}
 				</AppText>
 				{subtitle ? (
-					<AppText variant='body' color='textSecondary'>
+					<AppText variant='body' color='textSecondary' align='center'>
 						{subtitle}
 					</AppText>
 				) : null}
@@ -29,5 +30,6 @@ export function AuthFormScreen({ title, subtitle, children }: AuthFormScreenProp
 }
 
 const styles = StyleSheet.create({
-	header: { marginBottom: spacing.xl },
+	header: { alignItems: 'center', marginBottom: spacing.xl },
+	mark: { marginBottom: spacing.md },
 })
