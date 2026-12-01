@@ -7,6 +7,8 @@ import { layout, spacing, useThemedStyles, type Theme } from '@/theme'
 export interface ScreenProps {
 	children: ReactNode
 	scroll?: boolean
+	/** Vertically centers content that fits; taller content starts at the top and scrolls. */
+	centerContent?: boolean
 	/** Pinned below the content, above the keyboard. */
 	footer?: ReactNode
 	/** Omit 'top' when a navigation header already insets it. */
@@ -17,6 +19,7 @@ export interface ScreenProps {
 export function Screen({
 	children,
 	scroll = false,
+	centerContent = false,
 	footer,
 	edges = ['top', 'bottom', 'left', 'right'],
 	testID,
@@ -25,15 +28,16 @@ export function Screen({
 
 	const body = scroll ? (
 		<ScrollView
-			contentContainerStyle={styles.scrollContent}
+			contentContainerStyle={[styles.scrollContent, centerContent && styles.centered]}
 			keyboardShouldPersistTaps='handled'
 			keyboardDismissMode='interactive'
 			showsVerticalScrollIndicator={false}
+			testID='screen-scroll'
 		>
 			<View style={styles.inner}>{children}</View>
 		</ScrollView>
 	) : (
-		<View style={[styles.inner, styles.fill]}>{children}</View>
+		<View style={[styles.inner, styles.fill, centerContent && styles.centered]}>{children}</View>
 	)
 
 	return (
@@ -53,7 +57,9 @@ const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
 		root: { flex: 1, backgroundColor: colors.background },
 		fill: { flex: 1 },
+		// flexGrow lets short content fill the viewport (so it can center) and long content scroll.
 		scrollContent: { flexGrow: 1, paddingVertical: spacing.xl },
+		centered: { justifyContent: 'center' },
 		inner: {
 			width: '100%',
 			maxWidth: layout.maxContentWidth,
