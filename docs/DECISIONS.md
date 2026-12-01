@@ -159,6 +159,18 @@ Append new decisions at the end. Don't rewrite history: supersede an entry with 
 - **Reason.** One predictable shape for every file, safer public APIs, early detection of cycles and supply-chain mistakes, and one audited place for configuration access. Verified with deliberate violations: every rule fired.
 - **Trade-offs.** `import/no-cycle` adds lint time as the codebase grows; keep `ignoreExternal`.
 
+## ADR-024: Electra brand mark and generated platform assets
+
+- **Decision.** The mark is a monoline "E" whose middle stroke ends in a power-on LED node: the letter, electronics and connection in one shape. The dark variant uses a blue-to-cyan gradient with a glowing node on an aurora background; the light variant is ink with a brand-blue node. `scripts/brand/build-brand-assets.mjs` writes the SVG sources (`assets/brand`) and renders every PNG at exact size with headless Chrome (no new dependencies): a full-bleed iOS icon without alpha, Android adaptive foreground/background/monochrome within the 66% safe zone, light and dark splash images matching the app backgrounds, favicon, and @1x/@2x/@3x in-app marks.
+- **Reason.** One definition drives every surface, so the brand stays consistent and is easy to revise.
+- **Trade-offs.** Regeneration needs Chrome (`CHROME_PATH` to override). Splash background colors in `app.json` duplicate the theme tokens because JSON can't import them; keep them in sync.
+
+## ADR-025: Opaque native headers
+
+- **Context.** On iOS 26 (Liquid Glass) native-stack headers default to transparent, so content rendered under the back button.
+- **Decision.** `useStackScreenOptions` sets `headerTransparent: false` with the theme background for every stack that shows a header.
+- **Trade-offs.** No glass blur behind auth headers, which carry only a back button.
+
 ## Dependencies added
 
 | Package                                                                                             | Why                                                                |

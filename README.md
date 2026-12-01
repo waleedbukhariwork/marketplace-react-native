@@ -114,6 +114,16 @@ pnpm check        # all three
 pnpm test:db      # pgTAP RLS/trigger tests against local Supabase (Docker)
 ```
 
+## Brand assets
+
+The logo and all app icons and splash images are generated from one definition:
+
+```bash
+pnpm brand:build   # writes assets/brand/*.svg and every platform PNG (requires Google Chrome)
+```
+
+Edit the mark in `scripts/brand/build-brand-assets.mjs`, never the PNGs directly.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on pull requests and pushes to `main`:

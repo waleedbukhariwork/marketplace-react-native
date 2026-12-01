@@ -99,40 +99,43 @@ Enforced by `verbatimModuleSyntax` (tsconfig) and the `imports-exports/*` + `lay
 - No dynamic `import()` or `require()` in app code (tests may use `jest.requireActual`).
 - Side-effect-only imports are allow-listed (`react-native-url-polyfill/auto`); add to the list only with review.
 - `process.env` is read only in `src/config/env.ts`, which validates values and rejects secret keys.
+- Images used by code live in `src/assets` and are imported as `@/assets/...` (typed by `src/types/assets.d.ts`). App icons and splash images in `assets/images` are generated: never edit them by hand.
 
 ## Centralized building blocks
 
 Use these. Do not create parallel versions.
 
-| Concern                                                | One place                                                       | Use it like                                                                     |
-| ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| App constants (timeouts, stale times, retries, splash) | `src/config/app.ts`                                             | `appConfig.network.requestTimeoutMs`                                            |
-| Route paths                                            | `src/config/routes.ts`                                          | `router.push(routes.signIn)` (never string literals)                            |
-| Public env config + secret-key guard                   | `src/config/env.ts`                                             | `env.supabaseUrl`                                                               |
-| Error type                                             | `src/lib/errors/AppError.ts`                                    | `AppError { kind, userMessage, code }`                                          |
-| Error normalisation                                    | `src/lib/errors/toAppError.ts`                                  | `toAppError(e)`, `getErrorMessage(e)`                                           |
-| All user-facing copy (screens, errors, validation)     | `src/i18n` (`en.ts` catalog)                                    | `copy.auth.signIn.title`, `formatMessage(copy.x, { email })`                    |
-| Error logging / monitoring seam                        | `src/lib/logger.ts` + query/mutation caches in `queryClient.ts` | automatic for queries/mutations; `logger.error` elsewhere                       |
-| Supabase client                                        | `src/lib/supabase/client.ts`                                    | services only                                                                   |
-| Supabase result handling                               | `src/lib/supabase/result.ts`                                    | `throwIfError(error)`, `unwrap(response)`                                       |
-| External REST APIs                                     | `src/lib/api/httpClient.ts`                                     | `client.get(path, { schema })`; without a schema the result is `unknown`        |
-| Timeouts / cancellation                                | `src/lib/api/fetchWithTimeout.ts`                               | used by both clients                                                            |
-| Query client, retry policy                             | `src/lib/query/queryClient.ts`                                  | provided in `AppProviders`                                                      |
-| Query keys                                             | `src/lib/query/queryKeys.ts`                                    | `queryKeys.profile.own(id)`                                                     |
-| Offline / foreground behaviour                         | `src/lib/query/appLifecycle.ts`                                 | wired once in `AppProviders`; queries pause offline, mutations fail fast        |
-| Connectivity in UI                                     | `useIsOnline` / `OfflineBanner` (root layout)                   | `const isOnline = useIsOnline()`                                                |
-| Forms                                                  | `src/lib/forms/useZodForm.ts`                                   | `const { control, submit } = useZodForm(schema, { defaultValues })`             |
-| Form fields                                            | `src/components/form`                                           | `FormTextField`, `FormEmailField`, `FormPasswordField purpose`, `FormCodeField` |
-| Validation schemas                                     | `src/features/<f>/schemas`                                      | shared by forms and services                                                    |
-| Inline errors / success notices                        | `InlineMessage` (`components/ui`)                               | `<InlineMessage message={getErrorMessage(m.error)} />`                          |
-| Full-screen loading                                    | `LoadingView`                                                   |                                                                                 |
-| Error screen with retry                                | `ErrorState`                                                    |                                                                                 |
-| Query loading/error/content                            | `QueryStateView` (`components/shared`)                          | `<QueryStateView query={q}>{(data) => …}</QueryStateView>`                      |
-| Button loading                                         | `Button loading`                                                |                                                                                 |
-| Layout spacing                                         | `Column gap` + `theme` tokens                                   | no ad-hoc spacing numbers                                                       |
-| Design tokens / theming                                | `src/theme`                                                     | `useThemedStyles(createStyles)`                                                 |
-| Session                                                | `AuthProvider` / `useAuth`                                      |                                                                                 |
-| Route decision                                         | `resolveAppRoute` + `useAppRoute`                               |                                                                                 |
+| Concern                                                | One place                                                       | Use it like                                                                          |
+| ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| App constants (timeouts, stale times, retries, splash) | `src/config/app.ts`                                             | `appConfig.network.requestTimeoutMs`                                                 |
+| Route paths                                            | `src/config/routes.ts`                                          | `router.push(routes.signIn)` (never string literals)                                 |
+| Public env config + secret-key guard                   | `src/config/env.ts`                                             | `env.supabaseUrl`                                                                    |
+| Error type                                             | `src/lib/errors/AppError.ts`                                    | `AppError { kind, userMessage, code }`                                               |
+| Error normalisation                                    | `src/lib/errors/toAppError.ts`                                  | `toAppError(e)`, `getErrorMessage(e)`                                                |
+| All user-facing copy (screens, errors, validation)     | `src/i18n` (`en.ts` catalog)                                    | `copy.auth.signIn.title`, `formatMessage(copy.x, { email })`                         |
+| Error logging / monitoring seam                        | `src/lib/logger.ts` + query/mutation caches in `queryClient.ts` | automatic for queries/mutations; `logger.error` elsewhere                            |
+| Supabase client                                        | `src/lib/supabase/client.ts`                                    | services only                                                                        |
+| Supabase result handling                               | `src/lib/supabase/result.ts`                                    | `throwIfError(error)`, `unwrap(response)`                                            |
+| External REST APIs                                     | `src/lib/api/httpClient.ts`                                     | `client.get(path, { schema })`; without a schema the result is `unknown`             |
+| Timeouts / cancellation                                | `src/lib/api/fetchWithTimeout.ts`                               | used by both clients                                                                 |
+| Query client, retry policy                             | `src/lib/query/queryClient.ts`                                  | provided in `AppProviders`                                                           |
+| Query keys                                             | `src/lib/query/queryKeys.ts`                                    | `queryKeys.profile.own(id)`                                                          |
+| Offline / foreground behaviour                         | `src/lib/query/appLifecycle.ts`                                 | wired once in `AppProviders`; queries pause offline, mutations fail fast             |
+| Connectivity in UI                                     | `useIsOnline` / `OfflineBanner` (root layout)                   | `const isOnline = useIsOnline()`                                                     |
+| Forms                                                  | `src/lib/forms/useZodForm.ts`                                   | `const { control, submit } = useZodForm(schema, { defaultValues })`                  |
+| Form fields                                            | `src/components/form`                                           | `FormTextField`, `FormEmailField`, `FormPasswordField purpose`, `FormCodeField`      |
+| Validation schemas                                     | `src/features/<f>/schemas`                                      | shared by forms and services                                                         |
+| Inline errors / success notices                        | `InlineMessage` (`components/ui`)                               | `<InlineMessage message={getErrorMessage(m.error)} />`                               |
+| Full-screen loading                                    | `LoadingView`                                                   |                                                                                      |
+| Error screen with retry                                | `ErrorState`                                                    |                                                                                      |
+| Query loading/error/content                            | `QueryStateView` (`components/shared`)                          | `<QueryStateView query={q}>{(data) => …}</QueryStateView>`                           |
+| Button loading                                         | `Button loading`                                                |                                                                                      |
+| Layout spacing                                         | `Column gap` + `theme` tokens                                   | no ad-hoc spacing numbers                                                            |
+| Design tokens / theming                                | `src/theme`                                                     | `useThemedStyles(createStyles)`                                                      |
+| Logo                                                   | `BrandMark` (`components/ui`); art in `assets/brand`            | `<BrandMark size={48} decorative />`; regenerate assets with `pnpm brand:build`      |
+| Native stack headers                                   | `useStackScreenOptions` (`components/shared`)                   | `<Stack screenOptions={useStackScreenOptions()}>`: opaque, themed, never overlapping |
+| Session                                                | `AuthProvider` / `useAuth`                                      |                                                                                      |
+| Route decision                                         | `resolveAppRoute` + `useAppRoute`                               |                                                                                      |
 
 ## Coding standards
 
