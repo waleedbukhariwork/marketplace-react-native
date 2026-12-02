@@ -18,6 +18,7 @@ import { flipInRtl, layout, motion, spacing, useThemedStyles, type Theme } from 
 
 import type { AppliedFilter } from '../components/filterLabels'
 import { ProductListing } from '../components/ProductListing'
+import { leaveSearch } from '../components/searchNavigation'
 import { recordSearch } from '../hooks/recentSearches'
 import { useCategory } from '../hooks/useCatalog'
 import { useSearchCorrection } from '../hooks/useSearch'
@@ -55,14 +56,12 @@ export function SearchResultsScreen() {
 		recordSearch(text)
 		update(emptyFilters(null, text))
 	}
-	const goBack = () => (router.canGoBack() ? router.back() : router.replace(routes.shopHome))
-
 	const bar = (
 		<View style={styles.bar}>
 			<IconButton
 				icon={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
 				accessibilityLabel={t.back}
-				onPress={goBack}
+				onPress={leaveSearch}
 				style={flipInRtl}
 			/>
 			<SearchField

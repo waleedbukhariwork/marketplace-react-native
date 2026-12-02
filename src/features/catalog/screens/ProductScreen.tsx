@@ -61,36 +61,37 @@ export function ProductScreen() {
 
 	if (slug === null) return <ProductUnavailable category={null} />
 
-	if (product.data === undefined) {
-		// Loading, offline or failed; the product renders below once it has arrived.
-		return (
-			<Screen edges={['bottom', 'left', 'right']} centerContent={product.isError}>
-				<QueryStateView
-					query={product}
-					errorTitle={t.loadFailedTitle}
-					skeleton={<ProductDetailSkeleton />}
-				>
-					{() => null}
-				</QueryStateView>
-			</Screen>
-		)
-	}
-
-	// A listed product always has an active variant; without one there is nothing to sell.
-	if (product.data === null || product.data.variants.length === 0) {
-		// Withdrawn while open, or a link to something no longer sold: the category it was last
-		// seen in is the closest useful place to send the buyer.
-		const seen = recentlyViewed.find((entry) => entry.slug === slug)
-		return <ProductUnavailable category={seen?.category ?? null} />
-	}
-
 	return (
-		<ProductDetailView
-			product={product.data}
-			variantParam={params.variant}
-			refreshError={product.isRefetchError ? product.error : null}
-			refetch={product.refetch}
-		/>
+		<QueryStateView
+			query={product}
+			errorTitle={t.loadFailedTitle}
+			skeleton={<ProductDetailSkeleton />}
+			// The page shows a failed refresh inside its scroll view.
+			showRefreshError={false}
+			frame={(placeholder, { isError }) => (
+				<Screen edges={['bottom', 'left', 'right']} centerContent={isError}>
+					{placeholder}
+				</Screen>
+			)}
+		>
+			{(detail) =>
+				// A listed product always has an active variant; without one there is nothing to sell.
+				detail === null || detail.variants.length === 0 ? (
+					// Withdrawn while open, or a link to something no longer sold: the category it was
+					// last seen in is the closest useful place to send the buyer.
+					<ProductUnavailable
+						category={recentlyViewed.find((entry) => entry.slug === slug)?.category ?? null}
+					/>
+				) : (
+					<ProductDetailView
+						product={detail}
+						variantParam={params.variant}
+						refreshError={product.isRefetchError ? product.error : null}
+						refetch={product.refetch}
+					/>
+				)
+			}
+		</QueryStateView>
 	)
 }
 

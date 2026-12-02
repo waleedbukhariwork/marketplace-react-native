@@ -6,12 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AppText, Button, Chip, IconButton, Price, RemoteImage, SearchField } from '@/components/ui'
 import { appConfig } from '@/config/app'
-import { hrefs, routes } from '@/config/routes'
+import { hrefs } from '@/config/routes'
 import { copy, formatMessage } from '@/i18n'
 import { useDebouncedValue } from '@/lib/time/useDebouncedValue'
 import { flipInRtl, layout, motion, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 import { suggestionParts } from '../components/searchLabels'
+import { leaveSearch } from '../components/searchNavigation'
 import { clearRecentSearches, recordSearch, useRecentSearches } from '../hooks/recentSearches'
 import { useSearchSuggestions } from '../hooks/useSearch'
 import { normalizeSearchQuery } from '../schemas/catalogSchemas'
@@ -39,8 +40,6 @@ export function SearchScreen() {
 		router.replace(hrefs.searchResults({ query: normalized, categorySlug }))
 	}
 
-	const goBack = () => (router.canGoBack() ? router.back() : router.replace(routes.shopHome))
-
 	return (
 		<SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
 			<Stack.Screen options={{ headerShown: false }} />
@@ -48,7 +47,7 @@ export function SearchScreen() {
 				<IconButton
 					icon={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
 					accessibilityLabel={t.back}
-					onPress={goBack}
+					onPress={leaveSearch}
 					style={flipInRtl}
 				/>
 				<SearchField
