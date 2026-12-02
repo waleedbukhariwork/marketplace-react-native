@@ -16,6 +16,9 @@ import {
 import type { WishlistItem } from '../types'
 
 const itemKey = (item: WishlistItem) => item.productId
+// Module scope: a stable `select` keeps the same Set until the ids change, so hearts do not
+// re-render on every render of their screen.
+const toIdSet = (ids: string[]) => new Set(ids)
 
 /** Saved product ids; empty for guests. Drives every heart in the shop. */
 export function useWishlistIds() {
@@ -25,7 +28,7 @@ export function useWishlistIds() {
 		queryFn: ({ signal }) => listWishlistIds(signal),
 		staleTime: appConfig.wishlist.staleTimeMs,
 		enabled: userId !== null,
-		select: (ids) => new Set(ids),
+		select: toIdSet,
 	})
 }
 

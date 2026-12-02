@@ -19,7 +19,8 @@ export interface WishlistButtonProps {
 
 /**
  * Save or remove a product. Guests are asked to sign in and the save then finishes by itself;
- * the UI is optimistic, the server decides (customers only, listed products, 200 at most).
+ * the UI is optimistic, the server decides (customers only, listed products, up to
+ * `appConfig.wishlist.maxItems`).
  */
 export function WishlistButton({ product, appearance = 'plain' }: WishlistButtonProps) {
 	const styles = useThemedStyles(createStyles)
