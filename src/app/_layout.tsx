@@ -57,6 +57,9 @@ function RootNavigator() {
 				<Stack.Protected guard={route === 'auth'}>
 					<Stack.Screen name='(auth)' />
 				</Stack.Protected>
+				<Stack.Protected guard={route === 'recovery'}>
+					<Stack.Screen name='(recovery)' />
+				</Stack.Protected>
 				<Stack.Protected guard={route === 'customer'}>
 					<Stack.Screen name='customer' />
 				</Stack.Protected>

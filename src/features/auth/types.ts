@@ -9,5 +9,8 @@ export type AuthStatus = 'initializing' | 'signed_out' | 'signed_in'
 
 export type SignUpResult =
 	| { status: 'signed_in' }
-	// Also returned for an already-registered email, so sign-up can't reveal which emails exist.
+	// Also returned for a registered but unverified email: Supabase sends it a fresh code.
 	| { status: 'verification_required'; email: string }
+
+/** Why a one-time code was emailed. Each purpose has its own resend cooldown. */
+export type CodePurpose = 'signup' | 'recovery'

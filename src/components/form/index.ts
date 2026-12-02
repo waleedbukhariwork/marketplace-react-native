@@ -1,6 +1,5 @@
 export { FormOtpField, type FormOtpFieldProps } from './FormOtpField'
 export {
-	FormCodeField,
 	FormEmailField,
 	FormPasswordField,
 	FormTextField,

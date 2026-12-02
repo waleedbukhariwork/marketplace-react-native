@@ -71,15 +71,3 @@ export function FormPasswordField<T extends FieldValues>({
 		/>
 	)
 }
-
-export function FormCodeField<T extends FieldValues>(props: FormFieldProps<T>) {
-	return (
-		<FormTextField
-			keyboardType='number-pad'
-			autoComplete='one-time-code'
-			textContentType='oneTimeCode'
-			maxLength={10}
-			{...props}
-		/>
-	)
-}
