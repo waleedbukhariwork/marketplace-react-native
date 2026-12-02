@@ -1,14 +1,14 @@
-import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
 import { appConfig } from '@/config/app'
-import { deviceKeys, readDeviceValue, writeDeviceValue } from '@/lib/storage/deviceStore'
+import { createDeviceStore, useStore } from '@/lib/storage/createStore'
+import { deviceKeys } from '@/lib/storage/deviceStore'
 
 import { normalizeSearchQuery } from '../schemas/catalogSchemas'
 
 /*
- * The buyer's recent searches, newest first. Device-only by design (plan: search text is never
- * stored on the server); kept across launches in device storage.
+ * The buyer's recent searches, newest first. Device-only by design: what someone searches for is
+ * personal, so it never reaches the server. Kept across launches in device storage.
  */
 const storedSchema = z.array(z.string()).transform((items) =>
 	items
@@ -17,20 +17,14 @@ const storedSchema = z.array(z.string()).transform((items) =>
 		.slice(0, appConfig.search.recentMax),
 )
 
-let searches: readonly string[] = readDeviceValue(deviceKeys.recentSearches, storedSchema) ?? []
-const listeners = new Set<() => void>()
-
-function commit(next: readonly string[]): void {
-	searches = next
-	writeDeviceValue(deviceKeys.recentSearches, next)
-	listeners.forEach((listener) => listener())
-}
+const store = createDeviceStore<readonly string[]>(deviceKeys.recentSearches, storedSchema, [])
 
 /** Expects normalised text; the same words in another case replace the older entry. */
 export function recordSearch(query: string): void {
 	const key = query.toLocaleLowerCase()
+	const searches = store.get()
 	if (searches[0]?.toLocaleLowerCase() === key && searches[0] === query) return
-	commit(
+	store.set(
 		[query, ...searches.filter((item) => item.toLocaleLowerCase() !== key)].slice(
 			0,
 			appConfig.search.recentMax,
@@ -39,15 +33,10 @@ export function recordSearch(query: string): void {
 }
 
 export function clearRecentSearches(): void {
-	if (searches.length === 0) return
-	commit([])
-}
-
-function subscribe(listener: () => void): () => void {
-	listeners.add(listener)
-	return () => listeners.delete(listener)
+	if (store.get().length === 0) return
+	store.set([])
 }
 
 export function useRecentSearches(): readonly string[] {
-	return useSyncExternalStore(subscribe, () => searches)
+	return useStore(store)
 }

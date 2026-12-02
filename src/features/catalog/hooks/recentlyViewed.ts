@@ -1,21 +1,16 @@
-import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
 import { appConfig } from '@/config/app'
-import {
-	deviceKeys,
-	readDeviceValue,
-	removeDeviceValue,
-	writeDeviceValue,
-} from '@/lib/storage/deviceStore'
+import { createDeviceStore, useStore } from '@/lib/storage/createStore'
+import { deviceKeys } from '@/lib/storage/deviceStore'
 
 import { slugSchema } from '../schemas/catalogSchemas'
 import type { CategoryRef } from '../types'
 
 /*
- * Products the buyer opened, most recent first. Device-only by design (plan: privacy), kept
- * across launches. Holds ids, not prices: the rail fetches current cards, so it never shows a
- * stale price or a withdrawn product.
+ * Products the buyer opened, most recent first. Device-only by design: browsing history is
+ * personal, so it never reaches the server. Kept across launches. Holds ids, not prices: the rail
+ * fetches current cards, so it never shows a stale price or a withdrawn product.
  */
 export interface RecentlyViewedEntry {
 	productId: string
@@ -40,11 +35,14 @@ const storedSchema = z.array(z.unknown()).transform((items) =>
 		.slice(0, appConfig.catalog.recentlyViewedMax),
 )
 
-let entries: readonly RecentlyViewedEntry[] =
-	readDeviceValue(deviceKeys.recentlyViewed, storedSchema) ?? []
-const listeners = new Set<() => void>()
+const store = createDeviceStore<readonly RecentlyViewedEntry[]>(
+	deviceKeys.recentlyViewed,
+	storedSchema,
+	[],
+)
 
 export function recordProductView(entry: RecentlyViewedEntry): void {
+	const entries = store.get()
 	const [latest] = entries
 	if (
 		latest?.productId === entry.productId &&
@@ -53,26 +51,18 @@ export function recordProductView(entry: RecentlyViewedEntry): void {
 	) {
 		return
 	}
-	entries = [entry, ...entries.filter((item) => item.productId !== entry.productId)].slice(
-		0,
-		appConfig.catalog.recentlyViewedMax,
+	store.set(
+		[entry, ...entries.filter((item) => item.productId !== entry.productId)].slice(
+			0,
+			appConfig.catalog.recentlyViewedMax,
+		),
 	)
-	writeDeviceValue(deviceKeys.recentlyViewed, entries)
-	listeners.forEach((notify) => notify())
-}
-
-function subscribe(notify: () => void): () => void {
-	listeners.add(notify)
-	return () => listeners.delete(notify)
 }
 
 export function useRecentlyViewed(): readonly RecentlyViewedEntry[] {
-	return useSyncExternalStore(subscribe, () => entries)
+	return useStore(store)
 }
 
 export function clearRecentlyViewed(): void {
-	if (entries.length === 0) return
-	entries = []
-	removeDeviceValue(deviceKeys.recentlyViewed)
-	listeners.forEach((notify) => notify())
+	if (store.get().length > 0) store.clear()
 }
