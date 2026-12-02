@@ -43,7 +43,6 @@ export const checkoutQuoteRowSchema = z
 			.enum([
 				'empty_cart',
 				'lines_need_attention',
-				'address_not_deliverable',
 				'cod_unavailable',
 				'cod_open_limit',
 				'cod_total_limit',

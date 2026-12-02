@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { copy, formatMessage } from '@/i18n'
 
-import type { Address, AddressInput, AddressLabel, AddressSnapshot } from '../types'
+import type { Address, AddressInput, AddressLabel, AddressPurpose, AddressSnapshot } from '../types'
 
 // UX validation only; the database enforces the same limits (addresses migration).
 const RECIPIENT_NAME_MIN_LENGTH = 2
@@ -14,6 +14,11 @@ const LANDMARK_LENGTH = { min: 2, max: 100 }
 const v = copy.validation
 
 export const addressLabels = ['home', 'work', 'other'] as const satisfies readonly AddressLabel[]
+
+const addressPurposes = ['checkout'] as const satisfies readonly AddressPurpose[]
+/** The new-address form's `purpose` route param (untrusted input). */
+export const addressPurposeSchema = z.enum(addressPurposes)
+
 const addressLabelSchema = z.enum(addressLabels)
 
 // Pakistani mobile numbers: +92 3xx xxxxxxx (delivery is Pakistan-only for now).

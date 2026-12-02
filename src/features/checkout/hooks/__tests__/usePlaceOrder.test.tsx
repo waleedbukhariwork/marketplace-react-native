@@ -4,13 +4,16 @@ import type { ReactNode } from 'react'
 
 import { placeOrder } from '@/features/checkout/services/checkoutService'
 import type { PlacedCheckout } from '@/features/checkout/types'
-import { AppError, type AppErrorKind } from '@/lib/errors'
+import { AppError, INVALID_RESPONSE_CODE, type AppErrorKind } from '@/lib/errors'
+import { queryKeys } from '@/lib/query/queryKeys'
 import { createTestQueryClient } from '@/test-utils/renderWithProviders'
 
-import { forgetUnconfirmedOrder } from '../unconfirmedOrder'
+import { forgetUnconfirmedOrder, getUnconfirmedOrder } from '../unconfirmedOrder'
 import { useOrderKey, usePlaceOrder, useUnconfirmedOrder } from '../useCheckout'
 
-jest.mock('@/features/auth/hooks/useCustomerId', () => ({ useCustomerId: () => 'user-a' }))
+let mockUserId: string | null = 'user-a'
+
+jest.mock('@/features/auth/hooks/useCustomerId', () => ({ useCustomerId: () => mockUserId }))
 jest.mock('@/features/checkout/services/checkoutService', () => ({
 	getCheckoutQuote: jest.fn(),
 	getPlacedCheckout: jest.fn(),
@@ -29,10 +32,11 @@ const failure = (kind: AppErrorKind, code?: string) =>
 
 let queryClient: QueryClient
 
+const wrapper = ({ children }: { children: ReactNode }) => (
+	<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+)
+
 async function render<T>(hook: () => T) {
-	const wrapper = ({ children }: { children: ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	)
 	return (await renderHook(hook, { wrapper })).result
 }
 
@@ -40,29 +44,61 @@ async function attempt(error: AppError) {
 	mockPlaceOrder.mockRejectedValueOnce(error)
 	const place = await render(() => usePlaceOrder())
 	await act(async () => {
-		await expect(place.current.mutateAsync(request)).rejects.toBe(error)
+		await expect(place.current.place(request)).rejects.toBe(error)
 	})
 }
 
+/** Starts placing an order, then signs out before the server answers. */
+async function signOutWhilePlacing() {
+	let answer: { resolve: (checkout: PlacedCheckout) => void; reject: (error: unknown) => void } = {
+		resolve: () => {},
+		reject: () => {},
+	}
+	mockPlaceOrder.mockReturnValueOnce(
+		new Promise((resolve, reject) => {
+			answer = { resolve, reject }
+		}),
+	)
+	const { result, rerender } = await renderHook(() => usePlaceOrder(), { wrapper })
+	let placing: Promise<unknown> = Promise.resolve()
+	await act(async () => {
+		placing = result.current.place(request).catch(() => {})
+	})
+	mockUserId = null
+	queryClient.clear()
+	await rerender({})
+	return { answer, placing }
+}
+
 beforeEach(() => {
+	mockUserId = 'user-a'
 	queryClient = createTestQueryClient()
 })
 
 afterEach(() => {
-	queryClient.clear()
 	forgetUnconfirmedOrder('user-a')
 	jest.clearAllMocks()
 })
 
 describe('placing an order whose outcome is unknown', () => {
-	it.each(['network', 'timeout', 'unexpected'] as const)(
-		'reuses the key of a request lost to a %s failure on the next checkout visit',
-		async (kind) => {
-			await attempt(failure(kind))
+	it.each([
+		['network', undefined],
+		['timeout', undefined],
+		['unexpected', INVALID_RESPONSE_CODE],
+	] as const)(
+		'reuses the key of a request lost to a %s (%s) failure on the next checkout visit',
+		async (kind, code) => {
+			await attempt(failure(kind, code))
 			const key = await render(() => useOrderKey())
 			expect(key.current).toBe(request.idempotencyKey)
 		},
 	)
+
+	it('starts a new key after an unexpected failure that is not about the response', async () => {
+		await attempt(failure('unexpected'))
+		const key = await render(() => useOrderKey())
+		expect(key.current).not.toBe(request.idempotencyKey)
+	})
 
 	it('starts a new key once the server refused the request (nothing was written)', async () => {
 		await attempt(failure('network'))
@@ -82,9 +118,38 @@ describe('placing an order whose outcome is unknown', () => {
 		await attempt(failure('timeout'))
 		mockPlaceOrder.mockResolvedValueOnce({ id: 'checkout-1' } as PlacedCheckout)
 		const place = await render(() => usePlaceOrder())
-		await act(async () => void (await place.current.mutateAsync(request)))
+		await act(async () => void (await place.current.place(request)))
 
 		const unconfirmed = await render(() => useUnconfirmedOrder())
 		expect(unconfirmed.current()).toBeNull()
+	})
+})
+
+describe('placing an order when the buyer signs out before the answer', () => {
+	it('keeps the placed order out of the cache and forgets that account’s unconfirmed request', async () => {
+		await attempt(failure('network'))
+		const { answer, placing } = await signOutWhilePlacing()
+
+		await act(async () => {
+			answer.resolve({ id: 'checkout-1' } as PlacedCheckout)
+			await placing
+		})
+
+		expect(queryClient.getQueryData(queryKeys.checkout.placed('', 'checkout-1'))).toBeUndefined()
+		expect(
+			queryClient.getQueryData(queryKeys.checkout.placed('user-a', 'checkout-1')),
+		).toBeUndefined()
+		expect(getUnconfirmedOrder('user-a')).toBeNull()
+	})
+
+	it('remembers a request with an unknown outcome for the account that sent it', async () => {
+		const { answer, placing } = await signOutWhilePlacing()
+
+		await act(async () => {
+			answer.reject(failure('network'))
+			await placing
+		})
+
+		expect(getUnconfirmedOrder('user-a')).toEqual(request)
 	})
 })

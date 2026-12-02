@@ -2,6 +2,9 @@ import type { CityRef } from '@/features/catalog/types'
 
 export type AddressLabel = 'home' | 'work' | 'other'
 
+/** Why a new address is being added, when another screen asked for it (and will select it). */
+export type AddressPurpose = 'checkout'
+
 /** What every address view shows; saved addresses and placed-order snapshots share it. */
 export interface AddressDetails {
 	label: AddressLabel

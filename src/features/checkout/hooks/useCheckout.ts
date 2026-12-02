@@ -2,13 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { appConfig } from '@/config/app'
 import { useCustomerId } from '@/features/auth/hooks/useCustomerId'
-import { toAppError } from '@/lib/errors'
+import { useIsCurrentCustomer } from '@/features/auth/hooks/useIsCurrentCustomer'
+import { copy } from '@/i18n'
+import { AppError, toAppError } from '@/lib/errors'
 import { queryKeys } from '@/lib/query/queryKeys'
 import { useIdempotencyKey } from '@/lib/query/useIdempotencyKey'
 import { useRefetchOnFocus } from '@/lib/query/useRefetchOnFocus'
 
 import { getCheckoutQuote, getPlacedCheckout, placeOrder } from '../services/checkoutService'
-import type { PlaceOrderRequest } from '../types'
+import type { PlaceOrderRequest, PlacedCheckout } from '../types'
 import {
 	forgetUnconfirmedOrder,
 	getUnconfirmedOrder,
@@ -33,6 +35,17 @@ export function useCheckoutQuote(addressId: string | null, { enabled = true } = 
 	})
 }
 
+/** An order request with the account that sent it: the outcome belongs to that account only. */
+interface PlaceOrderVariables extends PlaceOrderRequest {
+	userId: string
+}
+
+const requestOf = ({ idempotencyKey, addressId, expectedTotalMinor }: PlaceOrderVariables) => ({
+	idempotencyKey,
+	addressId,
+	expectedTotalMinor,
+})
+
 /**
  * Places an order. Runs in the cart's mutation scope, so it waits for any cart change still on
  * its way. On success the cart and quotes refresh and the result is cached for the confirmation
@@ -41,22 +54,40 @@ export function useCheckoutQuote(addressId: string | null, { enabled = true } = 
 export function usePlaceOrder() {
 	const queryClient = useQueryClient()
 	const userId = useCustomerId()
-	return useMutation({
+	const isCurrentCustomer = useIsCurrentCustomer()
+
+	const mutation = useMutation({
 		scope: { id: 'cart' },
-		mutationFn: placeOrder,
-		onSuccess: (checkout) => {
-			if (userId !== null) forgetUnconfirmedOrder(userId)
-			queryClient.setQueryData(queryKeys.checkout.placed(userId ?? '', checkout.id), checkout)
+		mutationFn: (variables: PlaceOrderVariables) => placeOrder(requestOf(variables)),
+		onSuccess: (checkout, { userId }) => {
+			forgetUnconfirmedOrder(userId)
+			if (!isCurrentCustomer(userId)) return
+			queryClient.setQueryData(queryKeys.checkout.placed(userId, checkout.id), checkout)
 			void queryClient.invalidateQueries({ queryKey: queryKeys.cart.all })
 			void queryClient.invalidateQueries({ queryKey: queryKeys.checkout.quotes })
 		},
-		onError: (error, request) => {
-			if (userId === null) return
-			if (isOutcomeUnknown(error)) rememberUnconfirmedOrder(userId, request)
+		onError: (error, variables) => {
+			if (isOutcomeUnknown(error)) rememberUnconfirmedOrder(variables.userId, requestOf(variables))
 			// Refused with nothing written. EL012 instead confirms the remembered request was placed.
-			else if (toAppError(error).code !== 'EL012') forgetUnconfirmedOrder(userId)
+			else if (toAppError(error).code !== 'EL012') forgetUnconfirmedOrder(variables.userId)
 		},
 	})
+
+	return {
+		/** Resolves with the placed checkout; rejects with an AppError (see `placeFailure`). */
+		place: (request: PlaceOrderRequest): Promise<PlacedCheckout> => {
+			if (userId === null) {
+				return Promise.reject(
+					new AppError('No signed-in customer', {
+						kind: 'authentication',
+						userMessage: copy.errors.sessionExpired,
+					}),
+				)
+			}
+			return mutation.mutateAsync({ ...request, userId })
+		},
+		isPending: mutation.isPending,
+	}
 }
 
 /**

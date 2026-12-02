@@ -17,140 +17,27 @@ import {
 import { hrefs, routes } from '@/config/routes'
 import { AddressPickerSheet } from '@/features/addresses/components/AddressPickerSheet'
 import { AddressSummary } from '@/features/addresses/components/AddressSummary'
-import { useAddresses, useOnAddressCreated } from '@/features/addresses/hooks/useAddresses'
-import { useGuestCartMergeState } from '@/features/cart/hooks/guestCartMerge'
-import { useCartActions } from '@/features/cart/hooks/useCart'
 import { copy, formatMessage, formatMoney } from '@/i18n'
-import { getErrorMessage } from '@/lib/errors'
-import { useSingleFlight } from '@/lib/query/useSingleFlight'
 import { layout, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-import {
-	blockerText,
-	placeFailure,
-	priceChanges,
-	type PlaceFailure,
-} from '../components/checkoutLabels'
+import { blockerText, priceChanges } from '../components/checkoutLabels'
 import { CheckoutSection } from '../components/CheckoutSection'
 import { DeliveryPackages } from '../components/DeliveryPackages'
 import { ReviewItems } from '../components/ReviewItems'
-import {
-	useCheckoutQuote,
-	useOrderKey,
-	usePlaceOrder,
-	useUnconfirmedOrder,
-} from '../hooks/useCheckout'
+import type { PlaceFailure } from '../hooks/placeFailure'
+import { useCheckoutFlow } from '../hooks/useCheckoutFlow'
 import type { CheckoutQuote } from '../types'
 
 const t = copy.checkout
 const SKELETON_BLOCKS = 4
 
-/**
- * One-page checkout (account-only, guarded in the shop layout). Every amount comes from the
- * server's quote; placing sends the total the buyer saw, and the server refuses if it moved.
- */
+/** One-page checkout (account-only, guarded in the shop layout); the flow lives in `useCheckoutFlow`. */
 export function CheckoutScreen() {
 	const styles = useThemedStyles(createStyles)
-	const addresses = useAddresses()
-	const merge = useGuestCartMergeState()
-	const [chosenAddressId, setChosenAddressId] = useState<string | null>(null)
-	// An address added from here ("Add new") is the one the buyer means to deliver to.
-	useOnAddressCreated(setChosenAddressId)
+	const flow = useCheckoutFlow()
+	const { addresses, address, merge, quote, failure } = flow
 	const [pickerOpen, setPickerOpen] = useState(false)
-	const [failure, setFailure] = useState<PlaceFailure | null>(null)
-	const [updating, setUpdating] = useState(false)
-	const runOnce = useSingleFlight()
-	// One key for this visit (or the unconfirmed order's): every retry reuses it, so it is placed once.
-	const idempotencyKey = useOrderKey()
-	const unconfirmedOrder = useUnconfirmedOrder()
-	const place = usePlaceOrder()
-	const cartActions = useCartActions()
-
-	const usable = (addresses.data ?? []).filter((address) => address.city !== null)
-	const address =
-		usable.find((candidate) => candidate.id === chosenAddressId) ??
-		usable.find((candidate) => candidate.isDefault) ??
-		usable[0] ??
-		null
-	// Wait for the guest cart to join the account: quoting earlier would leave its lines out.
-	const quote = useCheckoutQuote(address?.id ?? null, { enabled: !merge.pending && !merge.failed })
 	const current = quote.data ?? null
-	const busy = place.isPending || updating || cartActions.isUpdating
-
-	const placeOrder = (attempted: CheckoutQuote) => {
-		const total = attempted.cart.totalMinor
-		if (!attempted.canPlace || total === null) return
-		setFailure(null)
-		runOnce(async () => {
-			try {
-				const checkout = await place.mutateAsync({
-					idempotencyKey,
-					addressId: attempted.address.id,
-					expectedTotalMinor: total,
-				})
-				router.replace(hrefs.orderPlaced(checkout.id))
-			} catch (error) {
-				const next = placeFailure(error, attempted)
-				setFailure(next)
-				// A refusal means the server saw a different cart or total. Otherwise the cart may
-				// already be ordered: keep the page as it was, so retrying stays possible.
-				if (next.kind !== 'unconfirmed' && next.kind !== 'alreadyPlaced') void quote.refetch()
-			}
-		})
-	}
-
-	// The unconfirmed request went through (EL012, or the cart has emptied since): resending it
-	// returns the order it placed.
-	const request =
-		failure?.kind === 'alreadyPlaced' ||
-		(failure?.kind === 'unconfirmed' && current?.blocker === 'empty_cart')
-			? unconfirmedOrder()
-			: null
-	const openPlacedOrder =
-		request === null
-			? undefined
-			: () =>
-					runOnce(async () => {
-						try {
-							const checkout = await place.mutateAsync(request)
-							router.replace(hrefs.orderPlaced(checkout.id))
-						} catch (error) {
-							if (current) setFailure(placeFailure(error, current))
-						}
-					})
-
-	const changeQuantity = (variantId: string, quantity: number) =>
-		runOnce(async () => {
-			setUpdating(true)
-			try {
-				await cartActions.setQuantity(variantId, quantity)
-				setFailure(null)
-			} catch (error) {
-				setFailure({ kind: 'refused', message: getErrorMessage(error) ?? copy.errors.generic })
-			} finally {
-				setUpdating(false)
-			}
-		})
-
-	// The buyer's confirmation for lines that cannot be ordered as they are (owner decision, M7).
-	const updateOrder = (attempted: CheckoutQuote) =>
-		runOnce(async () => {
-			setUpdating(true)
-			try {
-				for (const line of attempted.cart.lines) {
-					if (line.status === 'ok') continue
-					await cartActions.setQuantity(
-						line.variantId,
-						line.status === 'quantity_reduced' ? line.purchasableQuantity : 0,
-					)
-				}
-				setFailure(null)
-			} catch (error) {
-				setFailure({ kind: 'refused', message: getErrorMessage(error) ?? copy.errors.generic })
-			} finally {
-				setUpdating(false)
-			}
-		})
 
 	const total = current?.cart.totalMinor ?? null
 	const footer =
@@ -161,40 +48,39 @@ export function CheckoutScreen() {
 						? formatMessage(t.place, { total: formatMoney(total, current.cart.currency) })
 						: t.placeUnavailable
 				}
-				loading={place.isPending}
-				disabled={!current.canPlace || quote.isFetching || updating || cartActions.isUpdating}
-				onPress={() => placeOrder(current)}
+				loading={flow.placing}
+				disabled={!flow.canPlace}
+				onPress={flow.placeOrder}
 			/>
 		) : undefined
 
+	const changeAddress = {
+		label: t.change,
+		accessibilityLabel: t.changeLabel,
+		onPress: () => setPickerOpen(true),
+	}
+
 	// The address is no longer deliverable (city withdrawn) or no longer the buyer's.
 	const addressUnavailable = (
-		<CheckoutSection
-			title={t.sections.deliverTo}
-			action={{
-				label: t.change,
-				accessibilityLabel: t.changeLabel,
-				onPress: () => setPickerOpen(true),
-			}}
-		>
+		<CheckoutSection title={t.sections.deliverTo} action={changeAddress}>
 			<InlineMessage message={t.addressUnavailable} />
 		</CheckoutSection>
 	)
 
-	function renderQuote(current: CheckoutQuote) {
+	function renderQuote(loaded: CheckoutQuote) {
 		const notice = (
 			<FailureNotice
 				failure={failure}
 				priceChangeLines={
 					failure?.kind === 'priceChanged' && !quote.isFetching
-						? priceChanges(failure.previous, current)
+						? priceChanges(failure.previous, loaded)
 						: []
 				}
-				onOpenOrder={openPlacedOrder}
-				opening={place.isPending}
+				onOpenOrder={flow.openPlacedOrder}
+				opening={flow.placing}
 			/>
 		)
-		if (current.blocker === 'empty_cart') {
+		if (loaded.blocker === 'empty_cart') {
 			return (
 				<>
 					{notice}
@@ -212,82 +98,71 @@ export function CheckoutScreen() {
 				</>
 			)
 		}
-		const blocker = blockerText(current)
 		return (
 			<>
 				{notice}
-				<CheckoutSection
-					title={t.sections.deliverTo}
-					action={{
-						label: t.change,
-						accessibilityLabel: t.changeLabel,
-						onPress: () => setPickerOpen(true),
-					}}
-				>
-					<AddressSummary address={current.address} />
+				<CheckoutSection title={t.sections.deliverTo} action={changeAddress}>
+					<AddressSummary address={loaded.address} />
 				</CheckoutSection>
 				<CheckoutSection title={t.sections.delivery}>
-					<DeliveryPackages quote={current} />
+					<DeliveryPackages quote={loaded} />
 				</CheckoutSection>
 				<CheckoutSection title={t.sections.payment}>
 					<PaymentMethod />
-					<InlineMessage message={blocker} />
+					<InlineMessage message={blockerText(loaded)} />
 				</CheckoutSection>
 				<CheckoutSection title={t.sections.review}>
 					<ReviewItems
-						quote={current}
+						quote={loaded}
 						flaggedVariantId={failure?.kind === 'line' ? failure.variantId : null}
-						busy={busy}
-						updating={updating}
-						onChangeQuantity={changeQuantity}
-						onUpdateOrder={() => updateOrder(current)}
+						busy={flow.busy}
+						updating={flow.updating}
+						onChangeQuantity={flow.changeQuantity}
+						onUpdateOrder={flow.updateOrder}
 					/>
 				</CheckoutSection>
 			</>
 		)
 	}
 
-	const body = (() => {
-		if (merge.failed) {
-			return <ErrorState title={t.mergeFailedTitle} message={t.mergeFailed} onRetry={merge.retry} />
-		}
-		return (
-			<QueryStateView
-				query={addresses}
-				errorTitle={t.loadFailedTitle}
-				skeleton={<CheckoutSkeleton />}
-			>
-				{() => {
-					if (address === null) {
-						return (
-							<CheckoutSection title={t.sections.deliverTo}>
-								<AppText variant='callout' color='textSecondary'>
-									{t.noAddressDescription}
-								</AppText>
-								<Button
-									label={copy.addresses.add}
-									onPress={() => router.push(routes.shopNewAddress)}
-								/>
-							</CheckoutSection>
-						)
-					}
-					// Wait for the guest cart to join the account (the quote is held back meanwhile).
-					if (merge.pending) {
-						return <LoadingPlaceholder skeleton={<CheckoutSkeleton />} label={t.preparingCart} />
-					}
+	const body = merge.failed ? (
+		<ErrorState title={t.mergeFailedTitle} message={t.mergeFailed} onRetry={merge.retry} />
+	) : (
+		<QueryStateView
+			query={addresses}
+			errorTitle={t.loadFailedTitle}
+			skeleton={<CheckoutSkeleton />}
+		>
+			{() => {
+				if (address === null) {
 					return (
-						<QueryStateView
-							query={quote}
-							errorTitle={t.loadFailedTitle}
-							skeleton={<CheckoutSkeleton />}
-						>
-							{(loaded) => (loaded ? renderQuote(loaded) : addressUnavailable)}
-						</QueryStateView>
+						<CheckoutSection title={t.sections.deliverTo}>
+							<AppText variant='callout' color='textSecondary'>
+								{t.noAddressDescription}
+							</AppText>
+							<Button
+								label={copy.addresses.add}
+								onPress={() => router.push(hrefs.newAddress('checkout'))}
+							/>
+						</CheckoutSection>
 					)
-				}}
-			</QueryStateView>
-		)
-	})()
+				}
+				// The quote is held back while the guest cart joins the account.
+				if (merge.pending) {
+					return <LoadingPlaceholder skeleton={<CheckoutSkeleton />} label={t.preparingCart} />
+				}
+				return (
+					<QueryStateView
+						query={quote}
+						errorTitle={t.loadFailedTitle}
+						skeleton={<CheckoutSkeleton />}
+					>
+						{(loaded) => (loaded ? renderQuote(loaded) : addressUnavailable)}
+					</QueryStateView>
+				)
+			}}
+		</QueryStateView>
+	)
 
 	return (
 		<Screen scroll edges={['bottom', 'left', 'right']} footer={footer}>
@@ -299,13 +174,12 @@ export function CheckoutScreen() {
 					selectedId={address?.id ?? null}
 					onClose={() => setPickerOpen(false)}
 					onSelect={(selected) => {
-						setChosenAddressId(selected.id)
-						setFailure(null)
+						flow.selectAddress(selected.id)
 						setPickerOpen(false)
 					}}
 					onAddNew={() => {
 						setPickerOpen(false)
-						router.push(routes.shopNewAddress)
+						router.push(hrefs.newAddress('checkout'))
 					}}
 					onManage={() => {
 						setPickerOpen(false)
@@ -393,7 +267,7 @@ function CheckoutSkeleton() {
 	return (
 		<View style={skeletonStyles.root}>
 			{Array.from({ length: SKELETON_BLOCKS }, (_, index) => (
-				<Skeleton key={index} height={layout.railTileWidth / 2} radius='md' />
+				<Skeleton key={index} height={layout.rowThumbSize} radius='md' />
 			))}
 		</View>
 	)

@@ -32,6 +32,9 @@ export const hrefs = {
 		pathname: '/shop/results',
 		params: categorySlug ? { q: query, category: categorySlug } : { q: query },
 	}),
+	/** The new-address form; with a purpose, the screen that asked for it selects it on return. */
+	newAddress: (purpose?: 'checkout'): Href =>
+		purpose ? { pathname: '/shop/addresses/new', params: { purpose } } : '/shop/addresses/new',
 	editAddress: (id: string): Href => ({ pathname: '/shop/addresses/[id]', params: { id } }),
 	/** The confirmation for a placed checkout (its id, not an order number). */
 	orderPlaced: (checkoutId: string): Href => ({

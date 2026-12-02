@@ -11,6 +11,9 @@ export type AppErrorKind =
 	| 'configuration'
 	| 'unexpected'
 
+/** A response arrived but did not match the expected shape: what the server did is unknown. */
+export const INVALID_RESPONSE_CODE = 'invalid_response'
+
 export interface AppErrorOptions {
 	kind: AppErrorKind
 	/** Safe to show to users. `message` and `cause` are for logs only. */

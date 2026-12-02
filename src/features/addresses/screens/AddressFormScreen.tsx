@@ -28,14 +28,19 @@ import {
 	addressFormSchema,
 	addressFormValues,
 	addressLabels,
+	addressPurposeSchema,
 	emptyAddressForm,
 	RECIPIENT_NAME_MAX_LENGTH,
 	type AddressFormValues,
 } from '../schemas/addressSchemas'
+import type { AddressPurpose } from '../types'
 
 const t = copy.addresses.form
 
 export function NewAddressScreen() {
+	const params = useLocalSearchParams<{ purpose?: string }>()
+	// Route params are untrusted input.
+	const purpose = addressPurposeSchema.safeParse(params.purpose).data
 	const addresses = useAddresses()
 	// The first address is the default whatever is chosen (database); show it checked. Waiting
 	// for the list keeps the form from remounting (and losing input) when it arrives.
@@ -46,7 +51,10 @@ export function NewAddressScreen() {
 			{addresses.isPending && addresses.fetchStatus === 'fetching' ? (
 				<LoadingView />
 			) : (
-				<AddressForm defaultValues={{ ...emptyAddressForm, isDefault: isFirst }} />
+				<AddressForm
+					purpose={purpose}
+					defaultValues={{ ...emptyAddressForm, isDefault: isFirst }}
+				/>
 			)}
 		</>
 	)
@@ -96,17 +104,18 @@ function AddressNotFound() {
 interface AddressFormProps {
 	/** Omitted for a new address. */
 	id?: string
+	purpose?: AddressPurpose
 	defaultValues: AddressFormValues
 }
 
-function AddressForm({ id, defaultValues }: AddressFormProps) {
+function AddressForm({ id, purpose, defaultValues }: AddressFormProps) {
 	const save = useSaveAddress()
 	const runOnce = useSingleFlight()
 	const { control, submit } = useZodForm(addressFormSchema, { defaultValues })
 
 	const onSave = submit((input) =>
 		runOnce(async () => {
-			await save.mutateAsync({ id, input })
+			await save.mutateAsync({ id, input, purpose })
 			router.back()
 		}),
 	)

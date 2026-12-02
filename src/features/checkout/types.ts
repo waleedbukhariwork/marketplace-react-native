@@ -5,12 +5,7 @@ import type { CurrencyCode } from '@/i18n'
 
 /** Why an order cannot be placed yet (from `checkout_quote`). */
 export type CheckoutBlocker =
-	| 'empty_cart'
-	| 'lines_need_attention'
-	| 'address_not_deliverable'
-	| 'cod_unavailable'
-	| 'cod_open_limit'
-	| 'cod_total_limit'
+	'empty_cart' | 'lines_need_attention' | 'cod_unavailable' | 'cod_open_limit' | 'cod_total_limit'
 
 /** One seller's share of the order: it ships, and is paid for, separately. */
 export interface CheckoutPackage {

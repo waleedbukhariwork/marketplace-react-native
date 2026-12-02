@@ -32,7 +32,7 @@ async function renderSave() {
 	const onCreated = jest.fn()
 	const { result } = await renderHook(
 		() => {
-			useOnAddressCreated(onCreated)
+			useOnAddressCreated('checkout', onCreated)
 			return useSaveAddress()
 		},
 		{ wrapper },
@@ -45,9 +45,18 @@ describe('useSaveAddress', () => {
 		jest.mocked(createAddress).mockResolvedValue(saved)
 		const { save, onCreated } = await renderSave()
 		await act(async () => {
-			await save.current.mutateAsync({ input })
+			await save.current.mutateAsync({ input, purpose: 'checkout' })
 		})
 		expect(onCreated).toHaveBeenCalledWith(ADDRESS_ID)
+	})
+
+	it('does not announce an address added another way (Manage addresses)', async () => {
+		jest.mocked(createAddress).mockResolvedValue(saved)
+		const { save, onCreated } = await renderSave()
+		await act(async () => {
+			await save.current.mutateAsync({ input })
+		})
+		expect(onCreated).not.toHaveBeenCalled()
 	})
 
 	it('does not announce an edited address', async () => {

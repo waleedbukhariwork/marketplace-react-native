@@ -1,5 +1,5 @@
 import { appConfig } from '@/config/app'
-import { toAppError } from '@/lib/errors'
+import { INVALID_RESPONSE_CODE, toAppError } from '@/lib/errors'
 
 import type { PlaceOrderRequest } from '../types'
 
@@ -35,8 +35,11 @@ export function getUnconfirmedOrder(userId: string | null): PlaceOrderRequest | 
 	return unconfirmed.request
 }
 
-/** The request may or may not have been placed: retrying with the same key is the safe answer. */
+/**
+ * The request may or may not have been placed (no answer, or one that could not be read):
+ * retrying with the same key is the safe answer. Any other failure means nothing was written.
+ */
 export function isOutcomeUnknown(error: unknown): boolean {
-	const { kind } = toAppError(error)
-	return kind === 'network' || kind === 'timeout' || kind === 'unexpected'
+	const { kind, code } = toAppError(error)
+	return kind === 'network' || kind === 'timeout' || code === INVALID_RESPONSE_CODE
 }

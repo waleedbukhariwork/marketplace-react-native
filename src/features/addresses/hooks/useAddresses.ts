@@ -12,7 +12,7 @@ import {
 	makeDefaultAddress,
 	updateAddress,
 } from '../services/addressService'
-import type { AddressInput } from '../types'
+import type { AddressInput, AddressPurpose } from '../types'
 
 /** The signed-in customer's addresses, default first. Empty (disabled) for guests. */
 export function useAddresses() {
@@ -40,23 +40,34 @@ export interface SaveAddressVariables {
 	/** Omitted for a new address. */
 	id?: string
 	input: AddressInput
+	/** A new address another screen asked for (`hrefs.newAddress(purpose)`). */
+	purpose?: AddressPurpose
 }
 
-const createdListeners = new Set<(addressId: string) => void>()
+interface CreatedListener {
+	purpose: AddressPurpose
+	notify: (addressId: string) => void
+}
+
+const createdListeners = new Set<CreatedListener>()
 
 /**
- * Calls `onCreated` with the id of each address added while the caller is mounted, so a screen
- * that sent the buyer to add one (checkout) can select it on their return.
+ * Calls `onCreated` with the id of each address added for `purpose` while the caller is mounted,
+ * so the screen that sent the buyer to add one (checkout) selects it on their return. Addresses
+ * added any other way (Manage addresses) leave the selection alone.
  */
-export function useOnAddressCreated(onCreated: (addressId: string) => void): void {
+export function useOnAddressCreated(
+	purpose: AddressPurpose,
+	onCreated: (addressId: string) => void,
+): void {
 	const notify = useEffectEvent(onCreated)
 	useEffect(() => {
-		const listener = (addressId: string) => notify(addressId)
+		const listener: CreatedListener = { purpose, notify: (addressId) => notify(addressId) }
 		createdListeners.add(listener)
 		return () => {
 			createdListeners.delete(listener)
 		}
-	}, [])
+	}, [purpose])
 }
 
 export function useSaveAddress() {
@@ -65,8 +76,12 @@ export function useSaveAddress() {
 		scope: { id: 'addresses' },
 		mutationFn: ({ id, input }: SaveAddressVariables) =>
 			id ? updateAddress(id, input) : createAddress(input),
-		onSuccess: (address, { id }) => {
-			if (!id) createdListeners.forEach((listener) => listener(address.id))
+		onSuccess: (address, { id, purpose }) => {
+			if (!id && purpose) {
+				createdListeners.forEach((listener) => {
+					if (listener.purpose === purpose) listener.notify(address.id)
+				})
+			}
 			return changed()
 		},
 	})

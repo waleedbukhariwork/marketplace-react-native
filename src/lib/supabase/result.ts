@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 
 import { copy } from '@/i18n'
-import { AppError, toAppError } from '@/lib/errors'
+import { AppError, INVALID_RESPONSE_CODE, toAppError } from '@/lib/errors'
 
 /** Every Supabase call in a service goes through one of these, so all failures become AppErrors. */
 export function throwIfError(error: unknown): void {
@@ -27,7 +27,7 @@ export function unwrapAs<S extends z.ZodType>(
 		throw new AppError('Response did not match the expected shape', {
 			kind: 'unexpected',
 			userMessage: copy.errors.generic,
-			code: 'invalid_response',
+			code: INVALID_RESPONSE_CODE,
 			cause: parsed.error,
 		})
 	}
