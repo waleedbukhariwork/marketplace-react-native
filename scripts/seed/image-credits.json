@@ -1,0 +1,4 @@
+{
+  "$comment": "Stock photos for local seed images. Each entry: key (a pool key from catalog.json), source (unsplash | pexels), page (photo page URL), download (direct file URL), photographer, license (Unsplash License | Pexels License), sha256 (of the downloaded file), alt. Chosen by hand on the website (never through the Unsplash API, whose terms require hotlinking). Rules: no visible logos or brand marks, no identifiable people, plain background. Reviewed by the owner before use. Keys without an entry render a generated placeholder.",
+  "photos": []
+}
