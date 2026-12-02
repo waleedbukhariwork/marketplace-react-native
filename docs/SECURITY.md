@@ -45,7 +45,7 @@ Out of scope today: payments, admin tooling, file uploads (not implemented).
 
 ## Row Level Security summary
 
-See the policy table in [DATABASE.md](DATABASE.md). Tested by pgTAP (`pnpm test:db`).
+See the policy table in [DATABASE.md](DATABASE.md). pgTAP (`pnpm test:db`) covers profiles and stores, the purchasable stock cap, category moves and the executable-function list; the other catalog, wishlist, cart, address and checkout policies have no pgTAP tests yet.
 
 ## Secret management
 
@@ -66,9 +66,57 @@ Sessions are stored with `expo-secure-store` (iOS Keychain, `WHEN_UNLOCKED`; And
 - Query cache is cleared on sign-out so one account's data cannot appear for the next.
 - Profiles store only name, account type and avatar URL. Email remains solely in `auth.users`.
 
+## Public catalog
+
+- **Anonymous reads are intended** for the catalog (guest browsing, ADR-031) and nothing else. `anon` has select on catalog tables and on six presentation columns of `stores`; it has no access to profiles or any future buyer data.
+- **What the public can see is one server-side decision**, `products.is_listed`, maintained by `security definer` triggers. Draft, archived, deleted and unpriced products (no active variant: the price is derived from the variants on every write, never taken from a direct write), and anything in a pending or suspended store, under an inactive category or ancestor, or of an inactive brand never leave the database. Categories are visible only while their whole chain is active, and an image tied to a variant only while that variant is active (`catalog_read.test.sql`).
+- **Stock counts are private.** `product_variants.stock_on_hand` is not granted to any client role (`42501`); clients see `availability`, `low_stock_count` (1–5 only) and `purchasable_max` (what one order may take: the count only below `max_per_order`, at most 10), so competitors cannot read inventory beyond what any quantity cap reveals.
+- **No client writes.** No client role has insert, update or delete on any catalog table; prices, stock, aggregates and listing state are written only by trusted code.
+- **Catalog functions run with the caller's rights** (`security invoker`), so RLS still applies inside them. `list_products` bounds every input before comparing or casting it (`22023`): limit clamped to 1–50, ≤ 20 brand slugs of ≤ 60 characters, ≤ 10 spec keys of ≤ 40 characters with 1–20 scalar values of ≤ 200 characters each, a sort allow-list whose refusal does not echo the input, and queries ≤ 200 characters. Everything is parameterised: no dynamic SQL. Cursors are opaque, validated, and bound to their sort (`EL100` otherwise).
+- **`private` schema usage.** `anon` and `authenticated` have `usage` on `private` so invoker functions can call six helpers without privileges of their own (`encode_page_cursor`, `decode_page_cursor`, `product_card`, `search_tsquery`, and the cart's `price_cart` and `validate_cart_lines`, which run with the caller's rights, and with definer rights inside `place_order`, so `price_cart` states listing and activity itself) and one definer function, `search_query_tokens`, which reads the search lexicon; `authenticated` can also execute `place_order` (ADR-038). `execute` on every other `private` function stays revoked, and `function_privileges.test.sql` pins the full list per role. Because client roles have `usage` here, a new `private` function is executable by them through `public` until it is revoked; the test fails in that case. `private` is not exposed through the Data API.
+- **Search.** Client text never reaches query syntax: it is reduced to at most 8 ASCII letter/digit tokens before a tsquery is built, and there is no dynamic SQL (`search.test.sql` sends `&|!:*()`). Queries over 200 characters are rejected by `list_products`, return no suggestions from `search_suggestions`, and are cut to their first 200 characters by `catalog_facets` and `correct_search_query`; only the first 100 characters ever become tokens. The typo lexicon contains only words of listed products, so a correction can never reveal a hidden product's name, and it is not readable by any client role (a direct REST request returns `PGRST205`). Relevance results stop at 400 rows, and suggestions need two characters, which bounds the cost of short queries. Recent searches stay on the device; search text is never stored on the server.
+- **Store owner ids.** No client role can select `stores.owner_id` (`42501`), not even the owner: active stores are readable by everyone, and the column is a user id. `authenticated` gets the presentation columns plus `status` and timestamps (other users only ever see active rows). Owners still reach their own row, because policies filter on `owner_id` without the caller selecting it.
+- **Product detail.** `get_product`, `product_cards` and `delivery_estimate` are `security invoker`, so the same policies and column grants apply inside them (`catalog_functions.test.sql`, as `anon`). `get_product` returns `null` for an unlisted product, a pending store's product, an unknown slug and a malformed one alike, so its answer never confirms that a hidden product exists; variant payloads carry `availability` and `low_stock_count` only, never `stock_on_hand`. `product_cards` drops unlisted ids, so a device-held list cannot surface a withdrawn product, and rejects more than 50 ids. These add no `private` function executable by client roles.
+- **Delivery data.** `delivery_zones` and `cities` are public reference data: read-only for every client role, active rows only, explicit column grants. `stores.city_id` is readable by `anon` (it is what "Ships from" shows) and writable by no client role, so a vendor cannot misstate where they ship from; onboarding will set it through trusted code. Delivery dates and fees are computed on the server so the product page and checkout (M7) agree; the client only displays them.
+- **Device-held lists.** The buyer's delivery city, recently viewed products (id, slug and category; never prices) and recent searches are stored on the device (`expo-sqlite` key-value store, its own database file) and never sent anywhere except as query inputs. Recent searches and recently viewed are cleared when a signed-in session ends (sign-out or an expired session), so the next person on a shared device does not see them; the delivery city is a coarse location preference and is kept (owner decision, 2026-12-03). A guest's device cart holds only variant ids and quantities and moves into the account at sign-in. Stored values are untrusted on read: each is validated by a Zod schema and discarded if it does not match. Nothing secret is stored there; sessions stay in SecureStore.
+- **Scraping.** The catalog is public by design; page sizes are capped and exact counts are not exposed. Gateway rate limiting is a hosted setting.
+
+## Wishlist
+
+- The first buyer-owned table. `anon` has no access at all; `authenticated` reads and deletes only its own rows (`(select auth.uid()) = user_id`) and can insert only `product_id`. Owner, price and timestamp come from the default and a definer trigger, so a client cannot save for someone else or claim a price (both refused with `42501`; `wishlist.test.sql`).
+- Only customers can save (vendors keep the vendor area), and only listed products (the insert policy checks visibility; the trigger re-checks with `EL008`).
+- At most 200 items per buyer, enforced under a per-buyer advisory lock (verified with two concurrent sessions). There is no update grant.
+- Hearts are optimistic in the app; the server is the authority and the app rolls back on refusal. Query keys carry the user id and the cache is cleared on sign-out, so one account's wishlist never shows for another.
+- A guest's "save after sign-in" intent is typed data (`{ type: 'saveToWishlist', productId }`) in memory with a 15-minute expiry, discarded for vendor, recovery and account-issue outcomes.
+
+## Cart
+
+- Prices, totals, limits and the delivery fee are computed only by `private.price_cart`; the app displays them. `quote_cart` reads only variant ids and quantities from a guest's device, so a tampered device cart can change nothing but its own request.
+- `cart_items` follows the wishlist model: own rows only, customers only, inserts of `variant_id` and `quantity`, updates of `quantity`; owner, added price and timestamps are server-set (a direct write of `added_price_minor` is refused with `42501`, verified over REST). Quantities are capped at `max_per_order`; 50 lines per buyer under an advisory lock, which removals take too, so no cart change interleaves with a placement (`cart.test.sql`).
+- Stock stays private: carts see availability bands and the purchasable cap (`purchasable_max`), never `stock_on_hand`. The cart and `place_order` use the same cap, so a line the quote accepts is never refused for stock that was already short. Final stock checks happen at order placement (M7).
+- The guest cart on the device holds ids and quantities only (validated on read); it is merged into the account at sign-in and those lines are then removed from the device.
+
+## Addresses
+
+- Addresses are personal data (name, phone, street). Only their owner can read, change or delete them; `anon` has no access, another buyer sees and changes nothing (`addresses.test.sql`). Phone numbers are never logged: the logger forwards only error kind and code, and phone checks happen in SQL constraints, not in logs.
+- `user_id`, `country_code` and timestamps are not client-writable (`42501`). Only customers can add addresses, only in served cities, and at most 10 (`EL010`) under a per-buyer lock.
+- Checkouts keep a snapshot of the address, so later edits or deletes never change where a placed order goes or what its buyer sees.
+
+## Checkout and order integrity
+
+- **One way in.** No client role can write `checkouts`, `orders`, `order_items` or `order_status_events`. Orders are created only by `place_order` (invoker wrapper → `private.place_order`, definer, `search_path = ''`, ADR-029). History rows are immutable even for trusted code (triggers): checkouts, items and events never change, orders are never deleted and only their status can change (`checkout.test.sql`).
+- **Server prices only.** The app sends the idempotency key, the address id and the total the buyer saw. The server recomputes every line price, the delivery fee and the total with the same `price_cart` the quote used, and refuses with `EL001` when the total differs. The client total is a confirmation, never an input.
+- **Stock.** The cart's variants, then their products, are locked `for no key update` in id order. Stock updates refresh the product row, so without the product locks two buyers whose carts cross products could deadlock (reproduced locally, 2 of 5 runs; 0 of 8 after). `no key update` still queues placements that share a variant without blocking other buyers' cart inserts. Stock is checked against `stock_on_hand` under those locks, and the decrement is guarded (`where stock_on_hand >= quantity`) as a backstop. Two concurrent buyers of the last unit: exactly one succeeds (verified with two sessions). `stock_on_hand` still never leaves the database.
+- **Idempotency.** One random UUID per checkout visit (native UUID generator, never `Math.random`), reused for every retry. Repeating the same request (same key, address and total) returns the checkout it placed, with its orders' current status, so a lost response or a double tap never places a second order. The same key with another address or total is refused with `EL012` instead of silently returning an order the buyer did not ask for. Keys are unique per buyer, so one buyer's key reveals nothing to another.
+- **Cash-on-delivery limits** (3 open checkouts per buyer, Rs 500,000 per checkout) are enforced in the database (`EL004`); the app only explains them.
+- **Snapshots.** Items keep title, options, image key, warranty and unit price; orders keep the store name; checkouts keep the address. Order history never changes when a listing, store or address does.
+- Buyers read only their own checkouts, orders, items and events (RLS); `get_checkout` returns `null` for another buyer's id, indistinguishable from an unknown one.
+
 ## Storage security
 
-No buckets exist yet. The planned design (DATABASE.md → Storage strategy) uses per-owner path prefixes enforced by `storage.objects` RLS, MIME and size limits on buckets, private avatars and listing-disabled public product media.
+- `product-images` is public by URL with no `storage.objects` policies, so objects cannot be listed (an anonymous list request returns `[]`, verified locally) and nobody can upload. Limits: 5 MB, webp/jpeg/png.
+- Vendor uploads (later) will go through a trusted function that checks store ownership, re-encodes to the fixed widths and never trusts the client's file type.
+- Planned: private `avatars` and public `store-logos` with per-owner path prefixes enforced by `storage.objects` RLS.
 
 ## Known limitations
 
@@ -81,8 +129,10 @@ No buckets exist yet. The planned design (DATABASE.md → Storage strategy) uses
 7. **No certificate pinning**; relies on platform TLS.
 8. **No jailbreak/root detection**; SecureStore is weaker on compromised devices.
 9. **Unverified on hosted infrastructure**: the pgTAP suite and real auth flows have not yet been run against a live Supabase stack (see the handover notes). The CI workflow (pgTAP + generated-types check) is written but has not run yet.
-10. **`stores.owner_id` cascades on user deletion**; must change before orders exist.
+10. **Account deletion for vendors** is blocked while they own a store (`stores.owner_id … on delete restrict`); the deletion flow must close the store first.
 11. **`avatar_url`/`logo_url` accept any `https://` URL**; restrict to the project's storage domain when uploads are built.
+12. **Customers with orders cannot be deleted** (`checkouts`/`orders.user_id … on delete restrict`, order history is immutable). Account deletion needs an anonymisation path before it ships.
+13. **Cash-on-delivery abuse** is bounded only by the per-account limits; there is no phone verification or per-device limit yet.
 
 ## Engineering controls
 

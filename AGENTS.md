@@ -23,7 +23,7 @@ Electra is a multi-vendor electronics marketplace, launching in Pakistan and des
 
 Super Admin is a **separate web app**. Never build admin features into this app.
 
-Implemented: app foundation, design system, authentication (sign-up, email verification by code, sign-in, password reset by code, sign-out, session restoration), customer/vendor route separation, `profiles` + `stores` with RLS. Not built yet: catalog, cart, orders, payments.
+Implemented: app foundation, design system, authentication (sign-up, email verification by code, sign-in, password reset by code, sign-out, session restoration), guest browsing in a tabbed shop with sign-in as a modal, vendor route separation, `profiles` + `stores` with RLS, shared pagination and money building blocks, the public catalog (home, categories, listings with filters), search with suggestions and typo correction, the product page with delivery estimates, the wishlist, the cart (guest and signed in), the address book, and checkout with cash on delivery (one order per seller, order confirmation). Guest browsing, sign-in as a modal and the buyer flows are covered by unit and component tests only; behaviour on a device is not yet verified (ADR-031). Not built yet: order history and cancellation, reviews, online payments.
 
 ## Expo has changed: do not trust your training data
 
@@ -54,6 +54,9 @@ pnpm db:reset                   # re-apply migrations + seed to the LOCAL databa
 pnpm test:db                    # pgTAP database tests (local)
 pnpm db:types                   # regenerate src/lib/supabase/database.types.ts (needs db:start)
 pnpm db:types:check             # fail if generated types drift from migrations (CI runs this)
+pnpm seed:build                 # regenerate supabase/seed.sql from scripts/seed/catalog.json (never edit seed.sql)
+pnpm seed:images                # build local seed images (stock photos or placeholders) into supabase/seed-assets
+pnpm seed:storage               # re-upload seed images to local Storage (after a Storage timeout on reset)
 pnpm dlx expo-doctor            # diagnose dependency/config issues
 ```
 
@@ -105,45 +108,74 @@ Enforced by `verbatimModuleSyntax` (tsconfig) and the `imports-exports/*` + `lay
 
 Use these. Do not create parallel versions.
 
-| Concern                                                | One place                                                       | Use it like                                                                          |
-| ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| App constants (timeouts, stale times, retries, splash) | `src/config/app.ts`                                             | `appConfig.network.requestTimeoutMs`                                                 |
-| One-time code length, expiry, resend cooldown          | `src/config/otp.json` → `appConfig.auth`                        | also read by the email generator; a test checks `config.toml` and templates          |
-| Route paths                                            | `src/config/routes.ts`                                          | `router.push(routes.signIn)` (never string literals)                                 |
-| Public env config + secret-key guard                   | `src/config/env.ts`                                             | `env.supabaseUrl`                                                                    |
-| Error type                                             | `src/lib/errors/AppError.ts`                                    | `AppError { kind, userMessage, code }`                                               |
-| Error normalisation                                    | `src/lib/errors/toAppError.ts`                                  | `toAppError(e)`, `getErrorMessage(e)`                                                |
-| All user-facing copy (screens, errors, validation)     | `src/i18n` (`en.ts` catalog)                                    | `copy.auth.signIn.title`, `formatMessage(copy.x, { email })`                         |
-| Error logging / monitoring seam                        | `src/lib/logger.ts` + query/mutation caches in `queryClient.ts` | automatic for queries/mutations; `logger.error` elsewhere                            |
-| Supabase client                                        | `src/lib/supabase/client.ts`                                    | services only                                                                        |
-| Supabase result handling                               | `src/lib/supabase/result.ts`                                    | `throwIfError(error)`, `unwrap(response)`                                            |
-| External REST APIs                                     | `src/lib/api/httpClient.ts`                                     | `client.get(path, { schema })`; without a schema the result is `unknown`             |
-| Timeouts / cancellation                                | `src/lib/api/fetchWithTimeout.ts`                               | used by both clients                                                                 |
-| Query client, retry policy                             | `src/lib/query/queryClient.ts`                                  | provided in `AppProviders`                                                           |
-| Query keys                                             | `src/lib/query/queryKeys.ts`                                    | `queryKeys.profile.own(id)`                                                          |
-| Offline / foreground behaviour                         | `src/lib/query/appLifecycle.ts`                                 | wired once in `AppProviders`; queries pause offline, mutations fail fast             |
-| Connectivity in UI                                     | `useIsOnline` / `OfflineBanner` (root layout)                   | `const isOnline = useIsOnline()`                                                     |
-| Forms                                                  | `src/lib/forms/useZodForm.ts`                                   | `const { control, submit } = useZodForm(schema, { defaultValues })`                  |
-| Form fields                                            | `src/components/form`                                           | `FormTextField`, `FormEmailField`, `FormPasswordField purpose`, `FormOtpField`       |
-| One-time code input                                    | `OtpInput` (`components/ui`) via `FormOtpField`                 | one hidden input drawn as cells; strips pasted separators; `onComplete` fires once   |
-| Code screens (verify email, reset step 2)              | `CodeEntryForm` + `ResendCode` (`features/auth/components`)     | never compose code entry or resend by hand                                           |
-| Resend cooldowns                                       | `useCodeResend` + `codeCooldowns` (`features/auth/hooks`)       | `startCodeCooldown(purpose, email, ms)` after any send                               |
-| Countdowns                                             | `useCountdown` (`src/lib/time`)                                 | derived from the wall clock, never from counting ticks                               |
-| No double submission                                   | `useSingleFlight` (`src/lib/query`)                             | `runOnce(() => mutation.mutateAsync(values))`                                        |
-| Password reset state                                   | `authState` + `recoveryMachine` (pure)                          | `awaiting_password` confines the user to `/new-password` (route `recovery`)          |
-| Validation schemas                                     | `src/features/<f>/schemas`                                      | shared by forms and services                                                         |
-| Inline errors / success notices                        | `InlineMessage` (`components/ui`)                               | `<InlineMessage message={getErrorMessage(m.error)} />`                               |
-| Full-screen loading                                    | `LoadingView`                                                   |                                                                                      |
-| Error screen with retry                                | `ErrorState`                                                    |                                                                                      |
-| Query loading/error/content                            | `QueryStateView` (`components/shared`)                          | `<QueryStateView query={q}>{(data) => …}</QueryStateView>`                           |
-| Button loading                                         | `Button loading`                                                |                                                                                      |
-| Layout spacing                                         | `Column gap` + `theme` tokens                                   | no ad-hoc spacing numbers                                                            |
-| Design tokens / theming                                | `src/theme`                                                     | `useThemedStyles(createStyles)`                                                      |
-| Logo                                                   | `BrandMark` (`components/ui`); art in `assets/brand`            | `<BrandMark size={48} decorative />`; regenerate assets with `pnpm brand:build`      |
-| Auth email templates                                   | `scripts/brand/build-email-templates.mjs`                       | `pnpm email:build`; never edit `supabase/templates/*.html` by hand                   |
-| Native stack headers                                   | `useStackScreenOptions` (`components/shared`)                   | `<Stack screenOptions={useStackScreenOptions()}>`: opaque, themed, never overlapping |
-| Session                                                | `AuthProvider` / `useAuth`                                      |                                                                                      |
-| Route decision                                         | `resolveAppRoute` + `useAppRoute`                               |                                                                                      |
+| Concern                                                | One place                                                                           | Use it like                                                                                                                 |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| App constants (timeouts, stale times, retries, splash) | `src/config/app.ts`                                                                 | `appConfig.network.requestTimeoutMs`                                                                                        |
+| One-time code length, expiry, resend cooldown          | `src/config/otp.json` → `appConfig.auth`                                            | also read by the email generator; a test checks `config.toml` and templates                                                 |
+| Route paths                                            | `src/config/routes.ts`                                                              | `router.push(routes.signIn)` (never string literals)                                                                        |
+| Public env config + secret-key guard                   | `src/config/env.ts`                                                                 | `env.supabaseUrl`                                                                                                           |
+| Error type                                             | `src/lib/errors/AppError.ts`                                                        | `AppError { kind, userMessage, code }`                                                                                      |
+| Error normalisation                                    | `src/lib/errors/toAppError.ts`                                                      | `toAppError(e)`, `getErrorMessage(e)`                                                                                       |
+| All user-facing copy (screens, errors, validation)     | `src/i18n` (`en.ts` catalog)                                                        | `copy.auth.signIn.title`, `formatMessage(copy.x, { email })`                                                                |
+| Error logging / monitoring seam                        | `src/lib/logger.ts` + query/mutation caches in `queryClient.ts`                     | automatic for queries/mutations; `logger.error` elsewhere                                                                   |
+| Supabase client                                        | `src/lib/supabase/client.ts`                                                        | services only                                                                                                               |
+| Supabase result handling                               | `src/lib/supabase/result.ts`                                                        | `throwIfError(error)`, `unwrap(response)`, `unwrapAs(response, schema)` for untyped (`jsonb`) results                       |
+| External REST APIs                                     | `src/lib/api/httpClient.ts`                                                         | `client.get(path, { schema })`; without a schema the result is `unknown`                                                    |
+| Timeouts / cancellation                                | `src/lib/api/fetchWithTimeout.ts`                                                   | used by both clients                                                                                                        |
+| Query client, retry policy                             | `src/lib/query/queryClient.ts`                                                      | provided in `AppProviders`                                                                                                  |
+| Query keys                                             | `src/lib/query/queryKeys.ts`                                                        | `queryKeys.profile.own(id)`                                                                                                 |
+| Offline / foreground behaviour                         | `src/lib/query/appLifecycle.ts`                                                     | wired once in `AppProviders`; queries pause offline, mutations fail fast                                                    |
+| Connectivity in UI                                     | `useIsOnline` / `OfflineBanner` (root layout)                                       | `const isOnline = useIsOnline()`                                                                                            |
+| Forms                                                  | `src/lib/forms/useZodForm.ts`                                                       | `const { control, submit } = useZodForm(schema, { defaultValues })`                                                         |
+| Form fields                                            | `src/components/form`                                                               | `FormTextField`, `FormEmailField`, `FormPasswordField purpose`, `FormOtpField`                                              |
+| One-time code input                                    | `OtpInput` (`components/ui`) via `FormOtpField`                                     | one hidden input drawn as cells; strips pasted separators; `onComplete` fires once                                          |
+| Code screens (verify email, reset step 2)              | `CodeEntryForm` + `ResendCode` (`features/auth/components`)                         | never compose code entry or resend by hand                                                                                  |
+| Resend cooldowns                                       | `useCodeResend` + `codeCooldowns` (`features/auth/hooks`)                           | `startCodeCooldown(purpose, email, ms)` after any send                                                                      |
+| Countdowns                                             | `useCountdown` (`src/lib/time`)                                                     | derived from the wall clock, never from counting ticks                                                                      |
+| No double submission                                   | `useSingleFlight` (`src/lib/query`)                                                 | `runOnce(() => mutation.mutateAsync(values))`                                                                               |
+| Password reset state                                   | `authState` + `recoveryMachine` (pure)                                              | `awaiting_password` confines the user to `/new-password` (route `recovery`)                                                 |
+| Validation schemas                                     | `src/features/<f>/schemas`                                                          | shared by forms and services                                                                                                |
+| Inline errors / success notices                        | `InlineMessage` (`components/ui`)                                                   | `<InlineMessage message={getErrorMessage(m.error)} />`                                                                      |
+| Full-screen loading                                    | `LoadingView`                                                                       |                                                                                                                             |
+| Error screen with retry                                | `ErrorState`                                                                        |                                                                                                                             |
+| Query loading/error/content                            | `QueryStateView` (`components/shared`)                                              | `<QueryStateView query={q} skeleton={…}>{(data) => …}</QueryStateView>`; handles offline, keeps data on refresh errors      |
+| Paginated lists (server → screen)                      | `pageSchema` → `usePaginatedQuery` → `PaginatedList`                                | `mode='infinite'` or `'loadMore'`; never hand-roll paging (ARCHITECTURE → Pagination)                                       |
+| Loading placeholders                                   | `Skeleton` (`components/ui`)                                                        | shaped like the content; respects reduce motion                                                                             |
+| Money display                                          | `formatMoney`, `discountPercent` (`src/i18n`); `Price`                              | integer minor units + currency; never format or compute prices inline                                                       |
+| Chips, badges, icon buttons                            | `Chip`, `Badge`, `IconButton` (`components/ui`)                                     | filters, statuses and icon actions; 48-pt targets and labels built in                                                       |
+| Button loading                                         | `Button loading`                                                                    |                                                                                                                             |
+| Layout spacing                                         | `Column gap` + `theme` tokens                                                       | no ad-hoc spacing numbers                                                                                                   |
+| Design tokens / theming                                | `src/theme`                                                                         | `useThemedStyles(createStyles)`                                                                                             |
+| Logo                                                   | `BrandMark` (`components/ui`); art in `assets/brand`                                | `<BrandMark size={48} decorative />`; regenerate assets with `pnpm brand:build`                                             |
+| Auth email templates                                   | `scripts/brand/build-email-templates.mjs`                                           | `pnpm email:build`; never edit `supabase/templates/*.html` by hand                                                          |
+| Native stack headers                                   | `useStackScreenOptions` (`components/shared`)                                       | `<Stack screenOptions={useStackScreenOptions()}>`: opaque, themed, never overlapping                                        |
+| Session                                                | `AuthProvider` / `useAuth`                                                          |                                                                                                                             |
+| Route decision                                         | `resolveAppRoute` + `useAppRoute`; `canBrowseShop`                                  |                                                                                                                             |
+| Account-only actions (guest → sign in → finish)        | `useAccountAction` + `AccountAction` allow-list; handlers at root                   | add new action types to the union and to the root layout's handlers                                                         |
+| Product card mapping                                   | `catalog/schemas/productMapping` + `productImageUrl` (`lib/supabase/storage`)       | every service returning cards maps through it                                                                               |
+| Wishlist heart                                         | `WishlistButton` (`features/wishlist/components`)                                   | a `ProductTile` `accessory` (via `renderTileAccessory` on listings)                                                         |
+| Signed-in customer id                                  | `useCustomerId` (`features/auth/hooks`)                                             | key every account-scoped query on it                                                                                        |
+| Cart (guest and signed in)                             | `useCart`, `useCartActions`, `useCartCount`, `useAddToCart` (`features/cart/hooks`) | never price or total on the device; add buttons use `useAddToCart` (one add per variant)                                    |
+| Complete account cart                                  | `useGuestCartMergeState` (`features/cart/hooks/guestCartMerge`)                     | wait while `pending` before quoting or ordering the account cart                                                            |
+| Addresses                                              | `useAddresses`, `AddressPickerSheet`, `AddressSummary` (`features/addresses`)       | phone input through `normalizePakistaniMobile`; the database keeps one default                                              |
+| Checkout and placing orders                            | `checkout_quote` → `useCheckoutQuote`; `place_order` → `usePlaceOrder`              | amounts only from the quote; send the total shown; key from `useOrderKey`; map refusals with `placeFailure`                 |
+| Non-repeatable actions                                 | `useIdempotencyKey` (`src/lib/query`)                                               | one native UUID per screen visit, reused for every retry; never `Math.random`                                               |
+| Pull-to-refresh                                        | `useRefresh` (`src/lib/query`)                                                      | `const { refreshing, refresh } = useRefresh(() => q.refetch())`; no-op offline                                              |
+| Amount rows, money in rows                             | `AmountRow` (`components/ui`); `minorUnitsSchema` (`src/lib/schemas/minorUnits`)    | summaries and totals; every server amount is parsed with `minorUnitsSchema`                                                 |
+| Quantity input                                         | `QuantityStepper` (`components/ui`)                                                 | one adjustable control for screen readers                                                                                   |
+| Account-only navigation                                | `useRequireAccount` (`features/auth/hooks`)                                         | `requireAccount(routes.x)`: guests sign in first, then land on `x`                                                          |
+| Product links and share links                          | `hrefs.product(slug)`; `sharePaths.product` + `createURL`                           | every `ProductTile`/`ProductRail` opens `hrefs.product`; never build paths by hand                                          |
+| Variant selection                                      | `features/catalog/schemas/variantSelection.ts` (pure)                               | selected variant in `?variant=<id>`; `resolveVariant` falls back to the best offer                                          |
+| Product listings (category, search)                    | `ProductListing` (`features/catalog/components`)                                    | screens pass filters from the route; never compose toolbar, sheet and grid by hand                                          |
+| Search text                                            | `normalizeSearchQuery`, `sortsFor`, `defaultSort` (catalog schemas)                 | search is `filters.query` on `list_products`; never a second listing endpoint                                               |
+| Search input                                           | `SearchField` (`components/ui`)                                                     | `onPress` for an entry point that opens `routes.shopSearch`                                                                 |
+| On-device preferences                                  | `lib/storage/deviceStore` (`deviceKeys`, `readDeviceValue(key, schema)`)            | versioned keys, Zod-validated reads, falls back to memory; never secrets (SecureStore)                                      |
+| As-you-type values                                     | `useDebouncedValue` (`src/lib/time`)                                                | `useDebouncedValue(query, appConfig.search.suggestDebounceMs)`                                                              |
+| Delivery estimate                                      | `delivery_estimate` → `useDeliveryEstimate`; city in `buyerCity`                    | dates, fee and COD come from the server; never compute delivery dates on the client                                         |
+| Recently viewed                                        | `recentlyViewed` store → `useProductCards`                                          | holds id, slug and category only; cards (prices) are always fetched fresh; cleared with recent searches when a session ends |
+| Dates and counts                                       | `formatShortDate`, `formatDateRange`, `formatInteger` (`src/i18n`)                  | deterministic, from copy; never `toLocaleString` or `Intl` inline                                                           |
+| Revalidate on screen focus                             | `useRefetchOnFocus` (`src/lib/query`)                                               | price and stock queries; refetches only stale data                                                                          |
+| Directional icons in RTL                               | `flipInRtl` (`src/theme`)                                                           | `style={flipInRtl}` on chevrons and arrows                                                                                  |
 
 ## Coding standards
 
@@ -165,7 +197,7 @@ Use these. Do not create parallel versions.
 
 ## Supabase and API rules
 
-- One Supabase client; called only from `features/*/services`, always through `throwIfError`/`unwrap`.
+- One Supabase client; called only from `features/*/services`, always through `throwIfError`/`unwrap`/`unwrapAs` (Zod-validated, for untyped `jsonb` results).
 - Select explicit columns (never `select('*')`).
 - UI shows only `AppError.userMessage` (via `getErrorMessage`), never raw backend text.
 - External APIs: `createHttpClient` with a Zod `schema` on every call. No Axios.
@@ -175,7 +207,8 @@ Use these. Do not create parallel versions.
 ## Authentication rules
 
 - Session state comes only from `onAuthStateChange` in `AuthProvider`. Don't call other `supabase.auth.*` methods inside that callback.
-- Navigation after auth events is automatic (`resolveAppRoute` + `Stack.Protected`). Never `router.replace` home after sign-in.
+- Navigation after auth events is automatic: guards (`resolveAppRoute` + `Stack.Protected`), the auth modal closing itself (`useAuthModal`) and intent resume (`useRequireAccount`). Never navigate home by hand after sign-in.
+- Account-only screens open through `useRequireAccount()(href)` and sit behind `Stack.Protected guard={route === 'customer'}`.
 - New app area: add to `AppRoute`, root layout guard, `APP_ROUTE_HREF`, `routes`, and tests.
 - Email flows use one-time codes (`verifyOtp`), not deep links. Route params are untrusted: validate them (`useEmailParam`).
 - A recovery session never reaches a role area: `resolveAppRoute` returns `recovery` until the password is set, cancelled or the session is discarded. Never navigate between reset steps by hand.
@@ -185,7 +218,8 @@ Use these. Do not create parallel versions.
 - Only the **publishable** key ships. `env.ts` refuses secret/service_role keys; never weaken it. No secrets in `EXPO_PUBLIC_*`.
 - Every `public` table: RLS enabled, `revoke all … from anon, authenticated`, explicit column-level grants for writes, per-operation policies `to authenticated` using `(select auth.uid())`, indexes on policy columns, pgTAP tests for allowed **and** denied cases.
 - Privileged columns (roles, status, ownership, prices, stock) are never client-writable.
-- `security definer` functions: `private` schema, `set search_path = ''`, fully-qualified names, execute revoked from `public, anon, authenticated`.
+- `security definer` functions: `private` schema, `set search_path = ''`, fully-qualified names, execute revoked from `public, anon, authenticated`. Clients reach trusted writes only through a `public` invoker wrapper over a `private` definer, with execute granted on exactly those functions (ADR-029).
+- Every function a client role can execute is pinned in `supabase/tests/database/function_privileges.test.sql`. New `public` functions are executable by `anon` by default and new `private` ones through `public`: revoke explicitly, and add a deliberate grant to the pinned list in the same change.
 - Never use `user_metadata` for authorization. Never log tokens, passwords, sessions or personal data.
 - New dependencies: review install scripts; keep `allowBuilds` deny-by-default.
 
@@ -209,7 +243,7 @@ Use these. Do not create parallel versions.
 ## Dependencies
 
 - Add with `pnpm expo install`; verify SDK compatibility; prefer Expo modules; record the reason in docs/DECISIONS.md.
-- Rejected for now: Axios, UI kits, animation libraries, Zustand (until needed), AsyncStorage for sessions.
+- Rejected for now: Axios, UI kits, animation libraries, Zustand (until needed), AsyncStorage for sessions. On-device preferences use `expo-sqlite/kv-store` through `lib/storage/deviceStore` only.
 
 ## Expo rules
 

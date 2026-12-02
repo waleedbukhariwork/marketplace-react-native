@@ -44,8 +44,24 @@ Features may use another feature's hooks and components, never its services. The
 
 ## Feature organisation
 
-- `features/auth`: everything identity related: screens (welcome, sign-in, sign-up, verify-email, forgot/reset password, account-issue), `AuthProvider`, `useOwnProfile`, `useAppRoute`, route resolution, Zod schemas, auth/profile services.
-- `features/customer`, `features/vendor`: placeholder home screens. Each will grow its own `services/`, `hooks/` and `components/` as catalog, store management and orders arrive.
+- `features/auth`: everything identity related: screens (sign-in, sign-up, verify-email, forgot/reset password, account-issue), `AuthProvider`, `useOwnProfile`, `useAppRoute`, route resolution, the auth modal (`useAuthModal`), account-only navigation (`useRequireAccount`), Zod schemas, auth/profile services.
+- `features/catalog`: home (category rail, deals, popular and new-arrival rails), the two-pane category browser and category listings with filters and sort. `catalogService` is the only code that calls the catalog functions; it validates every `jsonb` payload with Zod (`unwrapAs`) and builds image URLs for each rendition. Filters live in route params (`filtersFromParams` / `filtersToParams`), so they survive back navigation and deep links; invalid params are dropped, never sent.
+- **Listings** (`ProductListing`): the one filterable, sortable grid behind category pages and search results (toolbar, applied-filter chips, filter sheet, `PaginatedList`). Screens own only what differs: the category title and not-found state, or the search bar, correction notice, category scope chip and no-results alternatives.
+- **Search** (ADR-034). The Home search field opens `SearchScreen`: recent searches (kept on the device, `recentSearches`) and curated popular searches until the buyer types; then suggestions debounced by `useDebouncedValue` (150 ms, from two characters) with the predicted part in bold, a category-scoped row and product previews. Submitting replaces the search screen with `/shop/results?q=`, so back returns to where the search began; tapping the query on results opens search again with the text. `SearchResultsScreen` keeps query, category scope, filters and sort in the route, shows "Showing results for … / Search instead for …" when typos were corrected (`exact=1` turns correction off), and on no results offers popular searches and categories. Relevance is the default sort while searching and is offered only then (`sortsFor`).
+- **Product page** (`ProductScreen`, `/shop/p/[slug]`). One `get_product` call returns the whole page; `deliveryService` reads cities and `delivery_estimate`. States: skeleton, offline with nothing cached, error with retry, and "isn't available" (unknown or invalid slug, or a product withdrawn on a refetch: `get_product` returns null and the page drops the stale data, linking to the category it was last seen in). Cached data stays readable offline; a failed refresh shows an inline notice above it. Price and stock revalidate on screen focus (`useRefetchOnFocus`, 30 s stale time).
+  - **Variants** (ADR-033): the selected variant is the route param `?variant=<id>`, resolved by the pure `variantSelection` module (unknown or stale ids fall back to the best offer: in stock, then cheapest, then the seller's order). Values that are out of stock or not sold with the other choices stay visible, dashed and announced as unavailable; tapping one selects the closest match and says what changed.
+  - **Delivery** (ADR-033): the buyer's city is a `useSyncExternalStore` store kept on the device (`buyerCity`); dates, fee and COD come from `delivery_estimate`, and checkout's quote prices delivery with the same function.
+  - **Gallery**: paged `RemoteImage`s with a counter and dots; tapping opens `ImageViewer` with the 1280 px renditions. Pinch, pan and double-tap zoom on both platforms (`ZoomableView`: `react-native-gesture-handler` 3 + Reanimated, on the UI thread; paging pauses while zoomed). `GestureHandlerRootView` wraps the app (`AppProviders`) and the viewer's modal.
+  - Add to cart (M6), Buy now (M7) and the wishlist heart (M5) are not rendered until they work. Reviews show only the aggregate rating until verified-purchase reviews exist (M9).
+- **Recently viewed** (`recentlyViewed`): the last 20 products viewed (id, slug and category, never a price), shown as a Home rail through `product_cards`, which returns current prices and drops anything no longer listed. Device-only, kept across launches (ADR-035).
+- `features/wishlist` (ADR-036): `WishlistButton` (the heart on listing tiles and the product page; optimistic through `useToggleWishlist`, mutations serialised in one scope, failures rolled back and explained in a native alert), `useWishlistIds` (saved ids for every heart, keyed by user id), and `WishlistScreen` (`/shop/wishlist`, guarded `route === 'customer'`; infinite list, "price dropped" notes, withdrawn items shown with Remove). Product cards are mapped by the catalog's pure `productMapping` (no cross-feature service import).
+- `features/cart` (ADR-037): one `useCart` for both carts: customers read `get_cart`; guests keep lines on the device (`guestCart`, ids and quantities only) priced by `quote_cart`; the buyer's delivery city adds the fee and total. `useCartActions` adds and changes lines (customer changes run in order and the returned priced cart replaces the cache; quantity changes show at once while totals read "Updating"). `useGuestCartMerge` (root) moves a guest's lines into the account at sign-in. `useCartCount` drives the Cart tab badge without extra requests for guests. `CartScreen` groups lines by seller, explains reduced, out-of-stock, unavailable and price-changed lines, and shows a server-computed summary. The product page has a pinned Add to cart (works offline for guests).
+- `features/addresses`: the address book (`/shop/addresses`, `/shop/addresses/new`, `/shop/addresses/[id]`, all guarded `route === 'customer'`). `useAddresses` (keyed by user id) and `useSaveAddress`/`useDeleteAddress`/`useMakeDefaultAddress`; the list shows the default first, sets a default, edits and deletes after confirmation. `AddressFormScreen` uses `useZodForm` with `addressFormSchema`, which accepts local phone formats (`0300 1234567`, `+92 300…`) and normalises them to E.164 before validation; the city is chosen with `CityField` (the catalog's cities). `AddressPickerSheet` and `AddressSummary` are shared with checkout. The database keeps exactly one default (ADR-038).
+- `features/checkout` (ADR-038): `CheckoutScreen` (`/shop/checkout`) is one page: deliver to, delivery per package, payment (cash on delivery only, with unavailable and limit states), review items, and a pinned "Place order · Rs total" button. Every amount comes from `checkout_quote` (`useCheckoutQuote`, stale time 0, refetched on focus). Placing (`usePlaceOrder`, in the cart's mutation scope so it waits for pending cart changes) sends one idempotency key per screen visit (`useOrderKey` → `useIdempotencyKey`), the address and the total shown; `useSingleFlight` and `Button loading` stop double taps. Refusals are mapped by `placeFailure`: `EL001` refetches and lists old → new prices, `EL002`/`EL003`/`EL008` name the line, `EL004` (open-orders or order-total limit, told apart by DETAIL) and `EL005` disable placement with the reason. A failure whose outcome is unknown (network, timeout, unexpected or unreadable response) is shown as "We couldn't confirm your order" and keeps the screen, so a retry reuses the key and returns the first order if it was placed. That request is also kept in memory per account (`unconfirmedOrder`, `appConfig.checkout.unconfirmedAttemptTtlMs`), so leaving and returning to checkout within the window reuses its key instead of risking a second order; if the buyer changed the address or cart meanwhile, the server answers `EL012` and "See your order" resends the remembered request to open the order it placed. Lines that cannot be ordered as they are block placement until the buyer taps "Update order", which sets the cart to what can be ordered (owner decision, M7). `OrderPlacedScreen` (`/shop/order-placed/[id]`, id validated) shows order numbers, packages per seller with dates and the cash to pay for each, from the cached placement result or `get_checkout` after a reload.
+  - **Merge before checkout.** A guest who signs in at checkout has a device cart that `useGuestCartMerge` moves into the account asynchronously, while the account intent opens checkout. `useGuestCartMergeState` reports the merge as pending (or failed, with retry), and checkout neither quotes nor places until it is done, so the buyer never sees or orders a cart without their guest lines. A failed merge (e.g. offline at sign-in) retries on reconnect, on return to the foreground, on pull-to-refresh or from the Cart tab's notice; until it succeeds the Cart tab says the items are waiting and the badge still counts them. The merge state belongs to one account: another account starts afresh, and a result arriving after sign-out is never written to the cache (the same guard applies to cart changes).
+  - **Session expiry.** If the session ends on checkout, the guard removes the screen and `useSessionEndResume` (root, allow-list `[routes.shopCheckout]`) asks the buyer to sign in and brings them back; the server cart is untouched.
+- `features/account`: the account tab (Wishlist and Addresses entries: guests sign in first, customers go straight there).
+- `features/vendor`: placeholder home screen.
 
 Folders are created when they have content; there are no empty placeholder directories.
 
@@ -53,23 +69,38 @@ Folders are created when they have content; there are no empty placeholder direc
 
 Routes (Expo Router, `src/app/`):
 
-| Path                                                                                       | File                          | Area                            |
-| ------------------------------------------------------------------------------------------ | ----------------------------- | ------------------------------- |
-| `/`                                                                                        | `index.tsx`                   | redirect hub (always reachable) |
-| `/welcome`, `/sign-in`, `/sign-up`, `/verify-email`, `/forgot-password`, `/reset-password` | `(auth)/*`                    | `auth`                          |
-| `/new-password`                                                                            | `(recovery)/new-password.tsx` | `recovery`                      |
-| `/customer`                                                                                | `customer/index.tsx`          | `customer`                      |
-| `/vendor`                                                                                  | `vendor/index.tsx`            | `vendor`                        |
-| `/account-issue`                                                                           | `account-issue.tsx`           | `account_issue`                 |
+| Path                                                                                              | File                                                                | Shown when                             |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------- |
+| `/`                                                                                               | `index.tsx`                                                         | always (redirect hub)                  |
+| `/shop`, `/shop/categories`, `/shop/cart`, `/shop/account`                                        | `shop/(tabs)/*`                                                     | `guest`, `resolving`, `customer`       |
+| `/shop/search?q=` (search, own header), `/shop/results?q=&category=&exact=` (results, own header) | `shop/search.tsx`, `shop/results.tsx`                               | `guest`, `resolving`, `customer`       |
+| `/shop/c/[slug]` (category listing), `/shop/p/[slug]?variant=` (product)                          | `shop/c/[slug].tsx`, `shop/p/[slug].tsx` (pushed on the shop stack) | `guest`, `resolving`, `customer`       |
+| `/sign-in`, `/sign-up`, `/verify-email`, `/forgot-password`, `/reset-password`                    | `(auth)/*` (modal over shop)                                        | `guest` (closes itself once signed in) |
+| `/new-password`                                                                                   | `(recovery)/new-password.tsx`                                       | `recovery`                             |
+| `/vendor`                                                                                         | `vendor/index.tsx`                                                  | `vendor`                               |
+| `/account-issue`                                                                                  | `account-issue.tsx`                                                 | `account_issue`                        |
 
-`customer/` and `vendor/` are real URL segments (not groups) so each role's screens have unambiguous paths; two groups that each had an `index.tsx` would both claim `/`.
+The shop is a stack (`shop/_layout.tsx`, anchored on `(tabs)` so deep links always have the tabs underneath) holding native tabs (`expo-router/native-tabs`): Home, Categories, Cart, Account. Screens pushed from any tab (product, search, wishlist, addresses, checkout, order confirmation) live in the shop stack, above the tabs. `shop/` and `vendor/` are real URL segments (not groups) so each area's screens have unambiguous paths.
 
 ### Route protection
 
-1. `useAppRoute()` combines auth status, the password-recovery phase and the profile query into one `AppRoute` (`loading | auth | recovery | customer | vendor | account_issue`) via the pure function `resolveAppRoute`.
-2. The root `Stack` wraps each area in `<Stack.Protected guard={route === '<area>'}>`. Exactly one area is enabled at a time.
-3. When a guard turns false while the user is inside it, Expo Router removes those screens and redirects to the anchor (`index`). `index` renders `<Redirect href={APP_ROUTE_HREF[route]}>`. Because the guards and the redirect read the same value, the destination is always enabled: no loops.
-4. While `route === 'loading'`, the native splash stays visible (capped at 6 s, after which `index` shows a spinner). This prevents flicker between screens during startup.
+1. `useAppRoute()` combines auth status, the password-recovery phase and the profile query into one `AppRoute` via the pure function `resolveAppRoute`:
+
+   | Route           | When                                                     |
+   | --------------- | -------------------------------------------------------- |
+   | `loading`       | session or an unfinished reset still being resolved      |
+   | `guest`         | signed out (or a reset code being verified)              |
+   | `resolving`     | signed in, profile (role) not loaded yet                 |
+   | `recovery`      | recovery session awaiting a new password (checked first) |
+   | `customer`      | customer profile                                         |
+   | `vendor`        | vendor profile                                           |
+   | `account_issue` | profile missing or failed to load                        |
+
+2. The root `Stack` guards each area with `Stack.Protected`. The shop and the auth modal are enabled for `guest | resolving | customer` (`canBrowseShop`), so signing in or out never tears down the screen a buyer is on. Recovery, vendor and account-issue are exclusive.
+3. In SDK 58 a failing guard keeps the route registered; if it is the focused screen it is replaced by the navigator's fallback (the anchor, `index`), and its history entries are removed. `index` renders `<Redirect href={APP_ROUTE_HREF[route]}>` (or a spinner while `loading`/`resolving`). Because the guards and the redirect read the same value, the destination is always enabled: no loops.
+4. **Auth modal.** `(auth)` is presented as a modal over the shop. Its first screen has a close button; `useAuthModal` (called only by `(auth)/_layout.tsx`) closes it once the route becomes `resolving` or `customer`, so the buyer is back where they were. A vendor, recovery or account-issue outcome is handled by the guards above.
+5. **Account-only actions.** Screens call `useRequireAccount()(href)`; actions call `useAccountAction()(action, run)`. Customers go straight on; guests get the sign-in modal and an in-memory intent: a typed in-app `Href`, or an allow-listed action (`AccountAction`, today only `saveToWishlist`), with a 15-minute TTL. When the route becomes `customer`, `useAccountIntentResume` (root) opens the route or runs the action through the handler the root layout supplies for each action type (so `auth` does not depend on the features whose actions it resumes); a vendor, recovery or account-issue outcome, or closing the modal while still a guest, discards it. Account-only shop screens are additionally wrapped in `Stack.Protected guard={route === 'customer'}`.
+6. While `route` is `loading` or `resolving`, the native splash stays visible (capped at 6 s, after which `index` shows a spinner).
 
 These guards are **UX only**. A user who bypassed them would still be limited by RLS.
 
@@ -80,21 +111,21 @@ App start
   └─ supabase client created (module load); session read from SecureStore
   └─ AuthProvider subscribes to onAuthStateChange      status = initializing
        └─ INITIAL_SESSION(session | null)              status = signed_in | signed_out
-            └─ signed_in → useOwnProfile query          route = loading
-                 ├─ profile.customer → /customer
+            └─ signed_in → useOwnProfile query          route = resolving
+                 ├─ profile.customer → /shop
                  ├─ profile.vendor   → /vendor
                  ├─ null / error     → /account-issue (retry, sign out)
-            └─ signed_out → /welcome
+            └─ signed_out → /shop (guest)
 ```
 
 - **Sign-up**: `signUp` with `{ full_name, account_type }` metadata → DB trigger creates the profile. With email confirmation on, no session is returned → `/verify-email`, where the 6-digit code is exchanged via `verifyOtp({ type: 'email' })` → `SIGNED_IN`.
 - **Duplicate sign-up** (owner decision, ADR-028): a **verified** email gets `user_already_exists` → "An account with this email already exists" with _Sign in_ and _Reset password_, which open those screens with the email prefilled (validated by `useEmailParam`). A registered but **unverified** email gets a normal response and a fresh code, so it continues to `/verify-email` (both verified locally on GoTrue v2.199.0).
-- **Sign-in**: `signInWithPassword` → `SIGNED_IN` → guards navigate. `email_not_confirmed` offers a jump to code entry.
+- **Sign-in**: from the Account tab or an account-only action, in the auth modal. `signInWithPassword` → `SIGNED_IN` → the modal closes and any pending account intent resumes. `email_not_confirmed` offers a jump to code entry.
 - **Password reset** (three steps, see below): `/forgot-password` → `/reset-password` (code) → `/new-password`.
 - **Code entry**: both code screens are `CodeEntryForm`: one `OtpInput` (a single hidden `TextInput` drawn as 6 cells, AutoFill hint `one-time-code` on iOS and `email-otp` on Android), auto-submit on the last digit through `useSingleFlight`, and a button fallback. A rejected code clears the cells and keeps focus; network and rate-limit failures keep the digits for a retry.
 - **Resend**: `ResendCode` + `useCodeResend`. A cooldown (`appConfig.auth.resendCooldownMs`, 60 s, the same as Supabase's per-user email interval) starts after sign-up, the reset request and every resend. It is stored as a wall-clock window per `purpose:email` in an in-memory store (`codeCooldowns`), so it survives backgrounding, remounts and navigating away. A server rate limit restarts it with a 5-minute backoff.
 - **Session refresh**: `autoRefreshToken` + an `AppState` listener that starts/stops refresh on foreground/background.
-- **Expiry/revocation**: a failed refresh emits `SIGNED_OUT` → back to `/welcome`; the query cache is cleared.
+- **Expiry/revocation**: a failed refresh emits `SIGNED_OUT` → the buyer stays in the shop as a guest (account-only screens are replaced by the tabs); the query cache is cleared.
 - **Sign-out**: `signOut({ scope: 'local' })` (this device only) → `SIGNED_OUT`.
 
 The `onAuthStateChange` callback is synchronous and calls no other auth methods (avoids a documented deadlock).
@@ -125,12 +156,15 @@ The `onAuthStateChange` callback is synchronous and calls no other auth methods 
 
 ## State management
 
-| Kind        | Tool                  | Where                           |
-| ----------- | --------------------- | ------------------------------- |
-| Session     | React context         | `AuthProvider`                  |
-| Server data | TanStack Query        | feature hooks (`useOwnProfile`) |
-| Forms       | react-hook-form + Zod | screens                         |
-| Local UI    | `useState`            | components                      |
+| Kind                      | Tool                                                          | Where                                                                                                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session                   | React context                                                 | `AuthProvider`                                                                                                                                                                                                               |
+| Server data               | TanStack Query                                                | feature hooks (`useOwnProfile`)                                                                                                                                                                                              |
+| Forms                     | react-hook-form + Zod                                         | screens                                                                                                                                                                                                                      |
+| Local UI                  | `useState`                                                    | components                                                                                                                                                                                                                   |
+| Session-only client state | `useSyncExternalStore` modules                                | `codeCooldowns` (in memory)                                                                                                                                                                                                  |
+| Idempotency keys          | `useIdempotencyKey` (`lib/query`)                             | one native UUID v4 per screen visit (checkout), or the key of an attempt whose outcome is unknown; reused for every retry                                                                                                    |
+| Device preferences        | `useSyncExternalStore` modules over `lib/storage/deviceStore` | `buyerCity`, `recentlyViewed`, `recentSearches`, `guestCart`: read once at startup (validated), written on change; search and viewing history cleared when a session ends (`useOnSignOut` → `clearBrowsingHistory`, ADR-035) |
 
 Query defaults (`lib/query/queryClient.ts`): retries only for network/timeout/rate-limit errors (max 2), mutations never retry, 30 s stale time. App foregrounding is wired to TanStack's `focusManager`.
 
@@ -139,6 +173,36 @@ Query defaults (`lib/query/queryClient.ts`): retries only for network/timeout/ra
 - **Supabase**: only through `lib/supabase/client.ts`, only from services, and every response goes through `throwIfError` / `unwrap` (`lib/supabase/result.ts`) so failures always surface as `AppError`. The client's `fetch` uses `fetchWithTimeout` (`appConfig.network.supabaseTimeoutMs`) so a hung connection fails instead of spinning.
 - **Other REST APIs**: `createHttpClient({ baseUrl, defaultHeaders, getAccessToken, timeoutMs })`: JSON in/out, query params, bearer auth, caller `AbortSignal` + timeout, HTTP status → `AppError` kind. A response is typed only when a `schema` validates it at runtime; without one the result is `unknown`, so unchecked casts are impossible. Unused by product code today; the first external integration starts from this tested base.
 - **Hooks**: reads are `useQuery` with keys from `lib/query/queryKeys.ts`; writes are `useMutation`. Retry policy and stale times come from `appConfig`.
+
+## Pagination
+
+One contract for every paginated list (ADR-030).
+
+**Server.** Each paginated read is a `public` RPC, `security invoker` so RLS applies:
+
+- Parameters `p_cursor text default null` and `p_limit int default 20`; the limit is clamped to 1–50 (`appConfig.pagination.maxPageSize` mirrors it).
+- Returns `jsonb` `{ "items": [...], "next_cursor": text | null }`.
+- Ordered by a keyset ending in a unique column (`…, id`), so rows are never skipped or repeated as data changes. It fetches `limit + 1` rows to know whether more exist; no count queries.
+- The cursor is opaque (versioned, encoded by the server). A malformed cursor, or one from another sort, raises SQLSTATE `EL100`.
+- Relevance-ranked search is the only exception to keyset: its cursor encodes an offset, capped at 400 rows.
+
+**Client.**
+
+| Layer   | Building block                                           | Responsibility                                                                                                                                                                                         |
+| ------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Service | `pageSchema(itemSchema)` (`lib/query/page.ts`)           | validates the envelope (≤ max page size), maps it to `Page<T>`; the cursor stays a branded opaque string                                                                                               |
+| Hook    | `usePaginatedQuery({ queryKey, fetchPage, getItemKey })` | the only pagination state machine: first page, next page, de-duplication by key, pull-to-refresh from the first page, offline pause, `EL100` restart, separate first-page / refresh / next-page errors |
+| Screen  | `PaginatedList` (`components/shared`)                    | FlashList rendering of every state: skeleton, offline, error with retry, empty, refresh notice, footer (spinner, retry, "Show more", end)                                                              |
+
+**Presentation per list** (`mode`):
+
+| List                                                            | Mode       | Reason                                                                    |
+| --------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------- |
+| Category listings, search results, store products, full reviews | `infinite` | browsing; the next page loads near the end                                |
+| Order history                                                   | `loadMore` | the user stays in control and the footer (help, policies) stays reachable |
+| Wishlist                                                        | `infinite` | capped at 200 items                                                       |
+
+Numbered page navigation is not used in the app. Short previews (top reviews on a product page, home rails) are fixed-size queries, not paginated.
 
 ## Error handling
 
@@ -157,13 +221,14 @@ Every form is created with `useZodForm(schema, { defaultValues })` (`lib/forms`)
 ## Loading and empty states
 
 - Full screen: `LoadingView`. Startup: native splash until the route is resolved.
-- Query-backed views: `QueryStateView` (loading → error with retry → content).
+- Query-backed views: `QueryStateView`: content once there is data (kept, with a notice, when a refresh fails); otherwise a skeleton (`skeleton` slot) or spinner while loading, an offline state while the request is paused, or an error with retry. `inline` gives compact error and offline notices for a section inside a screen (the delivery card). It takes any `QueryState` (`lib/query/queryState.ts`), so composed hooks such as `useCart` use it too. `PaginatedList` shares its offline and skeleton placeholders.
+- Pull-to-refresh: `useRefresh(refetch)` (`lib/query`) owns the refreshing flag and does nothing offline, so the spinner never hangs.
 - Actions: `Button loading` (disables and shows a spinner).
 - Error screens: `ErrorState`; empty/placeholder screens: `EmptyState`.
 
 ## Copy, localisation and RTL
 
-All user-visible text (screens, validation messages, errors, accessibility labels) lives in one typed catalog, `src/i18n/en.ts`, exposed as `copy`; placeholders are filled with `formatMessage(template, values)`. Adding a language means adding another `Messages` catalog (the type forces every key to exist) and selecting it in `src/i18n/index.ts` from the device locale, which needs `expo-localization`, not yet installed. Layout uses logical `start`/`end` properties so right-to-left languages such as Urdu mirror correctly; `AppText` offers no physical left/right alignment.
+All user-visible text (screens, validation messages, errors, accessibility labels) lives in one typed catalog, `src/i18n/en.ts`, exposed as `copy`; placeholders are filled with `formatMessage(template, values)`. Adding a language means adding another `Messages` catalog (the type forces every key to exist) and selecting it in `src/i18n/index.ts` from the device locale, which needs `expo-localization`, not yet installed. Layout uses logical `start`/`end` properties so right-to-left languages such as Urdu mirror correctly; `AppText` offers no physical left/right alignment. Icons that point along the reading direction (chevrons) take `style={flipInRtl}`. Dates and counts are formatted by `formatShortDate` / `formatDateRange` / `formatInteger` from copy, like money, so iOS and Android agree; server dates are calendar days in Pakistan time and are never shifted by the device's time zone.
 
 ## Connectivity
 
@@ -171,7 +236,9 @@ All user-visible text (screens, validation messages, errors, accessibility label
 
 ## Design system
 
-`src/theme/tokens.ts` defines light/dark colors (WCAG AA text contrast), a 4-pt spacing scale, radii, a system-font type scale, layout constants (48-pt touch targets, 52-pt controls, 480-pt max content width) and `boxShadow` shadows. `useTheme()` selects colors from the OS color scheme; `useThemedStyles(factory)` memoises themed StyleSheets. Primitives: `AppText`, `Button`, `TextField`, `PasswordField`, `Screen` (safe area + keyboard avoidance + max width), `LoadingView`, `ErrorMessage`, `EmptyState`. Icons are SF Symbols / Material Symbols via `expo-symbols`.
+`src/theme/tokens.ts` defines light/dark colors (WCAG AA text contrast), a 4-pt spacing scale, radii, a system-font type scale, layout constants (48-pt touch targets, 52-pt controls, 480-pt max content width) and `boxShadow` shadows. `useTheme()` selects colors from the OS color scheme; `useThemedStyles(factory)` memoises themed StyleSheets. Primitives: `AppText`, `Button`, `IconButton`, `Chip`, `Badge`, `Price`, `Skeleton`, `SearchField` (an input, or a field-shaped button that opens search), `TextField`, `PasswordField`, `Screen` (safe area + keyboard avoidance + max width), `LoadingView`, `InlineMessage`, `EmptyState`, `ErrorState`. Icons are SF Symbols / Material Symbols via `expo-symbols`. Status colours include `warning`/`warningSubtle` (low stock, price changes, ratings), AA-checked in both schemes.
+
+Money is always an integer in minor units plus a currency code. `formatMoney(minor, currency)` (`src/i18n`) is the only formatter: deterministic grouping from the copy catalog ("Rs 124,999"), not the JavaScript engine's locale data, so iOS and Android always match. `Price` displays server prices with an optional compare-at price; `discountPercent` rounds down so a saving is never overstated.
 
 ## Startup and providers
 
