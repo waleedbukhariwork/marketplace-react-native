@@ -49,9 +49,14 @@ yarn-error.*
 # Supabase local state
 supabase/.branches
 supabase/.temp
+# Written by `pnpm db:types` and moved into place only when generation succeeds
+src/lib/supabase/database.types.tmp
 
 # Test output
 coverage/
 
 # Local planning notes
 w-plans/
+
+# Generated local seed images (pnpm seed:images)
+supabase/seed-assets/
