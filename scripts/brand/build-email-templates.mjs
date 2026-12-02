@@ -2,11 +2,15 @@
 // Generates the Supabase auth email templates from one branded layout.
 // Output goes to supabase/templates; paste each file into the matching hosted template.
 // Usage: node scripts/brand/build-email-templates.mjs
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const ROOT = resolve(import.meta.dirname, '../..')
 const OUT_DIR = join(ROOT, 'supabase/templates')
+const otp = JSON.parse(readFileSync(join(ROOT, 'src/config/otp.json'), 'utf8'))
+
+// Same source as the app's code length and expiry (src/config/app.ts).
+const expiryNotice = `This code expires in ${Math.round(otp.expirySeconds / 60)} minutes and can be used once.`
 
 // Mirrors src/theme/tokens.ts and the brand mark (email HTML can't import app code).
 const c = {
@@ -71,7 +75,7 @@ function layout({ title, preheader, intro, ignoreNote }) {
 						<h1 class="ink" style="margin:0 0 12px;font-family:${font};font-size:24px;line-height:30px;font-weight:700;letter-spacing:-0.3px;color:${c.ink};">${title}</h1>
 						<p class="muted" style="margin:0 0 24px;font-family:${font};font-size:16px;line-height:24px;color:${c.secondary};">${intro}</p>
 						<div class="code" style="margin:0 0 24px;padding:18px 12px;border:1px solid ${c.primaryBorder};border-radius:12px;background-color:${c.primarySubtle};text-align:center;font-family:${mono};font-size:32px;line-height:40px;font-weight:700;letter-spacing:8px;color:${c.ink};">{{ .Token }}</div>
-						<p class="muted" style="margin:0 0 8px;font-family:${font};font-size:14px;line-height:20px;color:${c.secondary};">This code expires in 1 hour and can be used once.</p>
+						<p class="muted" style="margin:0 0 8px;font-family:${font};font-size:14px;line-height:20px;color:${c.secondary};">${expiryNotice}</p>
 						<p class="muted" style="margin:0;font-family:${font};font-size:14px;line-height:20px;color:${c.secondary};">Never share this code. Electra will never ask for it by phone, chat or email.</p>
 						<hr class="rule" style="margin:28px 0 20px;border:0;border-top:1px solid ${c.border};">
 						<p class="muted" style="margin:0;font-family:${font};font-size:13px;line-height:18px;color:${c.tertiary};">${ignoreNote}</p>

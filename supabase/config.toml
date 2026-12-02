@@ -42,8 +42,11 @@ enabled = true
 enable_confirmations = true
 double_confirm_changes = true
 secure_password_change = true
+# Must equal src/config/otp.json (a Jest test enforces it). Mirror in the hosted dashboard.
 otp_length = 6
-otp_expiry = 3600
+otp_expiry = 900
+# Minimum interval between emails to one address; the app's resend cooldown mirrors it.
+max_frequency = "60s"
 
 # Templates emit a numeric code ({{ .Token }}) that the user types into the app.
 # This avoids deep-link handling for confirmation and password recovery.
