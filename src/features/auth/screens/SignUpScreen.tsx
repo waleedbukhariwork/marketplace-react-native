@@ -5,7 +5,7 @@ import { FormEmailField, FormPasswordField, FormTextField } from '@/components/f
 import { Button, InlineMessage } from '@/components/ui'
 import { routes } from '@/config/routes'
 import { copy } from '@/i18n'
-import { getErrorMessage } from '@/lib/errors'
+import { toAppError } from '@/lib/errors'
 import { useZodForm } from '@/lib/forms/useZodForm'
 
 import { AccountTypeSelector } from '../components/AccountTypeSelector'
@@ -19,6 +19,12 @@ export function SignUpScreen() {
 	const params = useLocalSearchParams<{ accountType?: string }>()
 	const signUp = useSignUp()
 	const disabled = signUp.isPending
+	const error = signUp.error ? toAppError(signUp.error) : null
+	// Owner decision (ADR-028): a verified email is told it already has an account.
+	const existingEmail =
+		error?.code === 'user_already_exists' || error?.code === 'email_exists'
+			? signUp.variables?.email
+			: undefined
 
 	const { control, submit, setFocus } = useZodForm(signUpSchema, {
 		defaultValues: {
@@ -42,7 +48,25 @@ export function SignUpScreen() {
 
 	return (
 		<AuthFormScreen title={t.title} subtitle={t.subtitle}>
-			<InlineMessage message={getErrorMessage(signUp.error)} />
+			<InlineMessage message={error?.userMessage} />
+			{existingEmail ? (
+				<>
+					<Button
+						label={t.signInInstead}
+						variant='secondary'
+						onPress={() =>
+							router.replace({ pathname: routes.signIn, params: { email: existingEmail } })
+						}
+					/>
+					<Button
+						label={t.resetPassword}
+						variant='ghost'
+						onPress={() =>
+							router.push({ pathname: routes.forgotPassword, params: { email: existingEmail } })
+						}
+					/>
+				</>
+			) : null}
 			<Controller
 				control={control}
 				name='accountType'

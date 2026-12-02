@@ -9,14 +9,16 @@ import { useZodForm } from '@/lib/forms/useZodForm'
 
 import { AuthFormScreen } from '../components/AuthFormScreen'
 import { useRequestPasswordReset } from '../hooks/useAuthMutations'
+import { useEmailParam } from '../hooks/useEmailParam'
 import { forgotPasswordSchema } from '../schemas/authSchemas'
 
 const t = copy.auth.forgotPassword
 
 export function ForgotPasswordScreen() {
+	const prefilledEmail = useEmailParam()
 	const requestReset = useRequestPasswordReset()
 	const { control, submit } = useZodForm(forgotPasswordSchema, {
-		defaultValues: { email: '' },
+		defaultValues: { email: prefilledEmail ?? '' },
 	})
 
 	const onSubmit = submit((values) =>
