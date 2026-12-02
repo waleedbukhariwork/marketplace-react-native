@@ -4,7 +4,14 @@ import { typography, useTheme, type ThemeColors, type TypographyVariant } from '
 
 type TextColor = Extract<
 	keyof ThemeColors,
-	'textPrimary' | 'textSecondary' | 'textTertiary' | 'primary' | 'danger' | 'success' | 'onPrimary'
+	| 'textPrimary'
+	| 'textSecondary'
+	| 'textTertiary'
+	| 'primary'
+	| 'danger'
+	| 'success'
+	| 'warning'
+	| 'onPrimary'
 >
 
 export interface AppTextProps extends TextProps {

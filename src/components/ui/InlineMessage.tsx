@@ -15,11 +15,18 @@ const ICONS: Record<Tone, SymbolViewProps['name']> = {
 export interface InlineMessageProps {
 	message: string | null | undefined
 	tone?: Tone
+	/** False when the caller announces the message itself, so Android does not read it twice. */
+	live?: boolean
 	testID?: string
 }
 
 /** Screen-reader-announced status banner. Renders nothing without a message. */
-export function InlineMessage({ message, tone = 'error', testID }: InlineMessageProps) {
+export function InlineMessage({
+	message,
+	tone = 'error',
+	live = true,
+	testID,
+}: InlineMessageProps) {
 	const styles = useThemedStyles(createStyles)
 	if (!message) return null
 
@@ -29,7 +36,7 @@ export function InlineMessage({ message, tone = 'error', testID }: InlineMessage
 			style={[styles.container, isError ? styles.error : styles.success]}
 			accessible
 			accessibilityRole={isError ? 'alert' : 'text'}
-			accessibilityLiveRegion={isError ? 'assertive' : 'polite'}
+			accessibilityLiveRegion={!live ? 'none' : isError ? 'assertive' : 'polite'}
 			testID={testID ?? `inline-message-${tone}`}
 		>
 			<SymbolView

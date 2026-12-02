@@ -70,4 +70,32 @@ describe('toAppError', () => {
 		expect(getErrorMessage(null)).toBeNull()
 		expect(getErrorMessage(new Error('internal'))).toBe(copy.errors.generic)
 	})
+
+	it.each([
+		['EL007', 'Your wishlist is full (200 items). Remove something to save this.'],
+		['EL009', 'Your cart is full (50 items). Remove something to add this.'],
+		['EL010', 'You can save up to 10 addresses. Delete one to add another.'],
+	])('fills the configured limit into the %s message', (code, message) => {
+		const error = { code, message: 'limit reached', details: null, hint: null }
+		expect(getErrorMessage(error)).toBe(message)
+	})
+
+	it.each([
+		['cod_open_limit', copy.errors.codOpenLimit],
+		['cod_total_limit', copy.errors.codTotalLimit],
+		[null, copy.errors.codLimit],
+		['something new', copy.errors.codLimit],
+	])('tells the cash-on-delivery limits apart by DETAIL (%s)', (details, message) => {
+		const result = toAppError({ code: 'EL004', message: 'cod limit', details, hint: null })
+		expect(result).toMatchObject({ kind: 'validation', code: 'EL004', userMessage: message })
+	})
+
+	it('maps a reused order key (EL012) to a safe validation error', () => {
+		const result = toAppError({ code: 'EL012', message: 'key reused', details: null, hint: null })
+		expect(result).toMatchObject({
+			kind: 'validation',
+			code: 'EL012',
+			userMessage: copy.errors.orderAlreadyPlaced,
+		})
+	})
 })

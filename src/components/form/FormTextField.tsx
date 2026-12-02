@@ -4,16 +4,21 @@ import { Controller, type Control, type FieldPath, type FieldValues } from 'reac
 import { PasswordField, TextField, type TextFieldProps } from '@/components/ui'
 import { copy } from '@/i18n'
 
-export interface FormFieldProps<T extends FieldValues> extends Omit<
+// `TOut` is the schema's output, for forms whose schema transforms the values (addresses).
+export interface FormFieldProps<T extends FieldValues, TOut extends FieldValues = T> extends Omit<
 	TextFieldProps,
 	'value' | 'onChangeText' | 'onBlur' | 'error' | 'ref'
 > {
-	control: Control<T>
+	control: Control<T, unknown, TOut>
 	name: FieldPath<T>
 }
 
 function bindField(Field: ComponentType<TextFieldProps>) {
-	return function FormField<T extends FieldValues>({ control, name, ...props }: FormFieldProps<T>) {
+	return function FormField<T extends FieldValues, TOut extends FieldValues = T>({
+		control,
+		name,
+		...props
+	}: FormFieldProps<T, TOut>) {
 		return (
 			<Controller
 				control={control}

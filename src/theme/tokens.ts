@@ -25,6 +25,10 @@ const palette = {
 	green300: '#7CDCA9',
 	green50: '#ECFAF2',
 	green950: '#0E2E1F',
+	amber700: '#B54708',
+	amber300: '#FDB022',
+	amber50: '#FFF6E5',
+	amber950: '#33260A',
 } as const
 
 export type ColorScheme = 'light' | 'dark'
@@ -47,6 +51,8 @@ export interface ThemeColors {
 	dangerSubtle: string
 	success: string
 	successSubtle: string
+	warning: string
+	warningSubtle: string
 	focus: string
 }
 
@@ -70,6 +76,8 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 		dangerSubtle: palette.red50,
 		success: palette.green700,
 		successSubtle: palette.green50,
+		warning: palette.amber700,
+		warningSubtle: palette.amber50,
 		focus: palette.blue700,
 	},
 	dark: {
@@ -90,6 +98,8 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 		dangerSubtle: palette.red950,
 		success: palette.green300,
 		successSubtle: palette.green950,
+		warning: palette.amber300,
+		warningSubtle: palette.amber950,
 		focus: palette.blue300,
 	},
 }
@@ -123,6 +133,7 @@ export const typography = {
 	callout: { fontSize: 15, lineHeight: 20, fontWeight: '400' },
 	label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
 	caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+	captionStrong: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
 } as const
 
 export type TypographyVariant = keyof typeof typography
@@ -131,6 +142,11 @@ export const layout = {
 	// Larger of iOS (44pt) and Material (48dp) minimum touch targets.
 	minTouchTarget: 48,
 	controlHeight: 52,
+	// Visual height; hit slop extends chips to minTouchTarget.
+	chipHeight: 36,
+	counterBadgeSize: 18,
+	// About two and a half tiles on a phone, so a horizontal rail reads as scrollable.
+	railTileWidth: 148,
 	screenPaddingHorizontal: spacing.xl,
 	maxContentWidth: 480,
 	iconSize: { sm: 18, md: 22, lg: 28, xl: 40 },
@@ -144,4 +160,7 @@ export const shadows = {
 
 export const motion = {
 	pressedOpacity: Platform.select({ ios: 0.7, default: 0.85 }),
+	disabledOpacity: 0.5,
+	skeletonPulseMs: 900,
+	skeletonMinOpacity: 0.5,
 } as const

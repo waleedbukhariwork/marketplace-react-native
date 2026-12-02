@@ -1,6 +1,7 @@
 import { isAuthApiError, isAuthError, isAuthRetryableFetchError } from '@supabase/supabase-js'
 
-import { copy } from '@/i18n'
+import { appConfig } from '@/config/app'
+import { copy, formatMessage } from '@/i18n'
 
 import { AppError, type AppErrorKind } from './AppError'
 
@@ -31,8 +32,43 @@ const AUTH_ERRORS: Record<string, MappedError> = {
 
 const POSTGREST_ERRORS: Record<string, MappedError> = {
 	'42501': { kind: 'authorization', userMessage: copy.errors.forbidden },
+	// Stale pagination cursor (ADR-030): expected after a server change; lists restart silently.
+	EL100: { kind: 'validation', userMessage: copy.errors.listChanged },
+	EL001: { kind: 'validation', userMessage: copy.errors.priceChanged },
+	EL002: { kind: 'validation', userMessage: copy.errors.outOfStock },
+	EL003: { kind: 'validation', userMessage: copy.errors.quantityLimit },
+	EL004: { kind: 'validation', userMessage: copy.errors.codLimit },
+	EL005: { kind: 'validation', userMessage: copy.errors.addressNotDeliverable },
+	EL007: {
+		kind: 'validation',
+		userMessage: formatMessage(copy.errors.wishlistFull, { max: appConfig.wishlist.maxItems }),
+	},
+	EL008: { kind: 'validation', userMessage: copy.errors.productUnavailable },
+	EL009: {
+		kind: 'validation',
+		userMessage: formatMessage(copy.errors.cartFull, { max: appConfig.cart.maxLines }),
+	},
+	EL010: {
+		kind: 'validation',
+		userMessage: formatMessage(copy.errors.addressBookFull, {
+			max: appConfig.addresses.maxPerBuyer,
+		}),
+	},
+	EL011: { kind: 'validation', userMessage: copy.errors.cartEmpty },
+	// The idempotency key already placed an order with another address or total.
+	EL012: { kind: 'validation', userMessage: copy.errors.orderAlreadyPlaced },
+	// `.single()` found no row: deleted, or never the caller's (RLS).
+	PGRST116: { kind: 'not_found', userMessage: copy.errors.notFound },
 	PGRST301: { kind: 'authentication', userMessage: copy.errors.sessionExpired },
 	PGRST303: { kind: 'authentication', userMessage: copy.errors.sessionExpired },
+}
+
+// Refusals whose DETAIL names the reason (a fixed token, never free text).
+const POSTGREST_DETAIL_ERRORS: Record<string, Record<string, MappedError>> = {
+	EL004: {
+		cod_open_limit: { kind: 'validation', userMessage: copy.errors.codOpenLimit },
+		cod_total_limit: { kind: 'validation', userMessage: copy.errors.codTotalLimit },
+	},
 }
 
 interface PostgrestLikeError {
@@ -51,6 +87,15 @@ function isPostgrestError(error: unknown): error is PostgrestLikeError {
 		'details' in error &&
 		'hint' in error
 	)
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Domain errors (`EL…`) may name a record in DETAIL; nothing else from the server is kept. */
+function subjectIdOf(error: PostgrestLikeError): string | undefined {
+	return error.code.startsWith('EL') && error.details && UUID.test(error.details)
+		? error.details.toLowerCase()
+		: undefined
 }
 
 function isNetworkFailure(error: unknown): error is TypeError {
@@ -82,11 +127,14 @@ export function toAppError(error: unknown): AppError {
 	}
 
 	if (isPostgrestError(error)) {
-		const mapped = POSTGREST_ERRORS[error.code]
+		const mapped =
+			(error.details ? POSTGREST_DETAIL_ERRORS[error.code]?.[error.details] : undefined) ??
+			POSTGREST_ERRORS[error.code]
 		return new AppError(error.message, {
 			kind: mapped?.kind ?? 'database',
 			userMessage: mapped?.userMessage ?? copy.errors.generic,
 			code: error.code,
+			subjectId: subjectIdOf(error),
 			cause: error,
 		})
 	}

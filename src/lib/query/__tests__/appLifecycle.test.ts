@@ -43,5 +43,7 @@ describe('createQueryClient network behaviour', () => {
 			},
 		})
 		await expect(mutation.execute(undefined)).rejects.toThrow('Network request failed')
+		// The mutation's garbage-collection timer would otherwise keep the Jest worker alive.
+		client.clear()
 	})
 })

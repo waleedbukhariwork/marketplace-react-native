@@ -89,7 +89,7 @@ const createStyles = ({ colors }: Theme) =>
 		secondaryPressed: { backgroundColor: colors.surface },
 		ghost: { backgroundColor: 'transparent', minHeight: layout.minTouchTarget },
 		ghostPressed: { opacity: motion.pressedOpacity },
-		disabled: { opacity: 0.5 },
+		disabled: { opacity: motion.disabledOpacity },
 		onPrimary: { color: colors.onPrimary },
 		primaryText: { color: colors.primary },
 	})

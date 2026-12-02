@@ -17,6 +17,8 @@ export interface AppErrorOptions {
 	userMessage: string
 	code?: string
 	status?: number
+	/** The record a domain error is about (e.g. the cart line's variant id), as sent by the server. */
+	subjectId?: string
 	cause?: unknown
 }
 
@@ -25,6 +27,7 @@ export class AppError extends Error {
 	readonly userMessage: string
 	readonly code?: string
 	readonly status?: number
+	readonly subjectId?: string
 
 	constructor(message: string, options: AppErrorOptions) {
 		super(message, { cause: options.cause })
@@ -33,6 +36,7 @@ export class AppError extends Error {
 		this.userMessage = options.userMessage
 		this.code = options.code
 		this.status = options.status
+		this.subjectId = options.subjectId
 	}
 }
 

@@ -10,4 +10,5 @@ export {
 	type ThemeColors,
 	type TypographyVariant,
 } from './tokens'
+export { flipInRtl } from './direction'
 export { useTheme, useThemedStyles, type Theme } from './useTheme'

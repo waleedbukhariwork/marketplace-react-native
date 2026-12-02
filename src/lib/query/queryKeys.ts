@@ -3,4 +3,46 @@ export const queryKeys = {
 		all: ['profile'] as const,
 		own: (userId: string) => ['profile', 'own', userId] as const,
 	},
+	// Private: keyed by user id, so one account's data can never answer for another's.
+	cart: {
+		all: ['cart'] as const,
+		own: (userId: string, cityId: string | null) => ['cart', 'own', userId, cityId] as const,
+		/** A guest's device cart, priced by the server; the lines are part of the key. */
+		guestQuote: (
+			lines: readonly { variantId: string; quantity: number }[],
+			cityId: string | null,
+		) => ['cart', 'guest', lines, cityId] as const,
+	},
+	addresses: {
+		all: ['addresses'] as const,
+		list: (userId: string) => ['addresses', 'list', userId] as const,
+	},
+	checkout: {
+		quotes: ['checkout', 'quote'] as const,
+		quote: (userId: string, addressId: string) => ['checkout', 'quote', userId, addressId] as const,
+		placed: (userId: string, checkoutId: string) =>
+			['checkout', 'placed', userId, checkoutId] as const,
+	},
+	wishlist: {
+		all: ['wishlist'] as const,
+		ids: (userId: string) => ['wishlist', 'ids', userId] as const,
+		list: (userId: string) => ['wishlist', 'list', userId] as const,
+	},
+	// Public data: keys carry no user id, so guests and buyers share one cache.
+	catalog: {
+		all: ['catalog'] as const,
+		home: ['catalog', 'home'] as const,
+		categories: ['catalog', 'categories'] as const,
+		/** `filters` must be normalised (sorted, de-duplicated) so equal filters share a key. */
+		list: (filters: object) => ['catalog', 'list', filters] as const,
+		facets: (scope: { categorySlug: string | null; query: string | null; exactQuery: boolean }) =>
+			['catalog', 'facets', scope] as const,
+		suggestions: (query: string) => ['catalog', 'suggestions', query] as const,
+		correction: (query: string) => ['catalog', 'correction', query] as const,
+		product: (slug: string) => ['catalog', 'product', slug] as const,
+		/** Ordered ids: the order is part of the result. */
+		cards: (ids: readonly string[]) => ['catalog', 'cards', ids] as const,
+		cities: ['catalog', 'cities'] as const,
+		delivery: (cityId: string) => ['catalog', 'delivery', cityId] as const,
+	},
 } as const
