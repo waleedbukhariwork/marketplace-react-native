@@ -73,7 +73,7 @@ export function CartScreen() {
 					skeleton={
 						<View style={styles.section}>
 							{Array.from({ length: SKELETON_LINES }, (_, index) => (
-								<Skeleton key={index} height={layout.railTileWidth / 2} radius='md' />
+								<Skeleton key={index} height={layout.rowThumbSize} radius='md' />
 							))}
 						</View>
 					}

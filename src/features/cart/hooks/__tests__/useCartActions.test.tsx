@@ -143,3 +143,74 @@ describe('useCartActions quantity changes', () => {
 		expect(queryClient.getQueryData(queryKeys.cart.own('', null))).toBeUndefined()
 	})
 })
+
+describe('useCartActions overlapping quantity changes', () => {
+	function deferred() {
+		let resolve: (cart: Cart) => void = () => {}
+		let reject: (error: unknown) => void = () => {}
+		const promise = new Promise<Cart>((onResolve, onReject) => {
+			resolve = onResolve
+			reject = onReject
+		})
+		return { promise, resolve, reject }
+	}
+	const pricedAt = (quantity: number): Cart => ({
+		...accepted,
+		lines: [{ ...line, quantity }],
+		itemCount: quantity,
+	})
+	const failed = () => new AppError('failed', { kind: 'unexpected', userMessage: 'failed' })
+
+	async function changeTwice() {
+		const first = deferred()
+		const second = deferred()
+		mockSetCartQuantity
+			.mockImplementationOnce(() => first.promise)
+			.mockImplementationOnce(() => second.promise)
+		const hook = await setup()
+		const settled: Promise<unknown>[] = []
+		await act(async () => {
+			settled.push(hook.result.current.setQuantity('variant-1', 3).catch(() => {}))
+			settled.push(hook.result.current.setQuantity('variant-1', 4).catch(() => {}))
+		})
+		expect(quantityIn(hook.queryClient.getQueryData<Cart>(key))).toBe(4)
+		return { ...hook, first, second, settled }
+	}
+
+	it('keeps showing the later change when the earlier one succeeds first', async () => {
+		const { queryClient, first, second, settled } = await changeTwice()
+
+		await act(async () => first.resolve(pricedAt(3)))
+		expect(quantityIn(queryClient.getQueryData<Cart>(key))).toBe(4)
+
+		await act(async () => {
+			second.resolve(pricedAt(4))
+			await Promise.all(settled)
+		})
+		expect(queryClient.getQueryData<Cart>(key)).toEqual(pricedAt(4))
+	})
+
+	it('keeps the later change when the earlier one fails, and restores the accepted cart if both fail', async () => {
+		const { queryClient, first, second, settled } = await changeTwice()
+
+		await act(async () => first.reject(failed()))
+		expect(quantityIn(queryClient.getQueryData<Cart>(key))).toBe(4)
+
+		await act(async () => {
+			second.reject(failed())
+			await Promise.all(settled)
+		})
+		expect(queryClient.getQueryData<Cart>(key)).toEqual(accepted)
+	})
+
+	it('falls back to the cart the server accepted last when a later change fails', async () => {
+		const { queryClient, first, second, settled } = await changeTwice()
+
+		await act(async () => first.resolve(pricedAt(3)))
+		await act(async () => {
+			second.reject(failed())
+			await Promise.all(settled)
+		})
+		expect(queryClient.getQueryData<Cart>(key)).toEqual(pricedAt(3))
+	})
+})

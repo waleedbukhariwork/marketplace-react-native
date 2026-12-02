@@ -1,13 +1,14 @@
 import { focusManager, onlineManager, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect } from 'react'
 
 import { useCustomerId } from '@/features/auth/hooks/useCustomerId'
 import type { AppRoute } from '@/features/auth/navigation/resolveAppRoute'
 import { useBuyerCityId } from '@/features/catalog/hooks/buyerCity'
 import { logger } from '@/lib/logger'
 import { queryKeys } from '@/lib/query/queryKeys'
+import { createMemoryStore, useStore } from '@/lib/storage/createStore'
 
-import { getGuestCart, setGuestQuantity, useGuestCart } from './guestCart'
+import { getGuestCart, removeGuestLines, useGuestCart } from './guestCart'
 import { mergeCart } from '../services/cartService'
 
 /*
@@ -26,30 +27,18 @@ interface MergeState {
 	attempt: number
 }
 
-let state: MergeState = { status: 'idle', userId: null, attempt: 0 }
+const store = createMemoryStore<MergeState>({ status: 'idle', userId: null, attempt: 0 })
 // The customer signed in now, as last seen by the root hook.
 let signedInUserId: string | null = null
-const listeners = new Set<() => void>()
 
 function update(next: Partial<MergeState>): void {
-	state = { ...state, ...next }
-	listeners.forEach((listener) => listener())
-}
-
-function subscribe(listener: () => void): () => void {
-	listeners.add(listener)
-	return () => listeners.delete(listener)
+	store.set({ ...store.get(), ...next })
 }
 
 export function retryGuestCartMerge(): void {
-	if (state.status !== 'failed') return
-	update({ status: 'idle', attempt: state.attempt + 1 })
-}
-
-/** Test-only reset of module state. */
-export function resetGuestCartMerge(): void {
-	state = { status: 'idle', userId: null, attempt: 0 }
-	signedInUserId = null
+	const { status, attempt } = store.get()
+	if (status !== 'failed') return
+	update({ status: 'idle', attempt: attempt + 1 })
 }
 
 /**
@@ -61,7 +50,7 @@ export function useGuestCartMerge(route: AppRoute): void {
 	const userId = useCustomerId()
 	const cityId = useBuyerCityId()
 	const guestLines = useGuestCart()
-	const attempt = useSyncExternalStore(subscribe, () => state.attempt)
+	const attempt = useStore(store, (state) => state.attempt)
 
 	useEffect(() => {
 		const retry = () => {
@@ -78,19 +67,19 @@ export function useGuestCartMerge(route: AppRoute): void {
 	useEffect(() => {
 		signedInUserId = userId
 		// One merge at a time, whoever it is for: its outcome starts the next one.
-		if (state.status === 'merging') return
-		if (state.userId !== userId) update({ status: 'idle', userId })
-		if (route !== 'customer' || userId === null || state.status !== 'idle') return
+		if (store.get().status === 'merging') return
+		if (store.get().userId !== userId) update({ status: 'idle', userId })
+		if (route !== 'customer' || userId === null || store.get().status !== 'idle') return
 		const lines = getGuestCart()
 		if (lines.length === 0) return
 		update({ status: 'merging' })
 		mergeCart(lines, cityId)
 			.then((cart) => {
 				// The lines are in that account now; lines added while the request ran stay for the next.
-				lines.forEach((line) => setGuestQuantity(line.variantId, 0))
+				removeGuestLines(lines.map((line) => line.variantId))
 				// Signed out (or switched account) meanwhile: never cache one account's cart for another.
 				if (signedInUserId !== userId) {
-					update({ status: 'idle', attempt: state.attempt + 1 })
+					update({ status: 'idle', attempt: store.get().attempt + 1 })
 					return
 				}
 				queryClient.setQueryData(queryKeys.cart.own(userId, cityId), cart)
@@ -103,7 +92,7 @@ export function useGuestCartMerge(route: AppRoute): void {
 				update(
 					signedInUserId === userId
 						? { status: 'failed' }
-						: { status: 'idle', attempt: state.attempt + 1 },
+						: { status: 'idle', attempt: store.get().attempt + 1 },
 				)
 			})
 	}, [route, userId, cityId, queryClient, guestLines, attempt])
@@ -123,7 +112,7 @@ export interface GuestCartMergeState {
 export function useGuestCartMergeState(): GuestCartMergeState {
 	const userId = useCustomerId()
 	const guestLines = useGuestCart()
-	const current = useSyncExternalStore(subscribe, () => state)
+	const current = useStore(store)
 	const waiting = userId !== null && guestLines.length > 0
 	// A status recorded for another account does not apply: the root effect resets it.
 	const status = current.userId === userId ? current.status : 'idle'

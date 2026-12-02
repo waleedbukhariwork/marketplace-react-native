@@ -1,9 +1,17 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import {
+	hashKey,
+	keepPreviousData,
+	useMutation,
+	useQuery,
+	useQueryClient,
+	type QueryClient,
+	type QueryKey,
+} from '@tanstack/react-query'
 
 import { appConfig } from '@/config/app'
 import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { useCustomerId } from '@/features/auth/hooks/useCustomerId'
+import { useIsCurrentCustomer } from '@/features/auth/hooks/useIsCurrentCustomer'
 import { useBuyerCityId } from '@/features/catalog/hooks/buyerCity'
 import { copy, formatMessage } from '@/i18n'
 import { AppError } from '@/lib/errors'
@@ -116,6 +124,74 @@ const cartFull = () =>
 		code: 'EL009',
 	})
 
+/** The cart with a quantity change shown, before the server has priced it. */
+function withChange(cart: Cart, { kind, variantId, quantity }: CartChange): Cart {
+	if (kind !== 'set') return cart
+	return {
+		...cart,
+		lines:
+			quantity === 0
+				? cart.lines.filter((line) => line.variantId !== variantId)
+				: cart.lines.map((line) => (line.variantId === variantId ? { ...line, quantity } : line)),
+	}
+}
+
+/**
+ * Changes to one cart still on their way, in the order sent, and the last cart the server
+ * accepted. Every response or failure redraws the cart from these, so an answer to an earlier
+ * change never undoes a later one shown on screen, and a failure never restores a stale snapshot.
+ */
+interface PendingChanges {
+	confirmed: Cart | undefined
+	requests: CartRequest[]
+}
+
+const pendingByClient = new WeakMap<QueryClient, Map<string, PendingChanges>>()
+
+function pendingFor(queryClient: QueryClient): Map<string, PendingChanges> {
+	let pending = pendingByClient.get(queryClient)
+	if (!pending) {
+		pending = new Map()
+		pendingByClient.set(queryClient, pending)
+	}
+	return pending
+}
+
+function startChange(
+	queryClient: QueryClient,
+	key: QueryKey,
+	request: CartRequest,
+): PendingChanges {
+	const all = pendingFor(queryClient)
+	const hash = hashKey(key)
+	const changes = all.get(hash) ?? { confirmed: queryClient.getQueryData<Cart>(key), requests: [] }
+	changes.requests.push(request)
+	all.set(hash, changes)
+	return changes
+}
+
+/** Settles one change; `accepted` is the server's cart when it succeeded. */
+function finishChange(
+	queryClient: QueryClient,
+	key: QueryKey,
+	request: CartRequest,
+	accepted?: Cart,
+): PendingChanges {
+	const all = pendingFor(queryClient)
+	const hash = hashKey(key)
+	const changes = all.get(hash) ?? { confirmed: undefined, requests: [] }
+	const settled = {
+		confirmed: accepted ?? changes.confirmed,
+		requests: changes.requests.filter((pending) => pending !== request),
+	}
+	if (settled.requests.length === 0) all.delete(hash)
+	else all.set(hash, settled)
+	return settled
+}
+
+const shown = ({ confirmed, requests }: PendingChanges) =>
+	confirmed ? requests.reduce(withChange, confirmed) : undefined
+
 /**
  * Adds and changes lines. Customers: one request each (run in order), the returned priced cart
  * replaces the cached one; a changed quantity shows at once and the totals follow. Guests: the
@@ -126,11 +202,7 @@ export function useCartActions() {
 	const route = useAppRoute()
 	const userId = useCustomerId()
 	const cityId = useBuyerCityId()
-	// The account signed in now: a response arriving after sign-out must not reach the cache.
-	const currentUserId = useRef(userId)
-	useEffect(() => {
-		currentUserId.current = userId
-	}, [userId])
+	const isCurrentCustomer = useIsCurrentCustomer()
 
 	const mutation = useMutation({
 		scope: { id: 'cart' },
@@ -138,39 +210,30 @@ export function useCartActions() {
 			kind === 'add'
 				? addToCart(variantId, quantity, cityId)
 				: setCartQuantity(variantId, quantity, cityId),
-		onMutate: async ({ kind, variantId, quantity, userId, cityId }: CartRequest) => {
-			if (kind !== 'set') return undefined
-			const key = queryKeys.cart.own(userId, cityId)
+		// Runs at once even while earlier changes wait their turn in the scope.
+		onMutate: async (request: CartRequest) => {
+			const key = queryKeys.cart.own(request.userId, request.cityId)
+			const changes = startChange(queryClient, key, request)
+			if (request.kind !== 'set') return
 			await queryClient.cancelQueries({ queryKey: key })
-			const previous = queryClient.getQueryData<Cart>(key)
-			queryClient.setQueryData<Cart>(key, (cart) =>
-				cart
-					? {
-							...cart,
-							lines:
-								quantity === 0
-									? cart.lines.filter((line) => line.variantId !== variantId)
-									: cart.lines.map((line) =>
-											line.variantId === variantId ? { ...line, quantity } : line,
-										),
-						}
-					: cart,
-			)
-			return { previous }
+			queryClient.setQueryData<Cart>(key, shown(changes))
 		},
-		onSuccess: (cart, { userId, cityId }) => {
-			if (userId !== currentUserId.current) return
-			queryClient.setQueryData(queryKeys.cart.own(userId, cityId), cart)
+		onSuccess: (cart, request) => {
+			const key = queryKeys.cart.own(request.userId, request.cityId)
+			const changes = finishChange(queryClient, key, request, cart)
+			if (!isCurrentCustomer(request.userId)) return
+			queryClient.setQueryData(key, shown(changes))
 			// A checkout quote prices this cart: it is out of date now.
 			void queryClient.invalidateQueries({ queryKey: queryKeys.checkout.quotes })
 		},
-		// Restore the last cart the server accepted (a refetch alone waits for connectivity), then
-		// revalidate it.
-		onError: (_error, { userId, cityId }, context) => {
-			if (userId !== currentUserId.current) return
-			const key = queryKeys.cart.own(userId, cityId)
-			if (context?.previous) queryClient.setQueryData(key, context.previous)
-			void queryClient.invalidateQueries({ queryKey: key })
+		// Back to the last cart the server accepted, with later changes still shown (a refetch
+		// alone waits for connectivity); revalidated once nothing else is on its way.
+		onError: (_error, request) => {
+			const key = queryKeys.cart.own(request.userId, request.cityId)
+			const changes = finishChange(queryClient, key, request)
+			if (!isCurrentCustomer(request.userId)) return
+			queryClient.setQueryData<Cart>(key, shown(changes))
+			if (changes.requests.length === 0) void queryClient.invalidateQueries({ queryKey: key })
 		},
 	})
 

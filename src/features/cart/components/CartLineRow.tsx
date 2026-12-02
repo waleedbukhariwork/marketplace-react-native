@@ -104,7 +104,7 @@ export function CartLineRow({
 
 const styles = StyleSheet.create({
 	row: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.md },
-	thumb: { width: layout.railTileWidth / 2 },
+	thumb: { width: layout.rowThumbSize },
 	body: { flex: 1, gap: spacing.xs },
 	actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
 	pressed: { opacity: motion.pressedOpacity },
