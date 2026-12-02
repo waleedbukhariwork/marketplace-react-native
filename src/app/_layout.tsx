@@ -10,6 +10,7 @@ import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { useOnSignOut } from '@/features/auth/hooks/useOnSignOut'
 import { useSessionEndResume } from '@/features/auth/hooks/useSessionEndResume'
 import { canBrowseShop, isRoutePending } from '@/features/auth/navigation/resolveAppRoute'
+import { clearGuestCart } from '@/features/cart/hooks/guestCart'
 import { useGuestCartMerge } from '@/features/cart/hooks/guestCartMerge'
 import { clearBrowsingHistory } from '@/features/catalog/hooks/browsingHistory'
 import { alertWishlistError } from '@/features/wishlist/components/wishlistFeedback'
@@ -20,6 +21,9 @@ import { useTheme } from '@/theme'
 export { RootErrorBoundary as ErrorBoundary } from '@/components/shared/RootErrorBoundary'
 
 void SplashScreen.preventAutoHideAsync()
+
+// A deep link straight to an auth screen still opens it as a modal, over the entry route.
+export const unstable_settings = { anchor: 'index' }
 
 // Account-only screens a buyer returns to after signing in again when their session expires there.
 const RESUME_AFTER_SESSION_END = [routes.shopCheckout] as const
@@ -44,6 +48,9 @@ function RootNavigator() {
 	useGuestCartMerge(route)
 	// A shared phone must not show the next person what this account searched for and viewed.
 	useOnSignOut(clearBrowsingHistory)
+	// Device cart lines still waiting to join this account (a failed merge) must never join the
+	// next account that signs in on this phone.
+	useOnSignOut(clearGuestCart)
 
 	useEffect(() => {
 		if (!isRoutePending(route)) SplashScreen.hide()

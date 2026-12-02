@@ -3,6 +3,10 @@ import { act, renderRouter, screen } from 'expo-router/testing-library'
 import type * as ReactModule from 'react'
 import { Text } from 'react-native'
 
+import { clearGuestCart } from '@/features/cart/hooks/guestCart'
+import { clearBrowsingHistory } from '@/features/catalog/hooks/browsingHistory'
+import { emitAuthEvent, fakeSession, resetSupabaseMock } from '@/test-utils/supabaseMock'
+
 import type { AppRoute } from '../resolveAppRoute'
 
 /**
@@ -18,6 +22,21 @@ function setRoute(next: AppRoute) {
 }
 
 jest.mock('@/lib/supabase/client', () => jest.requireActual('@/test-utils/supabaseMock'))
+jest.mock('@/lib/supabase/secureSessionStorage', () =>
+	jest.requireActual('@/test-utils/secureStorageMock'),
+)
+// No SQLite in Jest: device stores start empty and keep their values in memory.
+jest.mock('@/lib/storage/deviceStore', () => ({
+	...jest.requireActual('@/lib/storage/deviceStore'),
+	readDeviceValue: () => null,
+	writeDeviceValue: () => undefined,
+	removeDeviceValue: () => undefined,
+}))
+jest.mock('@/features/catalog/hooks/browsingHistory', () => ({ clearBrowsingHistory: jest.fn() }))
+jest.mock('@/features/cart/hooks/guestCart', () => ({
+	...jest.requireActual('@/features/cart/hooks/guestCart'),
+	clearGuestCart: jest.fn(),
+}))
 jest.mock('@/features/auth/hooks/useAppRoute', () => {
 	const { useSyncExternalStore } = jest.requireActual<typeof ReactModule>('react')
 	return {
@@ -57,14 +76,21 @@ function renderApp(initialUrl = '/') {
 			'shop/(tabs)/account': Stub('account tab'),
 			'shop/wishlist': Stub('wishlist screen'),
 			'shop/checkout': Stub('checkout screen'),
+			'shop/order-placed/[id]': Stub('order placed screen'),
+			'shop/addresses/index': Stub('addresses screen'),
+			'shop/addresses/new': Stub('new address screen'),
+			'shop/addresses/[id]': Stub('edit address screen'),
 			'vendor/_layout': require('@/app/vendor/_layout'),
 			'vendor/index': Stub('vendor home'),
 			'account-issue': Stub('account issue'),
+			'+not-found': Stub('not found'),
 		},
 		{ initialUrl },
 	)
 	/* eslint-enable @typescript-eslint/no-require-imports */
 }
+
+beforeEach(() => resetSupabaseMock())
 
 describe('protected navigation', () => {
 	it('shows a loading state while auth is resolving', async () => {
@@ -129,6 +155,18 @@ describe('protected navigation', () => {
 
 		await act(async () => setRoute('guest'))
 		expect(screen).toHavePathname('/shop')
+	})
+
+	it('opens a cold-start link to sign-in as a modal over the entry route', async () => {
+		const warn = jest.spyOn(console, 'warn')
+		setRoute('guest')
+		const app = await renderApp('/sign-in')
+
+		expect(screen).toHavePathname('/sign-in')
+		const rootStack = app.getRouterState()?.routes[0]?.state
+		expect(rootStack?.routes.map((route) => route.name)).toEqual(['index', '(auth)'])
+		expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('unstable_settings.anchor'))
+		warn.mockRestore()
 	})
 
 	it('keeps the buyer on the shop while a sign-in resolves its role', async () => {
@@ -200,5 +238,21 @@ describe('protected navigation', () => {
 				expect(screen.queryByText('new password screen')).toBeNull()
 			},
 		)
+	})
+
+	it('clears browsing history and device cart lines when a signed-in session ends', async () => {
+		setRoute('customer')
+		await renderApp('/shop')
+		await act(async () => emitAuthEvent('INITIAL_SESSION', fakeSession()))
+		expect(clearBrowsingHistory).not.toHaveBeenCalled()
+		expect(clearGuestCart).not.toHaveBeenCalled()
+
+		await act(async () => {
+			emitAuthEvent('SIGNED_OUT', null)
+			setRoute('guest')
+		})
+
+		expect(clearBrowsingHistory).toHaveBeenCalledTimes(1)
+		expect(clearGuestCart).toHaveBeenCalledTimes(1)
 	})
 })
