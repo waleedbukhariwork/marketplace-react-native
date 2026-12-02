@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(25);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: create auth users as the superuser, exactly like GoTrue does.
@@ -101,10 +101,15 @@ select lives_ok(
   $$ insert into public.stores (store_name, slug) values ('Bilal Electronics', 'bilal-electronics') $$,
   'vendor can create a store');
 
+-- A pending store is visible only through the owner policy, so seeing it proves ownership.
 select results_eq(
-  $$ select owner_id::text, status::text from public.stores $$,
-  $$ values ('22222222-2222-2222-2222-222222222222', 'pending') $$,
+  $$ select status::text from public.stores where slug = 'bilal-electronics' $$,
+  $$ values ('pending') $$,
   'store is owned by the caller and starts pending');
+
+select throws_ok(
+  $$ select owner_id from public.stores $$,
+  '42501', null, 'even the owner cannot select owner_id');
 
 select throws_ok(
   $$ insert into public.stores (store_name, slug) values ('Second', 'second-store') $$,
@@ -129,13 +134,26 @@ select throws_ok(
 
 reset role;
 
--- Customer cannot see the vendor's store.
+-- Other users see a store only once it is active (the public catalog shows its seller).
 set local role authenticated;
 set local request.jwt.claims to '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
 
 select is(
-  (select count(*)::int from public.stores), 0,
-  'customer cannot read other users'' stores');
+  (select count(*)::int from public.stores where slug = 'bilal-electronics'), 0,
+  'customer cannot read another user''s pending store');
+
+reset role;
+update public.stores set status = 'active' where owner_id = '22222222-2222-2222-2222-222222222222';
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
+
+select is(
+  (select count(*)::int from public.stores where slug = 'bilal-electronics'), 1,
+  'customer can read another user''s active store');
+
+select throws_ok(
+  $$ select owner_id from public.stores where slug = 'bilal-electronics' $$,
+  '42501', null, 'customer cannot read the owner of an active store');
 
 reset role;
 
