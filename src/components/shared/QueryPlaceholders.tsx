@@ -10,8 +10,8 @@ export function OfflineState() {
 	return (
 		<EmptyState
 			icon={{ ios: 'wifi.slash', android: 'wifi_off', web: 'wifi_off' }}
-			title={copy.pagination.offlineTitle}
-			description={copy.pagination.offlineDescription}
+			title={copy.common.offlineTitle}
+			description={copy.common.offlineDescription}
 		/>
 	)
 }
@@ -43,7 +43,7 @@ export function LoadingPlaceholder({
 export function InlineOfflineState() {
 	return (
 		<AppText variant='callout' color='textSecondary'>
-			{copy.pagination.offlineDescription}
+			{copy.common.offlineDescription}
 		</AppText>
 	)
 }

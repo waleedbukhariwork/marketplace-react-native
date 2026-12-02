@@ -80,7 +80,7 @@ describe('QueryStateView', () => {
 		onlineManager.setOnline(false)
 		await renderHarness(async () => 'loaded', { skeleton: <Text>skeleton</Text> })
 
-		expect(screen.getByText(copy.pagination.offlineTitle)).toBeOnTheScreen()
+		expect(screen.getByText(copy.common.offlineTitle)).toBeOnTheScreen()
 		expect(screen.queryByText('skeleton')).toBeNull()
 
 		await act(async () => onlineManager.setOnline(true))
@@ -113,7 +113,7 @@ describe('QueryStateView', () => {
 	it('inline: says it will load on reconnect while offline', async () => {
 		onlineManager.setOnline(false)
 		await renderHarness(async () => 'loaded', { inline: true })
-		expect(screen.getByText(copy.pagination.offlineDescription)).toBeOnTheScreen()
-		expect(screen.queryByText(copy.pagination.offlineTitle)).toBeNull()
+		expect(screen.getByText(copy.common.offlineDescription)).toBeOnTheScreen()
+		expect(screen.queryByText(copy.common.offlineTitle)).toBeNull()
 	})
 })

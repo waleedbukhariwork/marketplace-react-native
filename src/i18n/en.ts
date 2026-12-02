@@ -15,6 +15,8 @@ export const en = {
 		signOut: 'Sign out',
 		close: 'Close',
 		offline: 'You’re offline. We’ll reconnect automatically.',
+		offlineTitle: 'You’re offline',
+		offlineDescription: 'This will load when you reconnect.',
 		codeFieldDescription: '{label}, {length} digits',
 	},
 	notFound: {
@@ -53,8 +55,6 @@ export const en = {
 		loading: 'Loading',
 		loadingMore: 'Loading more',
 		showMore: 'Show more',
-		offlineTitle: 'You’re offline',
-		offlineDescription: 'This will load when you reconnect.',
 		offlineMore: 'You’re offline. More will load when you reconnect.',
 		end: 'You’ve reached the end',
 	},
@@ -326,7 +326,7 @@ export const en = {
 			recentTitle: 'Recent searches',
 			clearRecent: 'Clear all',
 			popularTitle: 'Popular searches',
-			// Curated until search analytics exist (plan B → Search). Each must return results.
+			// Curated until search analytics exist. Each must return results.
 			popular: [
 				'Galaxy A56',
 				'iPhone 16',
@@ -631,7 +631,6 @@ export const en = {
 			'You have {count} orders waiting for delivery. You can place a new one once one of them is delivered or cancelled.',
 		codTotalLimit:
 			'Cash on delivery is limited to {amount} per order. Remove some items to continue.',
-		notDeliverable: 'We can’t deliver to this address. Choose another.',
 		attentionTitle: 'Some items can’t be ordered as they are',
 		attentionDescription:
 			'Update your order to continue. We’ll show the new total before you place it.',
@@ -656,8 +655,8 @@ export const en = {
 		unconfirmedTitle: 'We couldn’t confirm your order',
 		unconfirmedNetwork:
 			'The connection dropped before we heard back. Try again: if your order did go through, you’ll get that order, not a second one.',
-		unconfirmedUnexpected:
-			'Something went wrong before we heard back. Try again: if your order did go through, you’ll get that order, not a second one.',
+		unconfirmedResponse:
+			'We couldn’t read the reply to your order. Try again: if your order did go through, you’ll get that order, not a second one.',
 		alreadyPlacedTitle: 'Your order was already placed',
 		alreadyPlaced:
 			'An earlier attempt from this checkout went through, so we didn’t place a second order.',

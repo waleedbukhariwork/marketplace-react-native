@@ -26,6 +26,11 @@ export interface QueryStateViewProps<T> {
 	 * `errorTitle` when given, else the error's own message.
 	 */
 	inline?: boolean
+	/**
+	 * Lays out the loading, offline and error states when the content brings its own screen
+	 * layout (a full-screen page); `isError` lets an error be centred.
+	 */
+	frame?: (placeholder: ReactElement, state: { isError: boolean }) => ReactElement
 }
 
 /**
@@ -40,6 +45,7 @@ export function QueryStateView<T>({
 	loadingLabel,
 	showRefreshError = true,
 	inline = false,
+	frame,
 }: QueryStateViewProps<T>) {
 	if (query.data !== undefined) {
 		const refreshError = showRefreshError && query.isRefetchError ? query.error : null
@@ -50,6 +56,25 @@ export function QueryStateView<T>({
 			</>
 		)
 	}
+	const placeholder = (
+		<Placeholder
+			query={query}
+			errorTitle={errorTitle}
+			skeleton={skeleton}
+			loadingLabel={loadingLabel}
+			inline={inline}
+		/>
+	)
+	return frame ? frame(placeholder, { isError: query.isError }) : placeholder
+}
+
+function Placeholder<T>({
+	query,
+	errorTitle,
+	skeleton,
+	loadingLabel,
+	inline,
+}: Pick<QueryStateViewProps<T>, 'query' | 'errorTitle' | 'skeleton' | 'loadingLabel' | 'inline'>) {
 	if (query.isError && inline) {
 		return (
 			<InlineErrorState

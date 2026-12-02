@@ -26,13 +26,7 @@ afterEach(async () => {
 async function setup() {
 	queryClient = createQueryClient()
 	const fetchPage = jest.fn(pageFor)
-	const wrapper = ({ children }: { children: ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	)
-	const hook = await renderHook(
-		() => usePaginatedQuery({ queryKey: ['list'], fetchPage, getItemKey, staleTime: 0 }),
-		{ wrapper },
-	)
+	const hook = await renderList(fetchPage)
 	await waitFor(() => expect(hook.result.current.status).toBe('ready'))
 	await act(async () => hook.result.current.loadMore())
 	await waitFor(() => expect(hook.result.current.items).toHaveLength(2))
@@ -40,7 +34,28 @@ async function setup() {
 	return { hook, fetchPage }
 }
 
+function renderList(fetchPage: (request: PageRequest) => Promise<Page<string>>) {
+	const wrapper = ({ children }: { children: ReactNode }) => (
+		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+	)
+	return renderHook(
+		() => usePaginatedQuery({ queryKey: ['list'], fetchPage, getItemKey, staleTime: 0 }),
+		{ wrapper },
+	)
+}
+
 describe('usePaginatedQuery', () => {
+	it('opening a stale list again refetches only its first page', async () => {
+		const { hook, fetchPage } = await setup()
+		await hook.unmount()
+
+		const reopened = await renderList(fetchPage)
+
+		await waitFor(() => expect(reopened.result.current.items).toEqual(['item-0']))
+		expect(fetchPage).toHaveBeenCalledTimes(1)
+		expect(fetchPage.mock.calls[0]?.[0].cursor).toBeNull()
+	})
+
 	it('returning to the app refetches only the first page of a stale list', async () => {
 		const { hook, fetchPage } = await setup()
 

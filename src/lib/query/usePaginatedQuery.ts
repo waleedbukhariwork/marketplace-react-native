@@ -102,6 +102,7 @@ export function usePaginatedQuery<T>({
 		staleTime,
 		// The default re-walks every loaded page (one request each); `restartWhenStale` refetches
 		// only the first.
+		refetchOnMount: false,
 		refetchOnWindowFocus: false,
 		refetchOnReconnect: false,
 	})
@@ -113,6 +114,7 @@ export function usePaginatedQuery<T>({
 		void query.refetch()
 	})
 	useEffect(() => {
+		restartWhenStale()
 		const unsubscribeFocus = focusManager.subscribe(() => restartWhenStale())
 		const unsubscribeOnline = onlineManager.subscribe(() => restartWhenStale())
 		return () => {

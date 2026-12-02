@@ -54,7 +54,7 @@ export const appConfig = {
 		resultCountCap: 1000,
 	},
 	cart: {
-		// Prices and stock: always revalidated when the cart is shown (plan C).
+		// Prices and stock change at any time: always revalidated when the cart is shown.
 		staleTimeMs: 0,
 		// Mirrors the server: 50 lines, at most 10 of a variant (the variant may allow fewer).
 		maxLines: 50,
@@ -71,7 +71,7 @@ export const appConfig = {
 		maxPerBuyer: 10,
 	},
 	checkout: {
-		// Prices, stock and limits: always revalidated (plan C).
+		// Prices, stock and limits change at any time: always revalidated before ordering.
 		quoteStaleTimeMs: 0,
 		// A placed checkout is a snapshot that never changes.
 		placedStaleTimeMs: 5 * 60_000,

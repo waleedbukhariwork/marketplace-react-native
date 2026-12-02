@@ -147,6 +147,8 @@ export const layout = {
 	counterBadgeSize: 18,
 	// About two and a half tiles on a phone, so a horizontal rail reads as scrollable.
 	railTileWidth: 148,
+	// A list row's thumbnail (cart lines), and the height of a row's loading placeholder.
+	rowThumbSize: 74,
 	screenPaddingHorizontal: spacing.xl,
 	maxContentWidth: 480,
 	iconSize: { sm: 18, md: 22, lg: 28, xl: 40 },
