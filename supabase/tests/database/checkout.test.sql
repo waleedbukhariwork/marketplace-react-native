@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(57);
+select plan(71);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (superuser)
@@ -36,6 +36,11 @@ insert into public.product_variants (id, product_id, sku, price_minor, stock_on_
   ('d4080000-0000-0000-0000-000000000001', 'd4070000-0000-0000-0000-000000000001', 'CO-1', 100000, 10, 5),
   ('d4080000-0000-0000-0000-000000000002', 'd4070000-0000-0000-0000-000000000002', 'CO-2', 50000, 10, 5),
   ('d4080000-0000-0000-0000-000000000003', 'd4070000-0000-0000-0000-000000000003', 'CO-3', 60000000, 5, 1);
+-- CO-1 has its own image after the product's; product two has only a product image.
+insert into public.product_images (product_id, variant_id, storage_key, position, width, height, alt_text) values
+  ('d4070000-0000-0000-0000-000000000001', null, 'test/co-1-product', 0, 10, 10, 'Front'),
+  ('d4070000-0000-0000-0000-000000000001', 'd4080000-0000-0000-0000-000000000001', 'test/co-1-variant', 1, 10, 10, 'Variant'),
+  ('d4070000-0000-0000-0000-000000000002', null, 'test/co-2-product', 0, 10, 10, 'Front');
 insert into public.addresses (id, user_id, recipient_name, phone_e164, city_id, area, street) values
   ('d40b0000-0000-0000-0000-000000000001', 'd4010000-0000-0000-0000-000000000001', 'Buyer A', '+923001234567',
     'd4030000-0000-0000-0000-000000000001', 'Model Town', 'Street 1'),
@@ -112,6 +117,15 @@ select results_eq(
             ('Padded Store', 50000::bigint, 0::bigint, 50000::bigint, 'placed') $$,
   'one order per store, with the trimmed store name and the fee on the first package');
 select is((select count(*)::integer from public.order_items), 2, 'each order has its items');
+select results_eq(
+  $$ select o.store_name, i.title, i.unit_price_minor, i.quantity, i.line_total_minor, i.image_key
+     from public.order_items i join public.orders o on o.id = i.order_id order by i.title $$,
+  $$ values ('Checkout One', 'Checkout one product', 100000::bigint, 2::smallint, 200000::bigint, 'test/co-1-variant'),
+            ('Padded Store', 'Checkout two product', 50000::bigint, 1::smallint, 50000::bigint, 'test/co-2-product') $$,
+  'items snapshot title, unit price, quantity and the ordered variant''s image (else the product''s)');
+select results_eq(
+  $$ select sold_count from public.products where slug in ('co-one-product', 'co-two-product') order by slug $$,
+  $$ values (2), (1) $$, 'each product''s sold count grows by the units placed');
 select is((select count(*)::integer from public.order_status_events where status = 'placed'), 2,
   'each order has a placed event');
 select is((select count(*)::integer from public.cart_items), 0, 'ordered lines leave the cart');
@@ -128,6 +142,22 @@ reset role;
 select results_eq(
   $$ select stock_on_hand from public.product_variants where sku in ('CO-1', 'CO-2') order by sku $$,
   $$ values (8), (9) $$, 'stock was taken exactly once');
+
+-- ---------------------------------------------------------------------------
+-- A price change between quote and placement
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+select lives_ok($$ select public.cart_add('d4080000-0000-0000-0000-000000000001') $$, 'one more from store one');
+select set_config('test.quoted_total', pg_temp.total('d40b0000-0000-0000-0000-000000000001')::text, true);
+reset role;
+update public.product_variants set price_minor = 100500 where id = 'd4080000-0000-0000-0000-000000000001';
+set local role authenticated;
+select is(pg_temp.place('d40c0000-0000-0000-0000-000000000007', 'd40b0000-0000-0000-0000-000000000001',
+    current_setting('test.quoted_total')::bigint),
+  'EL001', 'a price that changed after the quote is EL001');
+select lives_ok($$ select public.cart_set_quantity('d4080000-0000-0000-0000-000000000001', 0) $$, 'remove it');
+reset role;
+update public.product_variants set price_minor = 100000 where id = 'd4080000-0000-0000-0000-000000000001';
 
 -- ---------------------------------------------------------------------------
 -- Line refusals (each with the variant id in DETAIL)
@@ -178,6 +208,21 @@ select lives_ok($$ select public.cart_add('d4080000-0000-0000-0000-000000000001'
 select is(pg_temp.place('d40c0000-0000-0000-0000-000000000006', 'd40b0000-0000-0000-0000-000000000001',
     pg_temp.total('d40b0000-0000-0000-0000-000000000001')),
   'EL004:cod_open_limit', 'a fourth open checkout is EL004');
+reset role;
+update public.orders set status = 'delivered'
+where checkout_id = (select id from public.checkouts where idempotency_key = 'd40c0000-0000-0000-0000-000000000001');
+set local role authenticated;
+select is((public.checkout_quote('d40b0000-0000-0000-0000-000000000001') #>> '{payment,open_cod_checkouts}')::integer, 2,
+  'a delivered checkout frees its cash-on-delivery slot');
+select is(pg_temp.place('d40c0000-0000-0000-0000-000000000006', 'd40b0000-0000-0000-0000-000000000001',
+    pg_temp.total('d40b0000-0000-0000-0000-000000000001')),
+  'placed', '... so the refused order can now be placed with the same key');
+reset role;
+update public.orders set status = 'cancelled'
+where checkout_id = (select id from public.checkouts where idempotency_key = 'd40c0000-0000-0000-0000-000000000004');
+set local role authenticated;
+select is((public.checkout_quote('d40b0000-0000-0000-0000-000000000001') #>> '{payment,open_cod_checkouts}')::integer, 2,
+  'a cancelled checkout frees its slot too');
 
 select throws_ok($$ insert into public.orders (checkout_id, store_id) select id, id from public.checkouts $$,
   '42501', null, 'a buyer cannot insert orders');
@@ -216,11 +261,19 @@ select lives_ok($$ update public.orders set status = 'confirmed' where store_nam
   'an order''s status can change');
 select throws_ok($$ update public.orders set store_name = 'Renamed' $$, '42501', null,
   'an order''s store snapshot cannot change');
+update public.orders set status = 'packed', updated_at = '2000-01-01T00:00:00Z' where store_name = 'Padded Store';
+select is((select bool_and(updated_at = now()) from public.orders where store_name = 'Padded Store'), true,
+  'a status change sets updated_at, whatever the writer sends');
 select throws_ok($$ delete from public.orders $$, '42501', null, 'orders cannot be deleted');
 select throws_ok($$ update public.checkouts set total_minor = total_minor $$, '42501', null, 'checkouts cannot change');
 select throws_ok($$ delete from public.checkouts $$, '42501', null, 'checkouts cannot be deleted');
 select throws_ok($$ update public.order_items set quantity = quantity $$, '42501', null, 'order items cannot change');
 select throws_ok($$ delete from public.order_status_events $$, '42501', null, 'status events cannot be deleted');
+select throws_ok($$ truncate public.order_status_events $$, '42501', null, 'status events cannot be truncated');
+select throws_ok($$ truncate public.order_items $$, '42501', null, 'order items cannot be truncated');
+select throws_ok($$ truncate public.checkouts cascade $$, '42501', null, 'checkouts and orders cannot be truncated');
+select has_trigger('public', 'orders', 'orders_never_truncated', 'orders refuse truncation themselves');
+select has_trigger('public', 'checkouts', 'checkouts_never_truncated', 'checkouts refuse truncation themselves');
 
 select * from finish();
 rollback;

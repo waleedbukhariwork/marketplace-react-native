@@ -24,116 +24,6 @@ create type public.order_status as enum (
 create type public.order_actor as enum ('system', 'buyer', 'seller', 'admin');
 
 -- -----------------------------------------------------------------------------
--- price_cart: visibility made explicit. It relied on RLS to hide unlisted products; it now
--- states it, so trusted code (place_order, running with definer rights) prices identically.
--- -----------------------------------------------------------------------------
-create or replace function private.price_cart(p_lines jsonb, p_city_id uuid)
-returns jsonb
-language plpgsql
-stable
-set search_path = ''
-as $$
-declare
-  v_lines jsonb;
-  v_subtotal bigint;
-  v_items integer;
-  v_estimate jsonb;
-  v_delivery jsonb;
-  v_fee bigint;
-begin
-  with input as (
-    select
-      (l ->> 'variant_id')::uuid as variant_id,
-      (l ->> 'quantity')::integer as quantity,
-      (l ->> 'added_price_minor')::bigint as added_price_minor,
-      t.ord
-    from pg_catalog.jsonb_array_elements(p_lines) with ordinality t(l, ord)
-  ),
-  priced as (
-    select
-      i.*,
-      v.id is not null as visible,
-      v.price_minor,
-      v.compare_at_minor,
-      v.availability,
-      v.option_values,
-      v.purchasable_max as max_quantity,
-      p as product,
-      s.id as store_id,
-      s.store_name
-    from input i
-    left join (
-      public.product_variants v
-      join public.products p on p.id = v.product_id and p.is_listed
-    ) on v.id = i.variant_id and v.is_active
-    left join public.stores s on s.id = p.store_id
-  ),
-  judged as (
-    select
-      pr.*,
-      case
-        when not pr.visible then 'unavailable'
-        when pr.availability = 'out_of_stock' then 'out_of_stock'
-        when pr.quantity > pr.max_quantity then 'quantity_reduced'
-        else 'ok'
-      end as status
-    from priced pr
-  ),
-  totals as (
-    select
-      j.*,
-      case j.status
-        when 'ok' then j.quantity
-        when 'quantity_reduced' then j.max_quantity
-        else 0
-      end as purchasable
-    from judged j
-  )
-  select
-    coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
-      'variant_id', t.variant_id,
-      'quantity', t.quantity,
-      'purchasable_quantity', t.purchasable,
-      'max_quantity', t.max_quantity,
-      'status', t.status,
-      'unit_price_minor', t.price_minor,
-      'compare_at_minor', t.compare_at_minor,
-      'added_price_minor', t.added_price_minor,
-      'line_total_minor', case when t.purchasable > 0 then t.price_minor * t.purchasable else 0 end,
-      'option_names', case when t.visible then pg_catalog.to_jsonb((t.product).option_names) end,
-      'option_values', case when t.visible then pg_catalog.to_jsonb(t.option_values) end,
-      'product', case when t.visible then private.product_card(t.product) end,
-      'store', case when t.visible then pg_catalog.jsonb_build_object('id', t.store_id, 'name', t.store_name) end
-    ) order by t.ord), '[]'::jsonb),
-    coalesce(sum(case when t.purchasable > 0 then t.price_minor * t.purchasable end), 0),
-    coalesce(sum(t.purchasable), 0)
-  into v_lines, v_subtotal, v_items
-  from totals t;
-
-  if p_city_id is not null and v_items > 0 then
-    v_estimate := public.delivery_estimate(p_city_id);
-    if v_estimate is not null then
-      v_fee := case
-        when (v_estimate ->> 'free_over_minor') is not null
-          and v_subtotal >= (v_estimate ->> 'free_over_minor')::bigint then 0
-        else (v_estimate ->> 'fee_minor')::bigint
-      end;
-      v_delivery := v_estimate || pg_catalog.jsonb_build_object('charged_fee_minor', v_fee);
-    end if;
-  end if;
-
-  return pg_catalog.jsonb_build_object(
-    'lines', v_lines,
-    'item_count', v_items,
-    'subtotal_minor', v_subtotal,
-    'currency', 'PKR',
-    'delivery', v_delivery,
-    'total_minor', case when v_delivery is not null then v_subtotal + v_fee end
-  );
-end;
-$$;
-
--- -----------------------------------------------------------------------------
 -- Tables
 -- -----------------------------------------------------------------------------
 create table public.checkouts (
@@ -245,6 +135,15 @@ create trigger order_status_events_immutable before update or delete on public.o
 -- Orders change status (M8: allow-listed transitions) but are never deleted.
 create trigger orders_never_deleted before delete on public.orders
   for each row execute function private.reject_order_history_change();
+-- TRUNCATE skips row triggers; the owner and the service role hold it.
+create trigger checkouts_never_truncated before truncate on public.checkouts
+  for each statement execute function private.reject_order_history_change();
+create trigger orders_never_truncated before truncate on public.orders
+  for each statement execute function private.reject_order_history_change();
+create trigger order_items_never_truncated before truncate on public.order_items
+  for each statement execute function private.reject_order_history_change();
+create trigger order_status_events_never_truncated before truncate on public.order_status_events
+  for each statement execute function private.reject_order_history_change();
 
 create function private.reject_order_snapshot_change()
 returns trigger
@@ -263,6 +162,8 @@ $$;
 
 create trigger orders_only_status_changes before update on public.orders
   for each row execute function private.reject_order_snapshot_change();
+create trigger orders_set_updated_at before update on public.orders
+  for each row execute function private.set_updated_at();
 
 -- -----------------------------------------------------------------------------
 -- Privileges and Row Level Security: owner reads, nobody writes.
@@ -316,7 +217,6 @@ create policy "order_status_events: buyer can read events of own orders"
 --   empty_cart                the cart has no lines
 --   lines_need_attention      a line is out of stock, over its limit or no longer sold: the
 --                             buyer updates the cart first (owner decision, M7)
---   address_not_deliverable   no delivery estimate for the city
 --   cod_unavailable           cash on delivery is not offered in the city (the only method)
 --   cod_open_limit            too many checkouts still open
 --   cod_total_limit           the total is above the cash-on-delivery limit
@@ -419,7 +319,6 @@ begin
     when exists (
       select 1 from pg_catalog.jsonb_array_elements(v_cart -> 'lines') l where l ->> 'status' <> 'ok'
     ) then 'lines_need_attention'
-    when v_delivery is null then 'address_not_deliverable'
     when not v_address.cod_available then 'cod_unavailable'
     when v_open >= c_max_open_checkouts then 'cod_open_limit'
     when (v_cart ->> 'total_minor')::bigint > c_max_cod_total_minor then 'cod_total_limit'
@@ -652,7 +551,7 @@ begin
     raise exception 'address is not deliverable' using errcode = 'EL005';
   end if;
   v_blocker := v_quote ->> 'blocker';
-  if v_blocker in ('address_not_deliverable', 'cod_unavailable') then
+  if v_blocker = 'cod_unavailable' then
     raise exception 'address is not deliverable' using errcode = 'EL005', detail = v_blocker;
   elsif v_blocker in ('cod_open_limit', 'cod_total_limit') then
     raise exception 'cash on delivery limit' using errcode = 'EL004', detail = v_blocker;
@@ -681,15 +580,7 @@ begin
     (v_quote -> 'cart' -> 'delivery' ->> 'charged_fee_minor')::bigint,
     v_total
   )
-  on conflict (user_id, idempotency_key) do nothing
   returning id into v_checkout_id;
-  if v_checkout_id is null then
-    -- Unreachable under the lock above; kept so a repeat can never place a second order.
-    select ch.id into v_checkout_id
-    from public.checkouts ch
-    where ch.user_id = v_uid and ch.idempotency_key = p_idempotency_key;
-    return public.get_checkout(v_checkout_id);
-  end if;
 
   for v_package in select pk from pg_catalog.jsonb_array_elements(v_quote -> 'packages') pk
   loop
@@ -733,7 +624,15 @@ begin
       l -> 'product' ->> 'brand',
       array(select pg_catalog.jsonb_array_elements_text(coalesce(l -> 'option_names', '[]'::jsonb))),
       array(select pg_catalog.jsonb_array_elements_text(coalesce(l -> 'option_values', '[]'::jsonb))),
-      l -> 'product' -> 'image' ->> 'storage_key',
+      -- The ordered variant's own image, else one of the whole product.
+      (
+        select i.storage_key
+        from public.product_images i
+        where i.product_id = (l -> 'product' ->> 'id')::uuid
+          and (i.variant_id = (l ->> 'variant_id')::uuid or i.variant_id is null)
+        order by i.variant_id is null, i.position
+        limit 1
+      ),
       (l -> 'product' ->> 'warranty_type')::public.warranty_type,
       (l -> 'product' ->> 'warranty_months')::smallint,
       (l ->> 'unit_price_minor')::bigint,
@@ -762,6 +661,17 @@ begin
       raise exception 'not enough stock' using errcode = 'EL002', detail = v_line.variant_id::text;
     end if;
   end loop;
+
+  -- Public popularity (the product page shows it); these rows are already locked, in id order.
+  update public.products p
+  set sold_count = p.sold_count + sold.quantity
+  from (
+    select (l -> 'product' ->> 'id')::uuid as product_id, sum((l ->> 'purchasable_quantity')::integer) as quantity
+    from pg_catalog.jsonb_array_elements(v_quote -> 'cart' -> 'lines') l
+    where (l ->> 'purchasable_quantity')::integer > 0
+    group by 1
+  ) sold
+  where p.id = sold.product_id;
 
   delete from public.cart_items ci
   where ci.user_id = v_uid

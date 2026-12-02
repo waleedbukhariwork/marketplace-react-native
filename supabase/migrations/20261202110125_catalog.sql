@@ -352,6 +352,22 @@ begin
     raise exception 'a variant needs exactly one value per product option' using errcode = '23514';
   end if;
 
+  -- A new or moved product share-locks its store, category and brand, so a concurrent status change
+  -- cannot miss it; NOWAIT because this row is already locked and that change's relist may wait on it.
+  if tg_op = 'INSERT'
+    or new.store_id is distinct from old.store_id
+    or new.category_id is distinct from old.category_id
+    or new.brand_id is distinct from old.brand_id
+  then
+    begin
+      perform 1 from public.stores s where s.id = new.store_id for share nowait;
+      perform 1 from public.categories c where c.id = new.category_id for share nowait;
+      perform 1 from public.brands b where b.id = new.brand_id for share nowait;
+    exception when lock_not_available then
+      raise exception 'the catalog changed while this product was written' using errcode = '40001';
+    end;
+  end if;
+
   select c.path, c.chain_active into v_path, v_category_chain_active
   from public.categories c
   where c.id = new.category_id;
@@ -492,15 +508,15 @@ security definer
 set search_path = ''
 as $$
 begin
-  update public.products
-  set is_listed = is_listed
-  where category_id = new.id or category_path @> array[new.id];
+  update public.products set is_listed = is_listed where category_id = new.id;
   return null;
 end;
 $$;
 
--- No column list: `path` and `chain_active` change inside categories_before_write, and `update of`
--- only sees the SET list.
+-- Direct products only: a change of `chain_active` reaches each descendant through
+-- categories_propagate_chain, whose update fires this trigger there, and only childless categories
+-- move. No column list: `path` and `chain_active` change inside categories_before_write, and
+-- `update of` only sees the SET list.
 create trigger categories_relist_products
   after update on public.categories
   for each row when (old.chain_active is distinct from new.chain_active or old.path is distinct from new.path)
@@ -565,8 +581,14 @@ grant select (id, parent_id, slug, name, icon_key, position, depth, path)
   on table public.categories to anon, authenticated;
 grant select (id, slug, name, logo_key)
   on table public.brands to anon, authenticated;
--- Every product column is public information once a row is listed.
-grant select on table public.products to anon, authenticated;
+-- Every product column is public once a row is listed. The list is explicit, so a column added later
+-- stays private until granted (whole-row reads in the catalog functions then fail instead of leaking).
+grant select (
+  id, store_id, category_id, brand_id, slug, title, description, option_names, condition,
+  condition_grade, warranty_type, warranty_months, pta_status, status, published_at, deleted_at,
+  category_path, is_listed, currency, price_minor, compare_at_minor, in_stock, rating_avg,
+  rating_count, sold_count, created_at, updated_at
+) on table public.products to anon, authenticated;
 -- `stock_on_hand` is deliberately absent: competitors must not read inventory.
 grant select (
   id, product_id, sku, option_values, price_minor, compare_at_minor, currency,
@@ -619,7 +641,7 @@ create policy "product_specs: anyone can read specs of listed products"
   using (exists (select 1 from public.products p where p.id = product_id));
 
 -- -----------------------------------------------------------------------------
--- Pagination helpers (ADR-030). Pure functions; client roles may execute them so that
+-- Pagination helpers (ADR-030) and the product card. Client roles may execute them so that
 -- invoker-rights catalog functions can call them.
 -- -----------------------------------------------------------------------------
 grant usage on schema private to anon, authenticated;
@@ -717,7 +739,7 @@ as $$
         'placeholder_color', i.placeholder_color
       )
       from public.product_images i
-      -- Explicit because place_order builds cards with definer rights.
+      -- Explicit rather than left to RLS, so a caller with definer rights gets the same image.
       where i.product_id = p.id
         and (i.variant_id is null or exists (
           select 1 from public.product_variants v where v.id = i.variant_id and v.is_active
@@ -738,178 +760,6 @@ grant execute on function
   private.decode_page_cursor(text, text),
   private.product_card(public.products)
 to anon, authenticated;
-
--- -----------------------------------------------------------------------------
--- list_products: filtered, sorted, keyset-paginated product cards.
--- -----------------------------------------------------------------------------
-create function public.list_products(
-  p_category_slug text default null,
-  p_brand_slugs text[] default null,
-  p_min_price_minor bigint default null,
-  p_max_price_minor bigint default null,
-  p_in_stock_only boolean default false,
-  p_conditions public.product_condition[] default null,
-  p_warranty_types public.warranty_type[] default null,
-  p_pta_approved_only boolean default false,
-  p_min_rating numeric default null,
-  p_specs jsonb default null,
-  p_sort text default 'popular',
-  p_cursor text default null,
-  p_limit integer default 20
-)
-returns jsonb
-language plpgsql
-stable
-security invoker
-set search_path = ''
--- A generic plan cannot fold the sort and keyset CASEs, so it scans and sorts every listed row;
--- a custom plan folds them for the requested sort and walks its partial index (ADR-030).
-set plan_cache_mode = force_custom_plan
-as $$
-declare
-  v_limit integer := least(greatest(coalesce(p_limit, 20), 1), 50);
-  v_category_id uuid;
-  v_cursor jsonb;
-  v_key_int integer;
-  v_key_bigint bigint;
-  v_key_numeric numeric;
-  v_key_timestamp timestamptz;
-  v_key_id uuid;
-  v_items jsonb := '[]'::jsonb;
-  v_count integer := 0;
-  v_has_more boolean := false;
-  v_last public.products;
-  r public.products;
-begin
-  if p_sort is null or p_sort not in ('popular', 'newest', 'price_asc', 'price_desc', 'rating') then
-    raise exception 'unknown sort' using errcode = '22023';
-  end if;
-  -- Every client value is bounded before it is compared or cast.
-  if coalesce(cardinality(p_brand_slugs), 0) > 20
-    or exists (select 1 from pg_catalog.unnest(p_brand_slugs) b(slug) where char_length(b.slug) > 60)
-    or coalesce(cardinality(p_conditions), 0) > 4
-    or coalesce(cardinality(p_warranty_types), 0) > 4
-    or (p_min_price_minor is not null and p_min_price_minor < 0)
-    or (p_max_price_minor is not null and p_max_price_minor < 0)
-    or (p_min_rating is not null and (p_min_rating < 0 or p_min_rating > 5))
-  then
-    raise exception 'invalid filter' using errcode = '22023';
-  end if;
-  if p_specs is not null and (
-    pg_catalog.jsonb_typeof(p_specs) <> 'object'
-    or (select count(*) from pg_catalog.jsonb_object_keys(p_specs)) > 10
-    or exists (
-      select 1 from pg_catalog.jsonb_each(p_specs) f
-      where char_length(f.key) > 40
-        or case
-          when pg_catalog.jsonb_typeof(f.value) <> 'array' then true
-          else pg_catalog.jsonb_array_length(f.value) not between 1 and 20
-            or exists (
-              select 1 from pg_catalog.jsonb_array_elements(f.value) v
-              where pg_catalog.jsonb_typeof(v) not in ('string', 'number', 'boolean')
-                or char_length(v #>> '{}') > 200
-            )
-        end
-    )
-  ) then
-    raise exception 'invalid spec filter' using errcode = '22023';
-  end if;
-
-  if p_category_slug is not null then
-    select c.id into v_category_id from public.categories c where c.slug = p_category_slug;
-    if v_category_id is null then
-      return pg_catalog.jsonb_build_object('items', '[]'::jsonb, 'next_cursor', null);
-    end if;
-  end if;
-
-  v_cursor := private.decode_page_cursor(p_cursor, p_sort);
-  if v_cursor is not null then
-    begin
-      v_key_id := (v_cursor ->> 'id')::uuid;
-      case p_sort
-        when 'popular' then v_key_int := (v_cursor ->> 'k')::integer;
-        when 'newest' then v_key_timestamp := (v_cursor ->> 'k')::timestamptz;
-        when 'rating' then v_key_numeric := (v_cursor ->> 'k')::numeric;
-        else v_key_bigint := (v_cursor ->> 'k')::bigint;
-      end case;
-    exception when others then
-      raise exception 'invalid page cursor' using errcode = 'EL100';
-    end;
-  end if;
-
-  for r in
-    select p.*
-    from public.products p
-    where p.is_listed
-      and (v_category_id is null or p.category_path @> array[v_category_id])
-      and (p_brand_slugs is null
-        or p.brand_id in (select b.id from public.brands b where b.slug = any (p_brand_slugs)))
-      and (p_min_price_minor is null or p.price_minor >= p_min_price_minor)
-      and (p_max_price_minor is null or p.price_minor <= p_max_price_minor)
-      and (not coalesce(p_in_stock_only, false) or p.in_stock)
-      and (p_conditions is null or p.condition = any (p_conditions))
-      and (p_warranty_types is null or p.warranty_type = any (p_warranty_types))
-      and (not coalesce(p_pta_approved_only, false) or p.pta_status = 'approved')
-      and (p_min_rating is null or p.rating_avg >= p_min_rating)
-      -- Every requested attribute must match at least one of its requested values.
-      and (p_specs is null or not exists (
-        select 1
-        from pg_catalog.jsonb_each(p_specs) f
-        where not exists (
-          select 1
-          from public.product_specs ps
-          join public.spec_attributes a on a.id = ps.attribute_id
-          cross join pg_catalog.jsonb_array_elements_text(f.value) wanted(value)
-          where ps.product_id = p.id
-            and a.key = f.key
-            and (
-              ps.value_text = wanted.value
-              or (wanted.value ~ '^-?[0-9]+(\.[0-9]+)?$' and ps.value_number = wanted.value::numeric)
-              or (wanted.value in ('true', 'false') and ps.value_bool = wanted.value::boolean)
-            )
-        )
-      ))
-      and (v_cursor is null or case p_sort
-        when 'popular' then (p.sold_count, p.id) < (v_key_int, v_key_id)
-        when 'newest' then (p.published_at, p.id) < (v_key_timestamp, v_key_id)
-        when 'rating' then (p.rating_avg, p.id) < (v_key_numeric, v_key_id)
-        when 'price_asc' then (p.price_minor, p.id) > (v_key_bigint, v_key_id)
-        else (p.price_minor, p.id) < (v_key_bigint, v_key_id)
-      end)
-    order by
-      case when p_sort = 'popular' then p.sold_count end desc,
-      case when p_sort = 'newest' then p.published_at end desc,
-      case when p_sort = 'rating' then p.rating_avg end desc,
-      case when p_sort = 'price_asc' then p.price_minor end asc,
-      case when p_sort = 'price_desc' then p.price_minor end desc,
-      case when p_sort = 'price_asc' then p.id end asc,
-      case when p_sort <> 'price_asc' then p.id end desc
-    limit v_limit + 1
-  loop
-    v_count := v_count + 1;
-    if v_count > v_limit then
-      v_has_more := true;
-      exit;
-    end if;
-    v_items := v_items || pg_catalog.jsonb_build_array(private.product_card(r));
-    v_last := r;
-  end loop;
-
-  return pg_catalog.jsonb_build_object(
-    'items', v_items,
-    'next_cursor', case when v_has_more then private.encode_page_cursor(
-      p_sort,
-      case p_sort
-        when 'popular' then v_last.sold_count::text
-        when 'newest' then v_last.published_at::text
-        when 'rating' then v_last.rating_avg::text
-        else v_last.price_minor::text
-      end,
-      v_last.id
-    ) end
-  );
-end;
-$$;
 
 -- -----------------------------------------------------------------------------
 -- catalog_home: the data-driven rails on the home screen.
@@ -953,88 +803,8 @@ as $$
   );
 $$;
 
--- -----------------------------------------------------------------------------
--- catalog_facets: filter options for a category (brands, price range, filterable specs).
--- -----------------------------------------------------------------------------
-create function public.catalog_facets(p_category_slug text default null)
-returns jsonb
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  with scope as (
-    select c.id from public.categories c where c.slug = p_category_slug
-  ),
-  listed as (
-    select p.id, p.brand_id, p.price_minor
-    from public.products p
-    where p.is_listed
-      and (p_category_slug is null or p.category_path @> array[(select id from scope)])
-  ),
-  spec_values as (
-    select
-      a.key, a.label, a.unit, a.data_type,
-      coalesce(ps.value_text, ps.value_number::text, ps.value_bool::text) as value,
-      ps.value_number,
-      count(distinct ps.product_id) as product_count
-    from public.product_specs ps
-    join listed l on l.id = ps.product_id
-    join public.spec_attributes a on a.id = ps.attribute_id and a.is_filterable
-    where p_category_slug is null or exists (
-      -- The attribute belongs to the category's template or to one of its ancestors'.
-      select 1
-      from public.category_spec_attributes csa
-      join public.categories pc on pc.id = (select id from scope)
-      where csa.attribute_id = a.id
-        and csa.category_id = any (pc.path)
-    )
-    group by a.key, a.label, a.unit, a.data_type, value, ps.value_number
-  )
-  select pg_catalog.jsonb_build_object(
-    'product_count', (select count(*) from listed),
-    'price', (
-      select pg_catalog.jsonb_build_object('min_minor', min(price_minor), 'max_minor', max(price_minor))
-      from listed
-    ),
-    'brands', coalesce((
-      select pg_catalog.jsonb_agg(
-        pg_catalog.jsonb_build_object('slug', b.slug, 'name', b.name, 'count', x.product_count)
-        order by x.product_count desc, b.name
-      )
-      from (select brand_id, count(*) as product_count from listed where brand_id is not null group by brand_id) x
-      join public.brands b on b.id = x.brand_id
-    ), '[]'::jsonb),
-    'specs', coalesce((
-      select pg_catalog.jsonb_agg(
-        pg_catalog.jsonb_build_object(
-          'key', s.key, 'label', s.label, 'unit', s.unit, 'data_type', s.data_type, 'values', s.value_list
-        )
-        order by s.label
-      )
-      from (
-        select key, label, unit, data_type,
-          pg_catalog.jsonb_agg(
-            pg_catalog.jsonb_build_object('value', value, 'count', product_count)
-            order by value_number nulls last, value
-          ) as value_list
-        from spec_values
-        group by key, label, unit, data_type
-      ) s
-    ), '[]'::jsonb)
-  );
-$$;
-
-revoke all on function
-  public.list_products(text, text[], bigint, bigint, boolean, public.product_condition[], public.warranty_type[], boolean, numeric, jsonb, text, text, integer),
-  public.catalog_home(),
-  public.catalog_facets(text)
-from public;
-grant execute on function
-  public.list_products(text, text[], bigint, bigint, boolean, public.product_condition[], public.warranty_type[], boolean, numeric, jsonb, text, text, integer),
-  public.catalog_home(),
-  public.catalog_facets(text)
-to anon, authenticated;
+revoke all on function public.catalog_home() from public;
+grant execute on function public.catalog_home() to anon, authenticated;
 
 -- -----------------------------------------------------------------------------
 -- Storage: product images. Public read by URL (no listing policy); no client writes yet.

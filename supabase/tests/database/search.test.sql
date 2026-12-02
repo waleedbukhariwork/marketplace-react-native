@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(39);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (superuser)
@@ -129,6 +129,68 @@ select is(jsonb_array_length(public.search_suggestions('zqwalpha') -> 'products'
   'suggestions include matching product cards');
 
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Queries split like documents: decimals stay whole, hyphens separate words
+-- ---------------------------------------------------------------------------
+insert into public.categories (id, parent_id, slug, name) values
+  ('c3050000-0000-0000-0000-000000000002', null, 'zqx-shelf', 'Zqxshelf');
+insert into public.products (id, store_id, category_id, slug, title, status) values
+  ('c3070000-0000-0000-0000-000000000004', 'c3040000-0000-0000-0000-000000000001',
+    'c3050000-0000-0000-0000-000000000002', 'zqx-phone', 'Zqxphone 6.1 inch', 'active'),
+  ('c3070000-0000-0000-0000-000000000005', 'c3040000-0000-0000-0000-000000000001',
+    'c3050000-0000-0000-0000-000000000002', 'zqx-laptop', 'Zqxbook RTX-4050', 'active'),
+  ('c3070000-0000-0000-0000-000000000006', 'c3040000-0000-0000-0000-000000000001',
+    'c3050000-0000-0000-0000-000000000002', 'zqx-model', 'Zqxgalaxy A56-5G', 'active');
+insert into public.product_variants (product_id, sku, price_minor, stock_on_hand) values
+  ('c3070000-0000-0000-0000-000000000004', 'ZQX-1', 1000, 1),
+  ('c3070000-0000-0000-0000-000000000005', 'ZQX-2', 1000, 1),
+  ('c3070000-0000-0000-0000-000000000006', 'ZQX-3', 1000, 1);
+
+create function pg_temp.found(p_query text) returns text[] language sql as $$
+  select array_agg(i ->> 'slug' order by i ->> 'slug')
+  from jsonb_array_elements(public.list_products(p_category_slug => 'zqx-shelf', p_query => p_query) -> 'items') i
+$$;
+
+set local role anon;
+select is(pg_temp.found('6.1 inch'), array['zqx-phone'], 'a decimal in the query matches the document''s decimal');
+select is(pg_temp.found('6.1'), array['zqx-phone'], '... also as the word being typed');
+select is(pg_temp.found('rtx 4050'), array['zqx-laptop'], 'a hyphenated model in a title matches its parts');
+select is(pg_temp.found('rtx-4050'), array['zqx-laptop'], '... and the hyphenated form');
+select is(pg_temp.found('a56-5g'), array['zqx-model'], 'a hyphenated query matches');
+select is(pg_temp.found('a56 5g'), array['zqx-model'], '... and so do its parts');
+reset role;
+
+select is(private.search_query_tokens($$'6.1':* | !zq & (a56-5g) \ c++$$, false), array['6.1', 'zq', 'a56', '5g', 'c'],
+  'query syntax, quotes and backslashes never become tokens');
+select is(private.search_tsquery(array['x'' | y', '6.1', 'a:*', 'ok']), $$'6.1' & 'ok':*$$::tsquery,
+  'the tsquery is built from safe lexemes only, whoever passes the tokens');
+
+-- ---------------------------------------------------------------------------
+-- Statements that change many products keep the lexicon exact
+-- ---------------------------------------------------------------------------
+create function pg_temp.zqx_lexicon() returns text language sql as $$
+  select coalesce(string_agg(word || ':' || doc_count, ' ' order by word), '')
+  from private.search_words where word like 'zqx%'
+$$;
+
+select is(pg_temp.zqx_lexicon(), 'zqxbook:1 zqxgalaxy:1 zqxphone:1 zqxshelf:3', 'three listed products, one shared word');
+update public.products set status = 'draft'
+where id in ('c3070000-0000-0000-0000-000000000004', 'c3070000-0000-0000-0000-000000000005',
+  'c3070000-0000-0000-0000-000000000006');
+select is(pg_temp.zqx_lexicon(), '', 'unlisting all three in one statement removes their words');
+update public.products set status = 'active'
+where id in ('c3070000-0000-0000-0000-000000000004', 'c3070000-0000-0000-0000-000000000005');
+select is(pg_temp.zqx_lexicon(), 'zqxbook:1 zqxphone:1 zqxshelf:2', 'relisting two in one statement counts each word once per product');
+select is_empty(
+  $$ select w.word from private.search_words w
+     full join (
+       select x.word, count(*)::integer as n
+       from public.products p, unnest(tsvector_to_array(p.search_document)) x(word)
+       where p.is_listed group by x.word
+     ) r on r.word = w.word
+     where w.doc_count is distinct from r.n $$,
+  'after bulk statements the lexicon still equals a recount');
 
 select * from finish();
 rollback;

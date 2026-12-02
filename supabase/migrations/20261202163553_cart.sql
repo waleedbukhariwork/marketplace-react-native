@@ -7,7 +7,8 @@
 --     defaults and a trigger; quantity is capped at the variant's `max_per_order`.
 --   * At most 50 lines per buyer (per-buyer lock); only active variants of listed products.
 --   * One pricing function (`private.price_cart`) prices both carts, so they can never disagree.
---     It runs with its caller's rights (definer rights inside place_order) and returns
+--     It is not a definer function and states visibility (active variant, listed product) itself
+--     instead of relying on RLS, so it prices the same under any caller's rights. It returns
 --     availability bands only, never stock counts.
 --   * Every cart function returns the freshly priced cart, so the app never computes totals.
 -- =============================================================================
@@ -138,7 +139,8 @@ create policy "cart_items: owner can remove"
 -- Pricing. Lines: [{ "variant_id": uuid, "quantity": 1..10, "added_price_minor"?: bigint }].
 -- Line status:
 --   ok               purchasable as asked
---   quantity_reduced more than may be bought (max per order, or the units left when 5 or fewer)
+--   quantity_reduced more than may be bought (`purchasable_max`: the per-order limit, or the units
+--                    left when fewer)
 --   out_of_stock     no units left
 --   unavailable      no longer sold (unknown, inactive or unlisted); details are not shown
 -- Only ok and quantity_reduced lines count towards the subtotal (reduced at the allowed quantity).
@@ -179,8 +181,10 @@ begin
       s.id as store_id,
       s.store_name
     from input i
-    left join public.product_variants v on v.id = i.variant_id and v.is_active
-    left join public.products p on p.id = v.product_id
+    left join (
+      public.product_variants v
+      join public.products p on p.id = v.product_id and p.is_listed
+    ) on v.id = i.variant_id and v.is_active
     left join public.stores s on s.id = p.store_id
   ),
   judged as (

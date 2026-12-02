@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(67);
+select plan(69);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (superuser)
@@ -231,6 +231,10 @@ select is(public.catalog_facets('fn-leaf') #> '{specs,0,values}',
   '[{"value": "8", "count": 2}, {"value": "12", "count": 1}]'::jsonb, 'facets count spec values in numeric order');
 select is(public.catalog_facets('fn-many', 'zqfmany item 7') -> 'product_count', '1'::jsonb,
   'facets follow the query');
+select is(public.catalog_facets() -> 'specs', '[]'::jsonb,
+  'without a category or a query there are no spec facets');
+select ok((public.catalog_facets() ->> 'product_count')::integer > 0 and public.catalog_facets() -> 'brands' <> '[]'::jsonb,
+  '... but the count, price range and brands still come back');
 
 -- ---------------------------------------------------------------------------
 -- get_product and product_cards

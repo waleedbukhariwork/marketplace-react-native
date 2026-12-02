@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(52);
+select plan(58);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (superuser)
@@ -150,6 +150,27 @@ select results_eq(
   $$ values (false, false) $$,
   'deactivating it again hides both');
 
+-- Three levels: the root's change reaches a grandchild's products through the child.
+insert into public.categories (id, parent_id, slug, name) values
+  ('c0050000-0000-0000-0000-000000000005', 'c0050000-0000-0000-0000-000000000002', 'chain-grandchild', 'Chain grandchild');
+insert into public.products (id, store_id, category_id, slug, title, status) values
+  ('c0070000-0000-0000-0000-000000000007', 'c0040000-0000-0000-0000-000000000001',
+    'c0050000-0000-0000-0000-000000000005', 'chain-grandchild-product', 'Chain grandchild product', 'active');
+insert into public.product_variants (product_id, sku, price_minor, stock_on_hand) values
+  ('c0070000-0000-0000-0000-000000000007', 'CHAIN-1', 100000, 1);
+update public.categories set is_active = false where id = 'c0050000-0000-0000-0000-000000000001';
+select results_eq(
+  $$ select (select chain_active from public.categories where id = 'c0050000-0000-0000-0000-000000000005'),
+       (select is_listed from public.products where id = 'c0070000-0000-0000-0000-000000000007') $$,
+  $$ values (false, false) $$,
+  'deactivating a root hides its grandchild category and unlists its products');
+update public.categories set is_active = true where id = 'c0050000-0000-0000-0000-000000000001';
+select results_eq(
+  $$ select (select chain_active from public.categories where id = 'c0050000-0000-0000-0000-000000000005'),
+       (select is_listed from public.products where id = 'c0070000-0000-0000-0000-000000000007') $$,
+  $$ values (true, true) $$,
+  'reactivating it lists them again');
+
 select results_eq(
   $$ select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'product-images' $$,
   $$ values (true, 5242880::bigint, array['image/webp', 'image/jpeg', 'image/png']) $$,
@@ -294,6 +315,25 @@ select throws_ok($$ select is_active from public.categories $$, '42501', null,
 select throws_ok($$ select chain_active from public.categories $$, '42501', null,
   'clients cannot read the derived chain column');
 
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Product columns are granted one by one, so a new column starts private
+-- ---------------------------------------------------------------------------
+select ok(not has_table_privilege('anon', 'public.products', 'select'),
+  'anon has no table-wide select on products');
+select is_empty(
+  $$ select a.attname from pg_catalog.pg_attribute a
+     where a.attrelid = 'public.products'::regclass and a.attnum > 0 and not a.attisdropped
+       and not (has_column_privilege('anon', a.attrelid, a.attnum, 'select')
+         and has_column_privilege('authenticated', a.attrelid, a.attnum, 'select')) $$,
+  'every current products column is granted to both client roles');
+alter table public.products add column zz_private integer;
+select ok(not has_column_privilege('anon', 'public.products', 'zz_private', 'select'),
+  'a column added later is not readable by anon');
+set local role anon;
+select throws_ok($$ select public.get_product('read-listed') $$, '42501', null,
+  '... and whole-row reads fail rather than return it');
 reset role;
 
 select * from finish();

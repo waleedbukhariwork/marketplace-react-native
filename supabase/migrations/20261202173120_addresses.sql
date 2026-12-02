@@ -43,9 +43,10 @@ create unique index addresses_one_default_idx on public.addresses (user_id) wher
 create index addresses_user_idx on public.addresses (user_id, updated_at desc);
 create index addresses_city_idx on public.addresses (city_id);
 
--- Runs before any row is touched, so the per-buyer lock is always taken before row locks: two
--- writes by one buyer queue instead of deadlocking on each other's default switch.
-create function private.addresses_lock_owner()
+-- Takes the caller's lock before any row is touched. A client writes only its own rows (RLS), so
+-- this is the owner's lock taken ahead of row locks: two writes by one buyer queue instead of
+-- deadlocking on each other's default switch.
+create function private.addresses_lock_caller()
 returns trigger
 language plpgsql
 security definer
@@ -130,9 +131,9 @@ begin
 end;
 $$;
 
-create trigger addresses_lock_owner
+create trigger addresses_lock_caller
   before insert or update or delete on public.addresses
-  for each statement execute function private.addresses_lock_owner();
+  for each statement execute function private.addresses_lock_caller();
 
 create trigger addresses_before_write
   before insert or update on public.addresses
@@ -143,7 +144,7 @@ create trigger addresses_after_delete
   for each row execute function private.addresses_after_delete();
 
 revoke all on function
-  private.addresses_lock_owner(),
+  private.addresses_lock_caller(),
   private.addresses_before_write(),
   private.addresses_after_delete()
 from public, anon, authenticated;

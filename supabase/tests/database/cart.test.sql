@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(48);
+select plan(52);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (superuser)
@@ -221,6 +221,36 @@ reset role;
 
 select has_trigger('public', 'cart_items', 'cart_items_before_delete',
   'removals take the buyer''s cart lock, like every other cart write');
+
+-- C's line is written with triggers off, so C holds no cart lock until the removal takes it.
+create function pg_temp.holds_cart_lock(p_user uuid) returns boolean language sql as $$
+  select exists (
+    select 1 from pg_locks l
+    where l.locktype = 'advisory' and l.pid = pg_backend_pid() and l.objsubid = 1 and l.granted
+      and ((l.classid::bigint << 32) | l.objid::bigint) = hashtextextended('cart:' || p_user::text, 0)
+  )
+$$;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('d2010000-0000-0000-0000-000000000004', 'cart-c@test.local', '{"full_name": "Cart C", "account_type": "customer"}');
+set local session_replication_role = replica;
+insert into public.cart_items (user_id, variant_id, quantity, added_price_minor)
+values ('d2010000-0000-0000-0000-000000000004', 'd2080000-0000-0000-0000-00000000000a', 1, 100000);
+set local session_replication_role = origin;
+select ok(not pg_temp.holds_cart_lock('d2010000-0000-0000-0000-000000000004'), 'C holds no cart lock yet');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "d2010000-0000-0000-0000-000000000004", "role": "authenticated"}', true);
+select is(pg_temp.affected($$ delete from public.cart_items $$), 1, 'C removes the line');
+reset role;
+select ok(pg_temp.holds_cart_lock('d2010000-0000-0000-0000-000000000004'), '... and the removal took C''s cart lock');
+
+-- Superuser rights bypass RLS, as place_order's definer rights do: price_cart must hide these itself.
+select is(
+  (select array_agg(l ->> 'status' order by o) from jsonb_array_elements(private.price_cart('[
+    {"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 1},
+    {"variant_id": "d2080000-0000-0000-0000-00000000000c", "quantity": 1},
+    {"variant_id": "d2080000-0000-0000-0000-0000000000ee", "quantity": 1}]', null) -> 'lines') with ordinality t(l, o)),
+  array['ok', 'unavailable', 'unavailable'],
+  'price_cart treats inactive variants and unlisted products as unavailable without RLS');
 
 select * from finish();
 rollback;
