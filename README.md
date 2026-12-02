@@ -64,15 +64,15 @@ Restart with `pnpm start --clear` after changing env values.
    pnpm supabase migration list --remote      # confirm
    ```
    Alternative: paste `supabase/migrations/20261201000000_profiles_and_stores.sql` into the Dashboard SQL editor.
-2. **Authentication → Sign In / Providers → Email**: keep _Enable email provider_ and _Confirm email_ **on**.
+2. **Authentication → Sign In / Providers → Email**: keep _Enable email provider_ and _Confirm email_ **on**. Set _Email OTP Length_ to **6** and _Email OTP Expiration_ to **900** seconds (15 minutes). Both must equal `src/config/otp.json`, which the app, `supabase/config.toml` and the email templates all follow.
 3. **Authentication → Emails → Templates**: the app asks users to _type a code_, so the templates must contain `{{ .Token }}`:
    - _Confirm signup_: use `supabase/templates/confirmation.html`
    - _Reset password_: use `supabase/templates/recovery.html`
 
-   With Supabase's default link-based templates, users will receive links instead of codes and **cannot complete verification or password reset in the app**.
+   With Supabase's default link-based templates, users will receive links instead of codes and **cannot complete verification or password reset in the app**. Re-paste both templates whenever `pnpm email:build` changes them (for example after changing the code expiry).
 
 4. **Authentication → Policies / Password**: minimum length **8**, require **letters and digits** (matches client validation).
-5. **Production email**: the built-in sender is rate-limited to a few emails per hour. Configure custom SMTP (Authentication → Emails → SMTP) before real users sign up.
+5. **Production email**: the built-in sender is limited to 2 emails per hour for the whole project. Configure custom SMTP (Authentication → Emails → SMTP) before real users sign up, then review **Authentication → Rate Limits** (emails per hour, token verifications). The app's 60-second resend cooldown mirrors Supabase's per-user email interval.
 
 ## Local development
 
@@ -171,7 +171,7 @@ docs/                  ARCHITECTURE, DATABASE, SECURITY, DECISIONS
 | _A Supabase secret/service_role key was supplied_         | You used the wrong key. Use the publishable key, and rotate the exposed secret key.                                                                          |
 | Sign-up works but no code arrives                         | Email template still link-based (see Supabase setup step 3), or built-in email rate limit hit; configure SMTP.                                               |
 | _"We're finishing setting up your account"_ after sign-in | The user has no `profiles` row: migrations weren't applied before the user signed up. Apply migrations; for pre-existing users insert a profile row via SQL. |
-| Code rejected as invalid/expired                          | Codes expire after 1 hour and are single-use. Use _Resend code_.                                                                                             |
+| Code rejected as invalid/expired                          | Codes expire after 15 minutes and are single-use. Use _Resend code_ once its cooldown ends.                                                                  |
 | Stale env values or odd bundling                          | `pnpm start --clear`.                                                                                                                                        |
 | `supabase` CLI: no binary for platform                    | Re-run `pnpm install` (optional platform package failed to download).                                                                                        |
 | Dependency mismatch warnings                              | `pnpm expo install --check` / `pnpm dlx expo-doctor`.                                                                                                        |

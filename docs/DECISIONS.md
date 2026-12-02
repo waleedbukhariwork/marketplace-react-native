@@ -177,6 +177,24 @@ Append new decisions at the end. Don't rewrite history: supersede an entry with 
 - **Reason.** Link scanners and provider click-tracking break auth links (Supabase docs); codes avoid both. One layout keeps the two emails consistent.
 - **Trade-offs.** Colors mirror the theme tokens by hand, because email HTML can't import app code. Hosted templates are pasted into the dashboard manually.
 
+## ADR-027: One-time-code entry, resend cooldown and a three-step, confined password reset
+
+- **Context.** Codes were typed into a free-text field (`maxLength` 10 cut pasted `"482 915"` before validation), resend had no cooldown, and reset asked for the code and new password on one screen. Recovery was flagged only while the request was in flight, so an app killed between `verifyOtp` and `updateUser` restarted straight into the app with a recovery session and no new password. The code expiry was written in three places.
+- **Decision.**
+  - **Code input:** `OtpInput` is one transparent `TextInput` laid over N cells. AutoFill, paste and screen readers see one field; a tap on any cell lands on it. The native `maxLength` is generous and `sanitizeCode` reduces input to N digits. Auto-submit fires on the transition to N digits and goes through `useSingleFlight`.
+  - **Resend:** cooldown windows (`startedAt`, `endsAt`) per `purpose:email` in an in-memory store, rendered by `useCountdown`, which reads the wall clock. 60 s normally, 5 min after a 429.
+  - **Reset:** a `recovery` phase in `AuthProvider` maps to its own `recovery` route area containing only `/new-password`. The phase changes in the same reducer update as the session (`PASSWORD_RECOVERY` event). A SecureStore marker written before `verifyOtp` detects an unfinished reset on cold start, which is signed out. Fixable update errors stay on step 3; authentication errors discard the session; success signs out other sessions.
+  - **Single source:** `src/config/otp.json` feeds `appConfig.auth` and the email generator. A Jest test checks `supabase/config.toml` and the generated templates.
+- **Alternatives.** N separate inputs: focus juggling, broken AutoFill and paste, Android `onKeyPress` covers only the soft keyboard. Step 3 inside `(auth)` behind a screen-level check: enforcement in UI code instead of the guard. JWT `amr` for cold-start detection: a recovery session records `otp` (verified locally), the same as any code sign-in, and keeps it after the reset, so it identifies neither recovery nor its outcome. Cooldowns in the query cache: cleared on sign-out (exactly when a reset is abandoned). Cooldowns in SecureStore: writes email addresses to disk for no security gain, since the server enforces the real limit. Signing out on every `updateUser` failure: forces a new email for a typo.
+- **Trade-offs.** Cells can't be edited individually (backspace edits from the end, as native code fields do). Cooldowns reset on app restart; the server's limits still apply and a 429 resyncs. A crash between a successful update and clearing the marker signs the user out once on the next launch (the safe direction). Android `email-otp` AutoFill depends on the device's autofill service.
+
+## ADR-028: Sign-up tells a verified email that it already has an account
+
+- **Context.** Supabase answers sign-up for a verified email with `user_already_exists` and sends nothing; a registered but unverified email gets a fresh code (both verified locally on GoTrue v2.199.0). Hiding duplicates left a returning user waiting for a code that never came.
+- **Decision.** Owner decision: show "An account with this email already exists" with _Sign in_ and _Reset password_, opening those screens with the email prefilled. Unverified duplicates continue to code entry as before.
+- **Alternatives.** Same "check your email" screen for everyone (no disclosure, but a dead end for returning users); emailing the existing owner via a Send Email hook (no disclosure, better UX, needs an Edge Function).
+- **Trade-offs.** Registered emails can be discovered through sign-up, limited by Supabase's per-IP sign-up rate limit. Reset and resend still do not disclose. Revisit with CAPTCHA or the Send Email hook alternative.
+
 ## Dependencies added
 
 | Package                                                                                             | Why                                                                |
