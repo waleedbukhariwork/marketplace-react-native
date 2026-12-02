@@ -52,5 +52,5 @@ subject = "Your Electra verification code"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Your Electra password reset code"
+subject = "Reset your Electra password"
 content_path = "./supabase/templates/recovery.html"
