@@ -171,6 +171,12 @@ Append new decisions at the end. Don't rewrite history: supersede an entry with 
 - **Decision.** `useStackScreenOptions` sets `headerTransparent: false` with the theme background for every stack that shows a header.
 - **Trade-offs.** No glass blur behind auth headers, which carry only a back button.
 
+## ADR-026: Branded, code-only auth emails generated from one layout
+
+- **Decision.** `scripts/brand/build-email-templates.mjs` renders both Supabase auth emails (verification, password reset) from one table-based, inline-styled layout with a light and a dark (`prefers-color-scheme`) version. The logo is drawn in HTML/CSS rather than as an image, so it appears even when clients block or strip images. Emails contain the one-time code (`{{ .Token }}`) and no links; the build fails if a template loses the code or gains a link or image.
+- **Reason.** Link scanners and provider click-tracking break auth links (Supabase docs); codes avoid both. One layout keeps the two emails consistent.
+- **Trade-offs.** Colors mirror the theme tokens by hand, because email HTML can't import app code. Hosted templates are pasted into the dashboard manually.
+
 ## Dependencies added
 
 | Package                                                                                             | Why                                                                |

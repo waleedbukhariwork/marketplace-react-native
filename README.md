@@ -59,7 +59,9 @@ Restart with `pnpm start --clear` after changing env values.
    ```bash
    pnpm supabase login
    pnpm supabase link --project-ref <project-ref>
-   pnpm supabase db push
+   pnpm supabase db push --remote --dry-run   # preview
+   pnpm supabase db push --remote             # apply
+   pnpm supabase migration list --remote      # confirm
    ```
    Alternative: paste `supabase/migrations/20261201000000_profiles_and_stores.sql` into the Dashboard SQL editor.
 2. **Authentication → Sign In / Providers → Email**: keep _Enable email provider_ and _Confirm email_ **on**.
@@ -98,7 +100,7 @@ Point `.env.local` at the local URL/key to develop against it. Verification and 
 
 - Migrations live in `supabase/migrations/` and are the only way the schema changes.
 - New migration: `pnpm supabase migration new <name>`; then `pnpm db:reset` locally, `pnpm test:db`, `pnpm db:types`, and commit the regenerated types.
-- Deploy: `pnpm supabase db push` (linked project).
+- Deploy: `pnpm supabase db push --remote` (linked project; the CLI targets the local database without `--remote`).
 - Never edit a migration that has already been applied to a shared environment.
 
 See [docs/DATABASE.md](docs/DATABASE.md).
@@ -123,6 +125,14 @@ pnpm brand:build   # writes assets/brand/*.svg and every platform PNG (requires 
 ```
 
 Edit the mark in `scripts/brand/build-brand-assets.mjs`, never the PNGs directly.
+
+Auth emails (verification and password-reset codes) are generated the same way:
+
+```bash
+pnpm email:build   # writes supabase/templates/confirmation.html and recovery.html
+```
+
+Paste each file into the matching template in **Supabase Dashboard → Authentication → Emails → Templates** (subjects: "Your Electra verification code", "Reset your Electra password"). Edit `scripts/brand/build-email-templates.mjs`, never the HTML directly.
 
 ## Continuous integration
 

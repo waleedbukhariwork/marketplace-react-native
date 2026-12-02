@@ -133,6 +133,7 @@ Use these. Do not create parallel versions.
 | Layout spacing                                         | `Column gap` + `theme` tokens                                   | no ad-hoc spacing numbers                                                            |
 | Design tokens / theming                                | `src/theme`                                                     | `useThemedStyles(createStyles)`                                                      |
 | Logo                                                   | `BrandMark` (`components/ui`); art in `assets/brand`            | `<BrandMark size={48} decorative />`; regenerate assets with `pnpm brand:build`      |
+| Auth email templates                                   | `scripts/brand/build-email-templates.mjs`                       | `pnpm email:build`; never edit `supabase/templates/*.html` by hand                   |
 | Native stack headers                                   | `useStackScreenOptions` (`components/shared`)                   | `<Stack screenOptions={useStackScreenOptions()}>`: opaque, themed, never overlapping |
 | Session                                                | `AuthProvider` / `useAuth`                                      |                                                                                      |
 | Route decision                                         | `resolveAppRoute` + `useAppRoute`                               |                                                                                      |
