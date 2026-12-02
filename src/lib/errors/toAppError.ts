@@ -12,8 +12,8 @@ interface MappedError {
 const AUTH_ERRORS: Record<string, MappedError> = {
 	invalid_credentials: { kind: 'authentication', userMessage: copy.errors.invalidCredentials },
 	email_not_confirmed: { kind: 'authentication', userMessage: copy.errors.emailNotConfirmed },
-	user_already_exists: { kind: 'validation', userMessage: copy.errors.emailUnavailable },
-	email_exists: { kind: 'validation', userMessage: copy.errors.emailUnavailable },
+	user_already_exists: { kind: 'validation', userMessage: copy.errors.accountExists },
+	email_exists: { kind: 'validation', userMessage: copy.errors.accountExists },
 	weak_password: { kind: 'validation', userMessage: copy.errors.weakPassword },
 	same_password: { kind: 'validation', userMessage: copy.errors.samePassword },
 	otp_expired: { kind: 'authentication', userMessage: copy.errors.invalidCode },

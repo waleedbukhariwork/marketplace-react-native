@@ -108,6 +108,7 @@ Use these. Do not create parallel versions.
 | Concern                                                | One place                                                       | Use it like                                                                          |
 | ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | App constants (timeouts, stale times, retries, splash) | `src/config/app.ts`                                             | `appConfig.network.requestTimeoutMs`                                                 |
+| One-time code length, expiry, resend cooldown          | `src/config/otp.json` → `appConfig.auth`                        | also read by the email generator; a test checks `config.toml` and templates          |
 | Route paths                                            | `src/config/routes.ts`                                          | `router.push(routes.signIn)` (never string literals)                                 |
 | Public env config + secret-key guard                   | `src/config/env.ts`                                             | `env.supabaseUrl`                                                                    |
 | Error type                                             | `src/lib/errors/AppError.ts`                                    | `AppError { kind, userMessage, code }`                                               |
@@ -123,7 +124,13 @@ Use these. Do not create parallel versions.
 | Offline / foreground behaviour                         | `src/lib/query/appLifecycle.ts`                                 | wired once in `AppProviders`; queries pause offline, mutations fail fast             |
 | Connectivity in UI                                     | `useIsOnline` / `OfflineBanner` (root layout)                   | `const isOnline = useIsOnline()`                                                     |
 | Forms                                                  | `src/lib/forms/useZodForm.ts`                                   | `const { control, submit } = useZodForm(schema, { defaultValues })`                  |
-| Form fields                                            | `src/components/form`                                           | `FormTextField`, `FormEmailField`, `FormPasswordField purpose`, `FormCodeField`      |
+| Form fields                                            | `src/components/form`                                           | `FormTextField`, `FormEmailField`, `FormPasswordField purpose`, `FormOtpField`       |
+| One-time code input                                    | `OtpInput` (`components/ui`) via `FormOtpField`                 | one hidden input drawn as cells; strips pasted separators; `onComplete` fires once   |
+| Code screens (verify email, reset step 2)              | `CodeEntryForm` + `ResendCode` (`features/auth/components`)     | never compose code entry or resend by hand                                           |
+| Resend cooldowns                                       | `useCodeResend` + `codeCooldowns` (`features/auth/hooks`)       | `startCodeCooldown(purpose, email, ms)` after any send                               |
+| Countdowns                                             | `useCountdown` (`src/lib/time`)                                 | derived from the wall clock, never from counting ticks                               |
+| No double submission                                   | `useSingleFlight` (`src/lib/query`)                             | `runOnce(() => mutation.mutateAsync(values))`                                        |
+| Password reset state                                   | `authState` + `recoveryMachine` (pure)                          | `awaiting_password` confines the user to `/new-password` (route `recovery`)          |
 | Validation schemas                                     | `src/features/<f>/schemas`                                      | shared by forms and services                                                         |
 | Inline errors / success notices                        | `InlineMessage` (`components/ui`)                               | `<InlineMessage message={getErrorMessage(m.error)} />`                               |
 | Full-screen loading                                    | `LoadingView`                                                   |                                                                                      |
@@ -133,6 +140,7 @@ Use these. Do not create parallel versions.
 | Layout spacing                                         | `Column gap` + `theme` tokens                                   | no ad-hoc spacing numbers                                                            |
 | Design tokens / theming                                | `src/theme`                                                     | `useThemedStyles(createStyles)`                                                      |
 | Logo                                                   | `BrandMark` (`components/ui`); art in `assets/brand`            | `<BrandMark size={48} decorative />`; regenerate assets with `pnpm brand:build`      |
+| Auth email templates                                   | `scripts/brand/build-email-templates.mjs`                       | `pnpm email:build`; never edit `supabase/templates/*.html` by hand                   |
 | Native stack headers                                   | `useStackScreenOptions` (`components/shared`)                   | `<Stack screenOptions={useStackScreenOptions()}>`: opaque, themed, never overlapping |
 | Session                                                | `AuthProvider` / `useAuth`                                      |                                                                                      |
 | Route decision                                         | `resolveAppRoute` + `useAppRoute`                               |                                                                                      |
@@ -170,6 +178,7 @@ Use these. Do not create parallel versions.
 - Navigation after auth events is automatic (`resolveAppRoute` + `Stack.Protected`). Never `router.replace` home after sign-in.
 - New app area: add to `AppRoute`, root layout guard, `APP_ROUTE_HREF`, `routes`, and tests.
 - Email flows use one-time codes (`verifyOtp`), not deep links. Route params are untrusted: validate them (`useEmailParam`).
+- A recovery session never reaches a role area: `resolveAppRoute` returns `recovery` until the password is set, cancelled or the session is discarded. Never navigate between reset steps by hand.
 
 ## Security requirements
 

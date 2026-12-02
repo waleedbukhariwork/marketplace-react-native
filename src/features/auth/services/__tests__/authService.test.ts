@@ -1,12 +1,20 @@
-import { AuthApiError } from '@supabase/supabase-js'
+import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js'
 
 import { copy } from '@/i18n'
 import { AppError } from '@/lib/errors'
+import {
+	readSecureStorage,
+	resetSecureStorage,
+	secureSessionStorage,
+} from '@/test-utils/secureStorageMock'
 import { fakeSession, supabase } from '@/test-utils/supabaseMock'
 
 import * as authService from '../authService'
 
 jest.mock('@/lib/supabase/client', () => jest.requireActual('@/test-utils/supabaseMock'))
+jest.mock('@/lib/supabase/secureSessionStorage', () =>
+	jest.requireActual('@/test-utils/secureStorageMock'),
+)
 
 const auth = supabase.auth
 
@@ -51,7 +59,7 @@ describe('authService', () => {
 			})
 		})
 
-		it('requires verification when no session is returned (incl. obfuscated duplicates)', async () => {
+		it('requires verification when no session is returned (incl. unverified duplicates)', async () => {
 			auth.signUp.mockResolvedValue({
 				data: { user: { identities: [] }, session: null },
 				error: null,
@@ -62,60 +70,119 @@ describe('authService', () => {
 			})
 		})
 
+		it.each(['user_already_exists', 'email_exists'])(
+			'reports a verified duplicate (%s) as an existing account',
+			async (code) => {
+				auth.signUp.mockResolvedValue({
+					data: { user: null, session: null },
+					error: new AuthApiError('User already registered', 422, code),
+				})
+				await expect(authService.signUp(values)).rejects.toMatchObject({
+					code,
+					userMessage: copy.errors.accountExists,
+				})
+			},
+		)
+
+		it('still reports other sign-up failures', async () => {
+			auth.signUp.mockResolvedValue({
+				data: { user: null, session: null },
+				error: new AuthApiError('Password is too weak', 422, 'weak_password'),
+			})
+			await expect(authService.signUp(values)).rejects.toMatchObject({
+				userMessage: copy.errors.weakPassword,
+			})
+		})
+
 		it('reports signed_in when confirmation is disabled', async () => {
 			auth.signUp.mockResolvedValue({ data: { user: {}, session: fakeSession() }, error: null })
 			await expect(authService.signUp(values)).resolves.toEqual({ status: 'signed_in' })
 		})
 	})
 
-	describe('resetPassword', () => {
-		it('verifies the recovery code then sets the new password', async () => {
-			auth.verifyOtp.mockResolvedValue({ data: {}, error: null })
-			auth.updateUser.mockResolvedValue({ data: {}, error: null })
-			await authService.resetPassword('a@b.co', {
-				code: '123456',
-				password: 'newpass123',
-				confirmPassword: 'newpass123',
+	describe('password recovery', () => {
+		const MARKER = 'electra.auth.recovery-pending'
+
+		beforeEach(() => resetSecureStorage())
+
+		it('records the pending recovery before verifying the code', async () => {
+			const order: string[] = []
+			secureSessionStorage.setItem.mockImplementationOnce(async () => {
+				order.push('marker')
 			})
+			auth.verifyOtp.mockImplementation(async () => {
+				order.push('verify')
+				return { data: {}, error: null }
+			})
+			await authService.verifyRecoveryCode('a@b.co', '123456')
+			expect(order).toEqual(['marker', 'verify'])
 			expect(auth.verifyOtp).toHaveBeenCalledWith({
 				email: 'a@b.co',
 				token: '123456',
 				type: 'recovery',
 			})
-			expect(auth.updateUser).toHaveBeenCalledWith({ password: 'newpass123' })
 		})
 
-		it('does not touch the password when the code is invalid', async () => {
+		it('clears the marker and throws a safe error when the code is rejected', async () => {
 			auth.verifyOtp.mockResolvedValue({
 				data: {},
 				error: new AuthApiError('Token has expired or is invalid', 403, 'otp_expired'),
 			})
-			await expect(
-				authService.resetPassword('a@b.co', {
-					code: '000000',
-					password: 'newpass123',
-					confirmPassword: 'newpass123',
-				}),
-			).rejects.toMatchObject({ kind: 'authentication' })
-			expect(auth.updateUser).not.toHaveBeenCalled()
+			await expect(authService.verifyRecoveryCode('a@b.co', '000000')).rejects.toMatchObject({
+				kind: 'authentication',
+				userMessage: copy.errors.invalidCode,
+			})
+			expect(readSecureStorage(MARKER)).toBeNull()
 		})
 
-		it('discards the recovery session if the password update fails', async () => {
-			auth.verifyOtp.mockResolvedValue({ data: {}, error: null })
+		it('updates the password, clears the marker and signs out other sessions', async () => {
+			resetSecureStorage({ [MARKER]: 'true' })
+			auth.updateUser.mockResolvedValue({ data: {}, error: null })
+			auth.signOut.mockResolvedValue({ error: null })
+			await authService.updatePassword('newpass123')
+			expect(auth.updateUser).toHaveBeenCalledWith({ password: 'newpass123' })
+			expect(auth.signOut).toHaveBeenCalledWith({ scope: 'others' })
+			expect(readSecureStorage(MARKER)).toBeNull()
+		})
+
+		it('still succeeds if other sessions could not be signed out', async () => {
+			auth.updateUser.mockResolvedValue({ data: {}, error: null })
+			auth.signOut.mockResolvedValue({ error: new AuthRetryableFetchError('offline', 0) })
+			await expect(authService.updatePassword('newpass123')).resolves.toBeUndefined()
+		})
+
+		it('keeps the marker when the update fails, so the caller decides', async () => {
+			resetSecureStorage({ [MARKER]: 'true' })
 			auth.updateUser.mockResolvedValue({
 				data: {},
 				error: new AuthApiError('Same password', 422, 'same_password'),
 			})
-			auth.signOut.mockResolvedValue({ error: null })
-			await expect(
-				authService.resetPassword('a@b.co', {
-					code: '123456',
-					password: 'oldpass123',
-					confirmPassword: 'oldpass123',
-				}),
-			).rejects.toMatchObject({ code: 'same_password' })
-			expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+			await expect(authService.updatePassword('oldpass123')).rejects.toMatchObject({
+				code: 'same_password',
+			})
+			expect(readSecureStorage(MARKER)).toBe('true')
+			expect(auth.signOut).not.toHaveBeenCalled()
 		})
+
+		it('cancelling signs out locally and clears the marker, even if revocation fails', async () => {
+			resetSecureStorage({ [MARKER]: 'true' })
+			auth.signOut.mockResolvedValue({ error: new AuthRetryableFetchError('offline', 0) })
+			await expect(authService.cancelRecovery()).resolves.toBeUndefined()
+			expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+			expect(readSecureStorage(MARKER)).toBeNull()
+		})
+
+		it('reports whether a recovery was left pending', async () => {
+			await expect(authService.hasPendingRecovery()).resolves.toBe(false)
+			resetSecureStorage({ [MARKER]: 'true' })
+			await expect(authService.hasPendingRecovery()).resolves.toBe(true)
+		})
+	})
+
+	it('resends the sign-up code', async () => {
+		auth.resend.mockResolvedValue({ data: {}, error: null })
+		await authService.resendVerificationCode('a@b.co')
+		expect(auth.resend).toHaveBeenCalledWith({ type: 'signup', email: 'a@b.co' })
 	})
 
 	it('signs out this device only', async () => {

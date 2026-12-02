@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { appConfig } from '@/config/app'
 import { copy, formatMessage } from '@/i18n'
 
 // UX validation only; the server enforces its own rules. Keep in sync with supabase/config.toml.
@@ -24,17 +25,47 @@ export const emailSchema = z
 	.pipe(z.email(v.emailInvalid))
 	.transform((value) => value.toLowerCase())
 
+const HAS_LETTER = /[A-Za-z]/
+const HAS_DIGIT = /\d/
+
 export const newPasswordSchema = z
 	.string()
 	.min(PASSWORD_MIN_LENGTH, formatMessage(v.passwordTooShort, { min: PASSWORD_MIN_LENGTH }))
 	.max(PASSWORD_MAX_LENGTH, formatMessage(v.passwordTooLong, { max: PASSWORD_MAX_LENGTH }))
-	.regex(/[A-Za-z]/, v.passwordNeedsLetter)
-	.regex(/\d/, v.passwordNeedsDigit)
+	.regex(HAS_LETTER, v.passwordNeedsLetter)
+	.regex(HAS_DIGIT, v.passwordNeedsDigit)
 
+export interface PasswordRequirement {
+	key: 'length' | 'letter' | 'digit'
+	label: string
+	isMet: (password: string) => boolean
+}
+
+/** The same rules as `newPasswordSchema`, as a checklist for live feedback. */
+export const PASSWORD_REQUIREMENTS: readonly PasswordRequirement[] = [
+	{
+		key: 'length',
+		label: formatMessage(v.passwordRuleLength, { min: PASSWORD_MIN_LENGTH }),
+		isMet: (password) => password.length >= PASSWORD_MIN_LENGTH,
+	},
+	{ key: 'letter', label: v.passwordRuleLetter, isMet: (password) => HAS_LETTER.test(password) },
+	{ key: 'digit', label: v.passwordRuleDigit, isMet: (password) => HAS_DIGIT.test(password) },
+]
+
+const OTP_LENGTH = appConfig.auth.otpLength
+
+// Pasted codes often carry spaces or dashes ("482 915"); only the digits matter.
 export const otpCodeSchema = z
 	.string()
-	.trim()
-	.regex(/^\d{6,10}$/, v.codeInvalid)
+	.transform((value) => value.replace(/\D/g, ''))
+	.pipe(
+		z
+			.string()
+			.regex(
+				new RegExp(`^\\d{${OTP_LENGTH}}$`),
+				formatMessage(v.codeInvalid, { length: OTP_LENGTH }),
+			),
+	)
 
 const matchingPasswords = <T extends { password: string; confirmPassword: string }>(data: T) =>
 	data.password === data.confirmPassword
@@ -61,17 +92,17 @@ export const signUpSchema = z
 
 export const forgotPasswordSchema = z.object({ email: emailSchema })
 
-export const resetPasswordSchema = z
+export const verifyCodeSchema = z.object({ code: otpCodeSchema })
+
+export const newPasswordFormSchema = z
 	.object({
-		code: otpCodeSchema,
 		password: newPasswordSchema,
 		confirmPassword: z.string().min(1, v.confirmPasswordRequired),
 	})
 	.refine(matchingPasswords, { path: ['confirmPassword'], message: v.passwordsDoNotMatch })
 
-export const verifyEmailSchema = z.object({ code: otpCodeSchema })
-
 export type SignInValues = z.output<typeof signInSchema>
 export type SignUpValues = z.output<typeof signUpSchema>
 export type ForgotPasswordValues = z.output<typeof forgotPasswordSchema>
-export type ResetPasswordValues = z.output<typeof resetPasswordSchema>
+export type VerifyCodeValues = z.output<typeof verifyCodeSchema>
+export type NewPasswordValues = z.output<typeof newPasswordFormSchema>

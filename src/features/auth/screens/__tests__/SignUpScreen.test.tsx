@@ -1,3 +1,4 @@
+import { AuthApiError } from '@supabase/supabase-js'
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 
@@ -65,5 +66,44 @@ describe('SignUpScreen', () => {
 				options: { data: { full_name: 'Bilal Ahmed', account_type: 'vendor' } },
 			}),
 		)
+	})
+
+	it('tells a verified email it already has an account and offers sign-in or reset', async () => {
+		jest.mocked(useLocalSearchParams).mockReturnValue({})
+		supabase.auth.signUp.mockResolvedValue({
+			data: { user: null, session: null },
+			error: new AuthApiError('User already registered', 422, 'user_already_exists'),
+		})
+		await renderWithProviders(<SignUpScreen />)
+		await fillForm({ [copy.common.email]: 'Bilal@Example.com' })
+		await submit()
+
+		expect(await screen.findByRole('alert')).toHaveTextContent(copy.errors.accountExists)
+		expect(router.replace).not.toHaveBeenCalled()
+
+		await fireEvent.press(screen.getByRole('button', { name: t.signInInstead }))
+		expect(router.replace).toHaveBeenCalledWith({
+			pathname: '/sign-in',
+			params: { email: 'bilal@example.com' },
+		})
+		await fireEvent.press(screen.getByRole('button', { name: t.resetPassword }))
+		expect(router.push).toHaveBeenCalledWith({
+			pathname: '/forgot-password',
+			params: { email: 'bilal@example.com' },
+		})
+	})
+
+	it('does not offer sign-in for other errors', async () => {
+		jest.mocked(useLocalSearchParams).mockReturnValue({})
+		supabase.auth.signUp.mockResolvedValue({
+			data: { user: null, session: null },
+			error: new AuthApiError('Signups not allowed', 422, 'signup_disabled'),
+		})
+		await renderWithProviders(<SignUpScreen />)
+		await fillForm()
+		await submit()
+
+		expect(await screen.findByRole('alert')).toHaveTextContent(copy.errors.signupDisabled)
+		expect(screen.queryByRole('button', { name: t.signInInstead })).toBeNull()
 	})
 })

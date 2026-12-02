@@ -52,3 +52,6 @@ supabase/.temp
 
 # Test output
 coverage/
+
+# Local planning notes
+w-plans/

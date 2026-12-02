@@ -49,6 +49,8 @@ function renderApp(initialUrl = '/') {
 			'(auth)/verify-email': Stub('verify screen'),
 			'(auth)/forgot-password': Stub('forgot screen'),
 			'(auth)/reset-password': Stub('reset screen'),
+			'(recovery)/_layout': require('@/app/(recovery)/_layout'),
+			'(recovery)/new-password': Stub('new password screen'),
 			'customer/_layout': require('@/app/customer/_layout'),
 			'customer/index': Stub('customer home'),
 			'vendor/_layout': require('@/app/vendor/_layout'),
@@ -109,5 +111,60 @@ describe('protected navigation', () => {
 
 		await act(async () => setRoute('auth'))
 		expect(screen).toHavePathname('/welcome')
+	})
+
+	describe('password recovery', () => {
+		it('confines a recovery session to choosing a new password', async () => {
+			setRoute('recovery')
+			await renderApp('/customer')
+			expect(screen).toHavePathname('/new-password')
+			expect(screen.queryByText('customer home')).toBeNull()
+		})
+
+		it('keeps a recovery session out of the other auth screens', async () => {
+			setRoute('recovery')
+			await renderApp('/sign-in')
+			expect(screen).toHavePathname('/new-password')
+		})
+
+		it('moves to step 3 once the code is verified', async () => {
+			setRoute('auth')
+			await renderApp('/reset-password?email=a%40b.co')
+			expect(screen).toHavePathname('/reset-password')
+
+			await act(async () => setRoute('recovery'))
+			expect(screen).toHavePathname('/new-password')
+		})
+
+		it('lands on the right home once the password is set', async () => {
+			setRoute('recovery')
+			await renderApp('/new-password')
+			await act(async () => setRoute('vendor'))
+			expect(screen).toHavePathname('/vendor')
+		})
+
+		it('ends signed out, never inside the app, when recovery is abandoned', async () => {
+			setRoute('recovery')
+			await renderApp('/new-password')
+			await act(async () => setRoute('auth'))
+			expect(screen).toHavePathname('/welcome')
+		})
+
+		it('waits on a cold start with an unfinished recovery instead of entering the app', async () => {
+			setRoute('loading')
+			await renderApp('/customer')
+			expect(screen.getByTestId('loading-view')).toBeOnTheScreen()
+			expect(screen.queryByText('customer home')).toBeNull()
+		})
+
+		it.each([
+			['auth', '/welcome'],
+			['customer', '/customer'],
+		] as const)('redirects a deep link to step 3 when %s', async (route, expected) => {
+			setRoute(route)
+			await renderApp('/new-password')
+			expect(screen).toHavePathname(expected)
+			expect(screen.queryByText('new password screen')).toBeNull()
+		})
 	})
 })

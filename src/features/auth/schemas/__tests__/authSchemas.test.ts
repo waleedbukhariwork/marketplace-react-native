@@ -1,6 +1,13 @@
+import { appConfig } from '@/config/app'
 import { copy } from '@/i18n'
 
-import { resetPasswordSchema, signInSchema, signUpSchema, verifyEmailSchema } from '../authSchemas'
+import {
+	PASSWORD_REQUIREMENTS,
+	newPasswordFormSchema,
+	signInSchema,
+	signUpSchema,
+	verifyCodeSchema,
+} from '../authSchemas'
 
 const validSignUp = {
 	fullName: 'Ayesha Khan',
@@ -68,19 +75,59 @@ describe('signInSchema', () => {
 	})
 })
 
-describe('code-based schemas', () => {
-	it('accepts a 6 digit code and rejects anything else', () => {
-		expect(verifyEmailSchema.safeParse({ code: ' 123456 ' }).success).toBe(true)
-		expect(verifyEmailSchema.safeParse({ code: '12a456' }).success).toBe(false)
-		expect(verifyEmailSchema.safeParse({ code: '123' }).success).toBe(false)
+describe('verifyCodeSchema', () => {
+	const code = (value: string) => verifyCodeSchema.safeParse({ code: value })
+
+	it('requires exactly the configured number of digits', () => {
+		expect(appConfig.auth.otpLength).toBe(6)
+		expect(code('123456').success).toBe(true)
+		expect(code('12345').success).toBe(false)
+		expect(code('1234567').success).toBe(false)
 	})
 
-	it('requires matching new passwords on reset', () => {
-		const result = resetPasswordSchema.safeParse({
-			code: '123456',
+	it('strips separators from pasted codes', () => {
+		expect(code('482 915').data).toEqual({ code: '482915' })
+		expect(code(' 482-915 ').data).toEqual({ code: '482915' })
+	})
+
+	it('rejects input with too few digits after stripping', () => {
+		const result = code('12a456')
+		expect(result.success).toBe(false)
+		expect(result.error?.issues[0]?.message).toBe('Enter the 6-digit code from your email')
+	})
+})
+
+describe('newPasswordFormSchema', () => {
+	it('requires matching passwords', () => {
+		const result = newPasswordFormSchema.safeParse({
 			password: 'newpass123',
 			confirmPassword: 'newpass124',
 		})
 		expect(fieldErrors(result)).toEqual(['confirmPassword'])
+	})
+
+	it('applies the strength rules', () => {
+		const result = newPasswordFormSchema.safeParse({ password: 'short', confirmPassword: 'short' })
+		expect(fieldErrors(result)).toContain('password')
+	})
+})
+
+describe('PASSWORD_REQUIREMENTS', () => {
+	const met = (password: string) =>
+		PASSWORD_REQUIREMENTS.filter((rule) => rule.isMet(password)).map((rule) => rule.key)
+
+	it('mirrors the schema rules', () => {
+		expect(met('')).toEqual([])
+		expect(met('abcdefgh')).toEqual(['length', 'letter'])
+		expect(met('abc12345')).toEqual(['length', 'letter', 'digit'])
+	})
+
+	it('agrees with newPasswordSchema on every sample', () => {
+		for (const password of ['', 'abc', 'abcdefgh', '12345678', 'abc12345']) {
+			const allMet = met(password).length === PASSWORD_REQUIREMENTS.length
+			expect(newPasswordFormSchema.safeParse({ password, confirmPassword: password }).success).toBe(
+				allMet,
+			)
+		}
 	})
 })

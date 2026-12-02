@@ -114,7 +114,7 @@ pnpm db:reset                                 # apply all migrations + seed to l
 pnpm test:db                                  # pgTAP tests
 pnpm db:types                                 # regenerate src/lib/supabase/database.types.ts
 pnpm db:types:check                           # fails if the committed types drift from the migrations (CI)
-pnpm supabase db push                         # OWNER ONLY: apply to the linked hosted project
+pnpm supabase db push --remote                # OWNER ONLY: apply to the linked hosted project
 ```
 
 Rules: never edit an applied migration; every new table follows the RLS + revoke + explicit grant pattern; every policy gets allow **and** deny tests; update this document in the same change.

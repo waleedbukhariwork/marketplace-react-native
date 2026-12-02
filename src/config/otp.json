@@ -1,0 +1,5 @@
+{
+  "length": 6,
+  "expirySeconds": 900,
+  "resendCooldownSeconds": 60
+}

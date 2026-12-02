@@ -1,5 +1,6 @@
 import { AuthApiError } from '@supabase/supabase-js'
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { useLocalSearchParams } from 'expo-router'
 
 import { copy } from '@/i18n'
 import { renderWithProviders } from '@/test-utils/renderWithProviders'
@@ -10,7 +11,7 @@ import { SignInScreen } from '../SignInScreen'
 jest.mock('@/lib/supabase/client', () => jest.requireActual('@/test-utils/supabaseMock'))
 jest.mock('expo-router', () => ({
 	router: { push: jest.fn(), replace: jest.fn() },
-	useLocalSearchParams: () => ({}),
+	useLocalSearchParams: jest.fn(() => ({})),
 }))
 
 const submit = () => fireEvent.press(screen.getByRole('button', { name: copy.auth.signIn.submit }))
@@ -56,5 +57,17 @@ describe('SignInScreen', () => {
 		await submit()
 
 		expect(await screen.findByRole('alert')).toHaveTextContent(copy.errors.invalidCredentials)
+	})
+
+	it('prefills a valid email passed from sign-up', async () => {
+		jest.mocked(useLocalSearchParams).mockReturnValueOnce({ email: 'bilal@example.com' })
+		await renderWithProviders(<SignInScreen />)
+		expect(screen.getByLabelText(copy.common.email)).toHaveDisplayValue('bilal@example.com')
+	})
+
+	it('ignores an invalid email param', async () => {
+		jest.mocked(useLocalSearchParams).mockReturnValueOnce({ email: '<script>' })
+		await renderWithProviders(<SignInScreen />)
+		expect(screen.getByLabelText(copy.common.email)).toHaveDisplayValue('')
 	})
 })

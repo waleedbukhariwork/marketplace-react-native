@@ -1,7 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 
+import { appConfig } from '@/config/app'
+
+import { startCodeCooldown } from './codeCooldowns'
 import { useAuth } from '../providers/AuthProvider'
-import type { ResetPasswordValues } from '../schemas/authSchemas'
 import * as authService from '../services/authService'
 
 export function useSignIn() {
@@ -9,7 +11,23 @@ export function useSignIn() {
 }
 
 export function useSignUp() {
-	return useMutation({ mutationFn: authService.signUp })
+	return useMutation({
+		mutationFn: authService.signUp,
+		onSuccess: (result) => {
+			// Supabase has just emailed a code (new or still-unverified account).
+			if (result.status === 'verification_required') {
+				startCodeCooldown('signup', result.email, appConfig.auth.resendCooldownMs)
+			}
+		},
+	})
+}
+
+export function useRequestPasswordReset() {
+	return useMutation({
+		mutationFn: authService.requestPasswordReset,
+		onSuccess: (_data, { email }) =>
+			startCodeCooldown('recovery', email, appConfig.auth.resendCooldownMs),
+	})
 }
 
 export function useVerifyEmail() {
@@ -19,20 +37,23 @@ export function useVerifyEmail() {
 	})
 }
 
-export function useResendVerificationCode() {
-	return useMutation({ mutationFn: authService.resendVerificationCode })
-}
-
-export function useRequestPasswordReset() {
-	return useMutation({ mutationFn: authService.requestPasswordReset })
-}
-
-export function useResetPassword() {
-	const { resetPassword } = useAuth()
+/** On success the user is confined to choosing a new password (route `recovery`). */
+export function useVerifyRecoveryCode() {
+	const { verifyRecoveryCode } = useAuth()
 	return useMutation({
-		mutationFn: ({ email, values }: { email: string; values: ResetPasswordValues }) =>
-			resetPassword(email, values),
+		mutationFn: ({ email, code }: { email: string; code: string }) =>
+			verifyRecoveryCode(email, code),
 	})
+}
+
+export function useUpdatePassword() {
+	const { updatePassword } = useAuth()
+	return useMutation({ mutationFn: updatePassword })
+}
+
+export function useCancelRecovery() {
+	const { cancelRecovery } = useAuth()
+	return useMutation({ mutationFn: cancelRecovery })
 }
 
 export function useSignOut() {

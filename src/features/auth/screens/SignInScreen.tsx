@@ -11,14 +11,16 @@ import { spacing } from '@/theme'
 
 import { AuthFormScreen } from '../components/AuthFormScreen'
 import { useSignIn } from '../hooks/useAuthMutations'
+import { useEmailParam } from '../hooks/useEmailParam'
 import { emailSchema, signInSchema } from '../schemas/authSchemas'
 
 const t = copy.auth.signIn
 
 export function SignInScreen() {
+	const prefilledEmail = useEmailParam()
 	const signIn = useSignIn()
 	const { control, submit, setFocus, getValues } = useZodForm(signInSchema, {
-		defaultValues: { email: '', password: '' },
+		defaultValues: { email: prefilledEmail ?? '', password: '' },
 	})
 
 	const error = signIn.error ? toAppError(signIn.error) : null

@@ -53,19 +53,20 @@ Folders are created when they have content; there are no empty placeholder direc
 
 Routes (Expo Router, `src/app/`):
 
-| Path                                                                                       | File                 | Area                            |
-| ------------------------------------------------------------------------------------------ | -------------------- | ------------------------------- |
-| `/`                                                                                        | `index.tsx`          | redirect hub (always reachable) |
-| `/welcome`, `/sign-in`, `/sign-up`, `/verify-email`, `/forgot-password`, `/reset-password` | `(auth)/*`           | `auth`                          |
-| `/customer`                                                                                | `customer/index.tsx` | `customer`                      |
-| `/vendor`                                                                                  | `vendor/index.tsx`   | `vendor`                        |
-| `/account-issue`                                                                           | `account-issue.tsx`  | `account_issue`                 |
+| Path                                                                                       | File                          | Area                            |
+| ------------------------------------------------------------------------------------------ | ----------------------------- | ------------------------------- |
+| `/`                                                                                        | `index.tsx`                   | redirect hub (always reachable) |
+| `/welcome`, `/sign-in`, `/sign-up`, `/verify-email`, `/forgot-password`, `/reset-password` | `(auth)/*`                    | `auth`                          |
+| `/new-password`                                                                            | `(recovery)/new-password.tsx` | `recovery`                      |
+| `/customer`                                                                                | `customer/index.tsx`          | `customer`                      |
+| `/vendor`                                                                                  | `vendor/index.tsx`            | `vendor`                        |
+| `/account-issue`                                                                           | `account-issue.tsx`           | `account_issue`                 |
 
 `customer/` and `vendor/` are real URL segments (not groups) so each role's screens have unambiguous paths; two groups that each had an `index.tsx` would both claim `/`.
 
 ### Route protection
 
-1. `useAppRoute()` combines auth status, the password-recovery flag and the profile query into one `AppRoute` (`loading | auth | customer | vendor | account_issue`) via the pure function `resolveAppRoute`.
+1. `useAppRoute()` combines auth status, the password-recovery phase and the profile query into one `AppRoute` (`loading | auth | recovery | customer | vendor | account_issue`) via the pure function `resolveAppRoute`.
 2. The root `Stack` wraps each area in `<Stack.Protected guard={route === '<area>'}>`. Exactly one area is enabled at a time.
 3. When a guard turns false while the user is inside it, Expo Router removes those screens and redirects to the anchor (`index`). `index` renders `<Redirect href={APP_ROUTE_HREF[route]}>`. Because the guards and the redirect read the same value, the destination is always enabled: no loops.
 4. While `route === 'loading'`, the native splash stays visible (capped at 6 s, after which `index` shows a spinner). This prevents flicker between screens during startup.
@@ -87,14 +88,40 @@ App start
 ```
 
 - **Sign-up**: `signUp` with `{ full_name, account_type }` metadata → DB trigger creates the profile. With email confirmation on, no session is returned → `/verify-email`, where the 6-digit code is exchanged via `verifyOtp({ type: 'email' })` → `SIGNED_IN`.
-- **Duplicate sign-up**: Supabase returns an obfuscated user without a session; the app shows the same verification screen (no account enumeration).
+- **Duplicate sign-up** (owner decision, ADR-028): a **verified** email gets `user_already_exists` → "An account with this email already exists" with _Sign in_ and _Reset password_, which open those screens with the email prefilled (validated by `useEmailParam`). A registered but **unverified** email gets a normal response and a fresh code, so it continues to `/verify-email` (both verified locally on GoTrue v2.199.0).
 - **Sign-in**: `signInWithPassword` → `SIGNED_IN` → guards navigate. `email_not_confirmed` offers a jump to code entry.
-- **Password reset**: `resetPasswordForEmail` sends a code → `/reset-password` → `AuthProvider.resetPassword` sets `isRecoveringPassword`, runs `verifyOtp({ type: 'recovery' })` (which signs in) and `updateUser({ password })`. The flag keeps the user on the auth screens until the password is changed; if the update fails the recovery session is signed out.
+- **Password reset** (three steps, see below): `/forgot-password` → `/reset-password` (code) → `/new-password`.
+- **Code entry**: both code screens are `CodeEntryForm`: one `OtpInput` (a single hidden `TextInput` drawn as 6 cells, AutoFill hint `one-time-code` on iOS and `email-otp` on Android), auto-submit on the last digit through `useSingleFlight`, and a button fallback. A rejected code clears the cells and keeps focus; network and rate-limit failures keep the digits for a retry.
+- **Resend**: `ResendCode` + `useCodeResend`. A cooldown (`appConfig.auth.resendCooldownMs`, 60 s, the same as Supabase's per-user email interval) starts after sign-up, the reset request and every resend. It is stored as a wall-clock window per `purpose:email` in an in-memory store (`codeCooldowns`), so it survives backgrounding, remounts and navigating away. A server rate limit restarts it with a 5-minute backoff.
 - **Session refresh**: `autoRefreshToken` + an `AppState` listener that starts/stops refresh on foreground/background.
 - **Expiry/revocation**: a failed refresh emits `SIGNED_OUT` → back to `/welcome`; the query cache is cleared.
 - **Sign-out**: `signOut({ scope: 'local' })` (this device only) → `SIGNED_OUT`.
 
 The `onAuthStateChange` callback is synchronous and calls no other auth methods (avoids a documented deadlock).
+
+### Password reset state machine
+
+`AuthProvider` keeps a `recovery` phase (`navigation/recoveryMachine.ts`) in the same pure reducer as the session (`navigation/authState.ts`), so a recovery session and its phase always change in one update.
+
+```text
+              VERIFY_STARTED (marker written first)
+   idle ──────────────────────────────────▶ verifying ── VERIFY_FAILED ──▶ idle
+    ▲                                            │ PASSWORD_RECOVERY (auth event)
+    │  PASSWORD_UPDATED / CANCELLED /            ▼
+    └── SESSION_FAILED / SIGNED_OUT ──── awaiting_password ◀─┐ fixable update error
+                                                 └───────────┘
+   cold start: session + marker ──▶ stale ── cancelRecovery() ──▶ SIGNED_OUT ──▶ idle
+```
+
+| Phase               | Route      | Meaning                                                                    |
+| ------------------- | ---------- | -------------------------------------------------------------------------- |
+| `idle`              | normal     | no reset in progress                                                       |
+| `verifying`         | `auth`     | code being checked; a session may appear before `verifyOtp` returns        |
+| `awaiting_password` | `recovery` | recovery session held; only `/new-password` is reachable                   |
+| `stale`             | `loading`  | a previous run left a recovery unfinished; the session is being signed out |
+
+- **Marker.** `verifyRecoveryCode` writes `electra.auth.recovery-pending` to SecureStore _before_ `verifyOtp`, and `updatePassword` / `cancelRecovery` clear it, as does any signed-out state with no reset in progress (for example a recovery session revoked by the server). `AuthProvider` stays `initializing` until both `INITIAL_SESSION` and the marker are known; a session plus a marker means an unfinished reset and is signed out. The JWT `amr` claim can't be used for this: verified locally (GoTrue v2.199.0), a recovery session records `otp`, the same as any code sign-in, and keeps it across refreshes and the password change.
+- **Step 3 outcomes.** Success clears the marker, signs out other sessions (best effort), and the guards take the user home. Validation, network and rate-limit errors stay on step 3. Authentication errors (expired or rejected session, reauthentication needed) discard the recovery session. _Cancel reset_ signs out. The recovery stack has no back button or swipe-back.
 
 ## State management
 
@@ -125,7 +152,7 @@ One pipeline for every failure:
 
 ## Forms
 
-Every form is created with `useZodForm(schema, { defaultValues })` (`lib/forms`): Zod resolver, `onTouched` validation, and `submit(onValid)`, which validates and passes only parsed values. Fields bind through `components/form` (`FormTextField`, `FormEmailField`, `FormPasswordField purpose='current' | 'new'`, `FormCodeField`), which own keyboard types, autofill and autocomplete hints. Schemas live in `features/<f>/schemas` and are the client mirror of server rules.
+Every form is created with `useZodForm(schema, { defaultValues })` (`lib/forms`): Zod resolver, `onTouched` validation, and `submit(onValid)`, which validates and passes only parsed values. Fields bind through `components/form` (`FormTextField`, `FormEmailField`, `FormPasswordField purpose='current' | 'new'`, `FormOtpField`), which own keyboard types, autofill and autocomplete hints. Schemas live in `features/<f>/schemas` and are the client mirror of server rules.
 
 ## Loading and empty states
 

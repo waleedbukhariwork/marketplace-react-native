@@ -1,7 +1,13 @@
-import { act, renderHook } from '@testing-library/react-native'
+import { AuthApiError } from '@supabase/supabase-js'
+import { act, renderHook, waitFor } from '@testing-library/react-native'
 
 import { queryKeys } from '@/lib/query/queryKeys'
 import { TestProviders, createTestQueryClient } from '@/test-utils/renderWithProviders'
+import {
+	readSecureStorage,
+	resetSecureStorage,
+	secureSessionStorage,
+} from '@/test-utils/secureStorageMock'
 import {
 	emitAuthEvent,
 	fakeSession,
@@ -13,8 +19,16 @@ import {
 import { useAuth } from '../AuthProvider'
 
 jest.mock('@/lib/supabase/client', () => jest.requireActual('@/test-utils/supabaseMock'))
+jest.mock('@/lib/supabase/secureSessionStorage', () =>
+	jest.requireActual('@/test-utils/secureStorageMock'),
+)
 
-beforeEach(() => resetSupabaseMock())
+const MARKER = 'electra.auth.recovery-pending'
+
+beforeEach(() => {
+	resetSupabaseMock()
+	resetSecureStorage()
+})
 
 function renderAuth(queryClient = createTestQueryClient()) {
 	return renderHook(() => useAuth(), {
@@ -60,30 +74,184 @@ describe('AuthProvider', () => {
 		expect(unsubscribe).toHaveBeenCalledTimes(1)
 	})
 
-	it('flags password recovery while the reset is in flight', async () => {
-		let finishUpdate: (value: { data: object; error: null }) => void = () => {}
-		supabase.auth.verifyOtp.mockResolvedValue({ data: {}, error: null })
-		supabase.auth.updateUser.mockImplementation(
-			() => new Promise((resolve) => (finishUpdate = resolve)),
+	it('waits for the recovery marker before reporting a restored session', async () => {
+		let resolveMarker: (value: string | null) => void = () => {}
+		secureSessionStorage.getItem.mockImplementationOnce(
+			() => new Promise((resolve) => (resolveMarker = resolve)),
 		)
 		const { result } = await renderAuth()
-		await act(async () => emitAuthEvent('INITIAL_SESSION', null))
+		await act(async () => emitAuthEvent('INITIAL_SESSION', fakeSession()))
+		expect(result.current.status).toBe('initializing')
 
-		let pending: Promise<void> = Promise.resolve()
-		await act(async () => {
-			pending = result.current.resetPassword('a@b.co', {
-				code: '123456',
-				password: 'newpass123',
-				confirmPassword: 'newpass123',
+		await act(async () => resolveMarker(null))
+		expect(result.current.status).toBe('signed_in')
+		expect(result.current.recovery).toBe('idle')
+	})
+
+	describe('password recovery', () => {
+		async function renderSignedOut() {
+			const rendered = await renderAuth()
+			await act(async () => emitAuthEvent('INITIAL_SESSION', null))
+			return rendered
+		}
+
+		async function renderInRecovery() {
+			supabase.auth.verifyOtp.mockImplementation(async () => {
+				emitAuthEvent('PASSWORD_RECOVERY', fakeSession())
+				return { data: {}, error: null }
 			})
-		})
-		expect(result.current.isRecoveringPassword).toBe(true)
+			const rendered = await renderSignedOut()
+			await act(() => rendered.result.current.verifyRecoveryCode('a@b.co', '123456'))
+			return rendered
+		}
 
-		await act(async () => {
-			finishUpdate({ data: {}, error: null })
-			await pending
+		it('is verifying while the code is checked, then confined with the session', async () => {
+			let finishVerify: () => void = () => {}
+			supabase.auth.verifyOtp.mockImplementation(
+				() =>
+					new Promise((resolve) => {
+						finishVerify = () => {
+							emitAuthEvent('PASSWORD_RECOVERY', fakeSession())
+							resolve({ data: {}, error: null })
+						}
+					}),
+			)
+			const { result } = await renderSignedOut()
+			let pending: Promise<void> = Promise.resolve()
+			await act(async () => {
+				pending = result.current.verifyRecoveryCode('a@b.co', '123456')
+			})
+			expect(result.current.recovery).toBe('verifying')
+
+			await act(async () => {
+				finishVerify()
+				await pending
+			})
+			expect(result.current.status).toBe('signed_in')
+			expect(result.current.recovery).toBe('awaiting_password')
+			expect(readSecureStorage(MARKER)).toBe('true')
 		})
-		expect(result.current.isRecoveringPassword).toBe(false)
+
+		it('returns to idle when the code is rejected', async () => {
+			supabase.auth.verifyOtp.mockResolvedValue({
+				data: {},
+				error: new AuthApiError('Token has expired or is invalid', 403, 'otp_expired'),
+			})
+			const { result } = await renderSignedOut()
+			await act(async () => {
+				await expect(result.current.verifyRecoveryCode('a@b.co', '000000')).rejects.toThrow()
+			})
+			expect(result.current.recovery).toBe('idle')
+			expect(result.current.status).toBe('signed_out')
+		})
+
+		it('ends recovery once the new password is saved', async () => {
+			supabase.auth.updateUser.mockResolvedValue({ data: {}, error: null })
+			supabase.auth.signOut.mockResolvedValue({ error: null })
+			const { result } = await renderInRecovery()
+			await act(() => result.current.updatePassword('newpass123'))
+			expect(result.current.recovery).toBe('idle')
+			expect(result.current.status).toBe('signed_in')
+			expect(readSecureStorage(MARKER)).toBeNull()
+		})
+
+		it('stays in recovery after a fixable update error', async () => {
+			supabase.auth.updateUser.mockResolvedValue({
+				data: {},
+				error: new AuthApiError('Same password', 422, 'same_password'),
+			})
+			const { result } = await renderInRecovery()
+			await act(async () => {
+				await expect(result.current.updatePassword('oldpass123')).rejects.toMatchObject({
+					code: 'same_password',
+				})
+			})
+			expect(result.current.recovery).toBe('awaiting_password')
+			expect(supabase.auth.signOut).not.toHaveBeenCalled()
+		})
+
+		it('discards the recovery session when the server no longer accepts it', async () => {
+			supabase.auth.updateUser.mockResolvedValue({
+				data: {},
+				error: new AuthApiError('Session not found', 403, 'session_not_found'),
+			})
+			supabase.auth.signOut.mockImplementation(async () => {
+				emitAuthEvent('SIGNED_OUT', null)
+				return { error: null }
+			})
+			const { result } = await renderInRecovery()
+			await act(async () => {
+				await expect(result.current.updatePassword('newpass123')).rejects.toThrow()
+			})
+			expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+			expect(result.current.recovery).toBe('idle')
+			expect(result.current.status).toBe('signed_out')
+			expect(readSecureStorage(MARKER)).toBeNull()
+		})
+
+		it('cancelling signs out and ends recovery', async () => {
+			supabase.auth.signOut.mockImplementation(async () => {
+				emitAuthEvent('SIGNED_OUT', null)
+				return { error: null }
+			})
+			const { result } = await renderInRecovery()
+			await act(() => result.current.cancelRecovery())
+			expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+			expect(result.current.status).toBe('signed_out')
+			expect(result.current.recovery).toBe('idle')
+		})
+
+		it('signs out a recovery session left unfinished by an earlier run', async () => {
+			resetSecureStorage({ [MARKER]: 'true' })
+			supabase.auth.signOut.mockImplementation(async () => {
+				emitAuthEvent('SIGNED_OUT', null)
+				return { error: null }
+			})
+			const { result } = await renderAuth()
+			await act(async () => emitAuthEvent('INITIAL_SESSION', fakeSession()))
+
+			expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+			expect(result.current.status).toBe('signed_out')
+			expect(result.current.recovery).toBe('idle')
+			expect(readSecureStorage(MARKER)).toBeNull()
+		})
+
+		it('never reports a restored recovery session as an ordinary sign-in', async () => {
+			resetSecureStorage({ [MARKER]: 'true' })
+			supabase.auth.signOut.mockReturnValue(new Promise(() => {}))
+			const { result } = await renderAuth()
+			await act(async () => emitAuthEvent('INITIAL_SESSION', fakeSession()))
+			expect(result.current.recovery).toBe('stale')
+		})
+
+		it('clears a leftover marker when there is no session', async () => {
+			resetSecureStorage({ [MARKER]: 'true' })
+			await renderSignedOut()
+			await waitFor(() => expect(readSecureStorage(MARKER)).toBeNull())
+			expect(supabase.auth.signOut).not.toHaveBeenCalled()
+		})
+
+		it('clears a marker left behind when a recovery session is revoked by the server', async () => {
+			supabase.auth.verifyOtp.mockImplementation(async () => {
+				emitAuthEvent('PASSWORD_RECOVERY', fakeSession())
+				return { data: {}, error: null }
+			})
+			const { result } = await renderSignedOut()
+			await act(() => result.current.verifyRecoveryCode('a@b.co', '123456'))
+			expect(readSecureStorage(MARKER)).toBe('true')
+
+			await act(async () => emitAuthEvent('SIGNED_OUT', null))
+			expect(result.current.recovery).toBe('idle')
+			await waitFor(() => expect(readSecureStorage(MARKER)).toBeNull())
+		})
+
+		it('treats an unreadable marker as an unfinished recovery', async () => {
+			secureSessionStorage.getItem.mockRejectedValueOnce(new Error('keychain locked'))
+			supabase.auth.signOut.mockReturnValue(new Promise(() => {}))
+			const { result } = await renderAuth()
+			await act(async () => emitAuthEvent('INITIAL_SESSION', fakeSession()))
+			expect(result.current.recovery).toBe('stale')
+		})
 	})
 
 	it('throws a helpful error when used outside the provider', async () => {
