@@ -13,6 +13,7 @@ import {
 	listCategories,
 	listProducts,
 	type FacetScope,
+	countProducts,
 } from '../services/catalogService'
 import type { Category, ProductCard, ProductListFilters } from '../types'
 
@@ -58,6 +59,16 @@ export function useProductList(filters: ProductListFilters): PaginatedQuery<Prod
 		queryKey: queryKeys.catalog.list(filters),
 		fetchPage: (request) => listProducts(filters, request),
 		getItemKey: productKey,
+		staleTime: appConfig.catalog.listStaleTimeMs,
+	})
+}
+
+/** How many products match the listing's filters; no data while a new set of filters counts. */
+export function useProductCount(filters: ProductListFilters) {
+	const { sort: _sort, ...counted } = filters
+	return useQuery({
+		queryKey: queryKeys.catalog.count(counted),
+		queryFn: ({ signal }) => countProducts(filters, signal),
 		staleTime: appConfig.catalog.listStaleTimeMs,
 	})
 }

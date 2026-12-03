@@ -197,12 +197,25 @@ export const deliveryEstimateRowSchema = z
 
 const facetCountSchema = z.number().int().nonnegative()
 
+/** `count_products`: matches for a listing's filters. */
+export const productCountSchema = facetCountSchema
+
 export const catalogFacetsRowSchema = z.object({
 	product_count: facetCountSchema,
 	price: z.object({
 		min_minor: minorUnitsSchema.nullable(),
 		max_minor: minorUnitsSchema.nullable(),
 	}),
+	// Optional together: a database without these counts must not break every filter.
+	in_stock_count: facetCountSchema.optional(),
+	pta_approved_count: facetCountSchema.optional(),
+	conditions: z
+		.array(z.object({ value: productConditionSchema, count: facetCountSchema }))
+		.optional(),
+	warranties: z.array(z.object({ value: warrantyTypeSchema, count: facetCountSchema })).optional(),
+	ratings: z
+		.array(z.object({ min: z.number().int().min(1).max(5), count: facetCountSchema }))
+		.optional(),
 	brands: z.array(z.object({ slug: slugSchema, name: z.string().min(1), count: facetCountSchema })),
 	specs: z.array(
 		z.object({

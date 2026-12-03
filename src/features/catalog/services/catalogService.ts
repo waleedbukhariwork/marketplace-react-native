@@ -8,6 +8,7 @@ import {
 	homeFeedRowSchema,
 	productCardRowSchema,
 	productCardsRowSchema,
+	productCountSchema,
 	productDetailRowSchema,
 	type ProductCardRow,
 	type ProductDetailRow,
@@ -117,6 +118,33 @@ export async function listProducts(
 	return { items: page.items.map(toProductCard), nextCursor: page.nextCursor }
 }
 
+/** How many products match `filters` (sort aside); stops at 1001, shown as "1,000+". */
+export async function countProducts(
+	filters: ProductListFilters,
+	signal: AbortSignal,
+): Promise<number> {
+	const hasSpecs = Object.keys(filters.specs).length > 0
+	return unwrapAs(
+		await supabase
+			.rpc('count_products', {
+				p_category_slug: filters.categorySlug ?? undefined,
+				p_brand_slugs: filters.brands.length > 0 ? filters.brands : undefined,
+				p_min_price_minor: filters.minPriceMinor ?? undefined,
+				p_max_price_minor: filters.maxPriceMinor ?? undefined,
+				p_in_stock_only: filters.inStockOnly,
+				p_conditions: filters.conditions.length > 0 ? filters.conditions : undefined,
+				p_warranty_types: filters.warrantyTypes.length > 0 ? filters.warrantyTypes : undefined,
+				p_pta_approved_only: filters.ptaApprovedOnly,
+				p_min_rating: filters.minRating ?? undefined,
+				p_specs: hasSpecs ? filters.specs : undefined,
+				p_query: filters.query ?? undefined,
+				p_correct: !filters.exactQuery,
+			})
+			.abortSignal(signal),
+		productCountSchema,
+	)
+}
+
 /** The scope a listing is filtered within: the same one `listProducts` searches. */
 export type FacetScope = Pick<ProductListFilters, 'categorySlug' | 'query' | 'exactQuery'>
 
@@ -138,6 +166,20 @@ export async function getCatalogFacets(
 	return {
 		productCount: row.product_count,
 		price: minMinor !== null && maxMinor !== null ? { minMinor, maxMinor } : null,
+		counts:
+			row.in_stock_count !== undefined &&
+			row.pta_approved_count !== undefined &&
+			row.conditions &&
+			row.warranties &&
+			row.ratings
+				? {
+						inStock: row.in_stock_count,
+						ptaApproved: row.pta_approved_count,
+						conditions: row.conditions,
+						warranties: row.warranties,
+						ratings: row.ratings.map(({ min, count }) => ({ value: min, count })),
+					}
+				: null,
 		brands: row.brands.map((brand) => ({
 			value: brand.slug,
 			label: brand.name,

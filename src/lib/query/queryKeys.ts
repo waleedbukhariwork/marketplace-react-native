@@ -44,6 +44,8 @@ export const queryKeys = {
 		categories: ['catalog', 'categories'] as const,
 		/** `filters` must be normalised (sorted, de-duplicated) so equal filters share a key. */
 		list: (filters: object) => ['catalog', 'list', filters] as const,
+		/** Filters without the sort: ordering never changes how many match. */
+		count: (filters: object) => ['catalog', 'count', filters] as const,
 		facets: (scope: { categorySlug: string | null; query: string | null; exactQuery: boolean }) =>
 			['catalog', 'facets', scope] as const,
 		suggestions: (query: string) => ['catalog', 'suggestions', query] as const,
@@ -66,6 +68,7 @@ const KEY_NAMES: ReadonlySet<string> = new Set([
 	'checkout',
 	'cities',
 	'correction',
+	'count',
 	'counts',
 	'delivery',
 	'detail',

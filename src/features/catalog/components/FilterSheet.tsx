@@ -6,6 +6,12 @@ import { AppText, Button, Chip, SwitchRow, TextField } from '@/components/ui'
 import { copy, formatInteger, formatMessage } from '@/i18n'
 import { layout, spacing, useThemedStyles, type Theme } from '@/theme'
 
+import {
+	offeredFixedOptions,
+	offeredOptions,
+	offersPrice,
+	offersSwitch,
+} from './filterAvailability'
 import { specValueLabel } from './filterLabels'
 import {
 	MAX_RUPEE_DIGITS,
@@ -30,6 +36,15 @@ export interface FilterSheetProps {
 	facets: CatalogFacets | undefined
 	onApply: (next: ProductListFilters) => void
 	onClose: () => void
+}
+
+const RATINGS: readonly number[] = RATING_FILTERS
+
+/** "Label (count)" when the count is known. */
+function optionLabel(label: string, count: number | null): string {
+	return count === null
+		? label
+		: formatMessage(f.optionWithCount, { label, count: formatInteger(count) })
 }
 
 function toggle<T>(values: readonly T[], value: T): T[] {
@@ -63,6 +78,28 @@ export function FilterSheet({ filters, facets, onApply, onClose }: FilterSheetPr
 		setMaxText('')
 	}
 
+	// Only filters that narrow this scope (same counts as the list), plus whatever is selected.
+	const total = facets?.productCount ?? 0
+	const counts = facets?.counts ?? undefined
+	const brands = facets ? offeredOptions(facets.brands, total, draft.brands) : []
+	const specs = (facets?.specs ?? [])
+		.map((spec) => ({
+			...spec,
+			options: offeredOptions(spec.options, total, draft.specs[spec.key] ?? []),
+		}))
+		.filter((spec) => spec.options.length > 0)
+	const conditions = offeredFixedOptions(CONDITIONS, counts?.conditions, total, draft.conditions)
+	const warranties = offeredFixedOptions(WARRANTIES, counts?.warranties, total, draft.warrantyTypes)
+	const ratings = offeredFixedOptions(
+		RATINGS,
+		counts?.ratings,
+		total,
+		draft.minRating === null ? [] : [draft.minRating],
+	)
+	const showInStock = !counts || offersSwitch(counts.inStock, total, draft.inStockOnly)
+	const showPta = !counts || offersSwitch(counts.ptaApproved, total, draft.ptaApprovedOnly)
+	const showPrice = offersPrice(facets, minText !== '' || maxText !== '')
+
 	return (
 		<SheetModal title={f.title} onClose={onClose}>
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps='handled'>
@@ -78,47 +115,46 @@ export function FilterSheet({ filters, facets, onApply, onClose }: FilterSheetPr
 					))}
 				</Section>
 
-				<View style={sectionStyles.section}>
-					<AppText variant='label' accessibilityRole='header'>
-						{f.price}
-					</AppText>
-					<View style={styles.priceRow}>
-						<View style={styles.priceField}>
-							<TextField
-								label={f.priceMin}
-								value={minText}
-								onChangeText={setMinText}
-								keyboardType='number-pad'
-								inputMode='numeric'
-								maxLength={MAX_RUPEE_DIGITS}
-								placeholder={facets?.price ? minorToRupees(facets.price.minMinor) : undefined}
-								error={minInvalid ? f.priceInvalid : undefined}
-							/>
-						</View>
-						<View style={styles.priceField}>
-							<TextField
-								label={f.priceMax}
-								value={maxText}
-								onChangeText={setMaxText}
-								keyboardType='number-pad'
-								inputMode='numeric'
-								maxLength={MAX_RUPEE_DIGITS}
-								placeholder={facets?.price ? minorToRupees(facets.price.maxMinor) : undefined}
-								error={maxInvalid ? f.priceInvalid : undefined}
-							/>
+				{showPrice ? (
+					<View style={sectionStyles.section}>
+						<AppText variant='label' accessibilityRole='header'>
+							{f.price}
+						</AppText>
+						<View style={styles.priceRow}>
+							<View style={styles.priceField}>
+								<TextField
+									label={f.priceMin}
+									value={minText}
+									onChangeText={setMinText}
+									keyboardType='number-pad'
+									inputMode='numeric'
+									maxLength={MAX_RUPEE_DIGITS}
+									placeholder={facets?.price ? minorToRupees(facets.price.minMinor) : undefined}
+									error={minInvalid ? f.priceInvalid : undefined}
+								/>
+							</View>
+							<View style={styles.priceField}>
+								<TextField
+									label={f.priceMax}
+									value={maxText}
+									onChangeText={setMaxText}
+									keyboardType='number-pad'
+									inputMode='numeric'
+									maxLength={MAX_RUPEE_DIGITS}
+									placeholder={facets?.price ? minorToRupees(facets.price.maxMinor) : undefined}
+									error={maxInvalid ? f.priceInvalid : undefined}
+								/>
+							</View>
 						</View>
 					</View>
-				</View>
+				) : null}
 
-				{facets && facets.brands.length > 0 ? (
+				{brands.length > 0 ? (
 					<Section title={f.brand}>
-						{facets.brands.map((brand) => (
+						{brands.map((brand) => (
 							<Chip
 								key={brand.value}
-								label={formatMessage(f.optionWithCount, {
-									label: brand.label,
-									count: formatInteger(brand.count),
-								})}
+								label={optionLabel(brand.label, brand.count)}
 								selection='multiple'
 								selected={draft.brands.includes(brand.value)}
 								onPress={() => setDraft({ ...draft, brands: toggle(draft.brands, brand.value) })}
@@ -127,17 +163,14 @@ export function FilterSheet({ filters, facets, onApply, onClose }: FilterSheetPr
 					</Section>
 				) : null}
 
-				{facets?.specs.map((spec) => (
+				{specs.map((spec) => (
 					<Section key={spec.key} title={spec.label}>
 						{spec.options.map((option) => {
 							const selected = draft.specs[spec.key] ?? []
 							return (
 								<Chip
 									key={option.value}
-									label={formatMessage(f.optionWithCount, {
-										label: specValueLabel(spec, option.value),
-										count: formatInteger(option.count),
-									})}
+									label={optionLabel(specValueLabel(spec, option.value), option.count)}
 									selection='multiple'
 									selected={selected.includes(option.value)}
 									onPress={() => {
@@ -153,63 +186,73 @@ export function FilterSheet({ filters, facets, onApply, onClose }: FilterSheetPr
 					</Section>
 				))}
 
-				<View style={sectionStyles.section}>
-					<AppText variant='label' accessibilityRole='header'>
-						{f.trust}
-					</AppText>
-					<SwitchRow
-						label={f.inStockOnly}
-						value={draft.inStockOnly}
-						onValueChange={(inStockOnly) => setDraft({ ...draft, inStockOnly })}
-					/>
-					<SwitchRow
-						label={f.ptaApprovedOnly}
-						value={draft.ptaApprovedOnly}
-						onValueChange={(ptaApprovedOnly) => setDraft({ ...draft, ptaApprovedOnly })}
-					/>
-				</View>
+				{showInStock || showPta ? (
+					<View style={sectionStyles.section}>
+						<AppText variant='label' accessibilityRole='header'>
+							{f.trust}
+						</AppText>
+						{showInStock ? (
+							<SwitchRow
+								label={f.inStockOnly}
+								value={draft.inStockOnly}
+								onValueChange={(inStockOnly) => setDraft({ ...draft, inStockOnly })}
+							/>
+						) : null}
+						{showPta ? (
+							<SwitchRow
+								label={f.ptaApprovedOnly}
+								value={draft.ptaApprovedOnly}
+								onValueChange={(ptaApprovedOnly) => setDraft({ ...draft, ptaApprovedOnly })}
+							/>
+						) : null}
+					</View>
+				) : null}
 
-				<Section title={f.condition}>
-					{CONDITIONS.map((condition) => (
-						<Chip
-							key={condition}
-							label={copy.catalog.condition[condition]}
-							selection='multiple'
-							selected={draft.conditions.includes(condition)}
-							onPress={() =>
-								setDraft({ ...draft, conditions: toggle(draft.conditions, condition) })
-							}
-						/>
-					))}
-				</Section>
+				{conditions.length > 0 ? (
+					<Section title={f.condition}>
+						{conditions.map(({ value, count }) => (
+							<Chip
+								key={value}
+								label={optionLabel(copy.catalog.condition[value], count)}
+								selection='multiple'
+								selected={draft.conditions.includes(value)}
+								onPress={() => setDraft({ ...draft, conditions: toggle(draft.conditions, value) })}
+							/>
+						))}
+					</Section>
+				) : null}
 
-				<Section title={f.warranty}>
-					{WARRANTIES.map((warranty) => (
-						<Chip
-							key={warranty}
-							label={copy.catalog.warranty[warranty]}
-							selection='multiple'
-							selected={draft.warrantyTypes.includes(warranty)}
-							onPress={() =>
-								setDraft({ ...draft, warrantyTypes: toggle(draft.warrantyTypes, warranty) })
-							}
-						/>
-					))}
-				</Section>
+				{warranties.length > 0 ? (
+					<Section title={f.warranty}>
+						{warranties.map(({ value, count }) => (
+							<Chip
+								key={value}
+								label={optionLabel(copy.catalog.warranty[value], count)}
+								selection='multiple'
+								selected={draft.warrantyTypes.includes(value)}
+								onPress={() =>
+									setDraft({ ...draft, warrantyTypes: toggle(draft.warrantyTypes, value) })
+								}
+							/>
+						))}
+					</Section>
+				) : null}
 
-				<Section title={f.rating}>
-					{RATING_FILTERS.map((rating) => (
-						<Chip
-							key={rating}
-							label={formatMessage(f.ratingAtLeast, { rating })}
-							selection='single'
-							selected={draft.minRating === rating}
-							onPress={() =>
-								setDraft({ ...draft, minRating: draft.minRating === rating ? null : rating })
-							}
-						/>
-					))}
-				</Section>
+				{ratings.length > 0 ? (
+					<Section title={f.rating}>
+						{ratings.map(({ value, count }) => (
+							<Chip
+								key={value}
+								label={optionLabel(formatMessage(f.ratingAtLeast, { rating: value }), count)}
+								selection='single'
+								selected={draft.minRating === value}
+								onPress={() =>
+									setDraft({ ...draft, minRating: draft.minRating === value ? null : value })
+								}
+							/>
+						))}
+					</Section>
+				) : null}
 			</ScrollView>
 			<View style={styles.footer}>
 				<Button

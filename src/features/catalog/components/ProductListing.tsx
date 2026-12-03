@@ -13,7 +13,7 @@ import { FilterSheet } from './FilterSheet'
 import { ListingToolbar } from './ListingToolbar'
 import { ProductGridSkeleton } from './ProductGridSkeleton'
 import { ProductTile } from './ProductTile'
-import { useCatalogFacets, useProductList } from '../hooks/useCatalog'
+import { useCatalogFacets, useProductCount, useProductList } from '../hooks/useCatalog'
 import type { ProductListFilters } from '../types'
 
 const t = copy.catalog.listing
@@ -50,6 +50,7 @@ export function ProductListing({
 	const [filtersOpen, setFiltersOpen] = useState(false)
 	const products = useProductList(filters)
 	const facets = useCatalogFacets(filters)
+	const count = useProductCount(filters)
 	const filterChips = appliedFilters(filters, facets.data)
 
 	return (
@@ -65,7 +66,7 @@ export function ProductListing({
 							filters={filters}
 							scopeChips={scopeChips}
 							filterChips={filterChips}
-							productCount={facets.data?.productCount ?? null}
+							productCount={count.data ?? null}
 							onOpenFilters={() => setFiltersOpen(true)}
 							onChange={onChange}
 							onClearAll={onClearAll}

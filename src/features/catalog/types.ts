@@ -79,9 +79,26 @@ export interface SpecFacet {
 	options: FacetOption[]
 }
 
+export interface FacetCount<T> {
+	value: T
+	count: number
+}
+
+/** Matches in the scope for each fixed filter, from the same tests `list_products` applies. */
+export interface FilterCounts {
+	inStock: number
+	ptaApproved: number
+	conditions: FacetCount<ProductCondition>[]
+	warranties: FacetCount<WarrantyType>[]
+	/** Matches rated at least `value` whole stars. */
+	ratings: FacetCount<number>[]
+}
+
 export interface CatalogFacets {
 	productCount: number
 	price: { minMinor: number; maxMinor: number } | null
+	/** Null when the server does not report them: every fixed filter is then offered. */
+	counts: FilterCounts | null
 	brands: FacetOption[]
 	specs: SpecFacet[]
 }
