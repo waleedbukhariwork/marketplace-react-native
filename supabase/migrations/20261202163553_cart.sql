@@ -1,17 +1,5 @@
--- =============================================================================
--- Electra Marketplace: cart
---
--- A signed-in buyer's cart is server rows; a guest's cart lives on the device and is priced by
--- `quote_cart` (plan B, ADR-037). Every price, total, limit and delivery fee is computed here:
---   * Clients write only a variant and a quantity. Owner, added price and timestamps are set by
---     defaults and a trigger; quantity is capped at the variant's `max_per_order`.
---   * At most 50 lines per buyer (per-buyer lock); only active variants of listed products.
---   * One pricing function (`private.price_cart`) prices both carts, so they can never disagree.
---     It is not a definer function and states visibility (active variant, listed product) itself
---     instead of relying on RLS, so it prices the same under any caller's rights. It returns
---     availability bands only, never stock counts.
---   * Every cart function returns the freshly priced cart, so the app never computes totals.
--- =============================================================================
+-- Server carts for buyers and `quote_cart` for guests' device carts (ADR-037). Every price,
+-- total and limit is computed here; see docs/DATABASE.md → Cart.
 
 create table public.cart_items (
   user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
@@ -135,17 +123,8 @@ create policy "cart_items: owner can remove"
   on public.cart_items for delete to authenticated
   using ((select auth.uid()) = user_id);
 
--- -----------------------------------------------------------------------------
--- Pricing. Lines: [{ "variant_id": uuid, "quantity": 1..10, "added_price_minor"?: bigint }].
--- Line status:
---   ok               purchasable as asked
---   quantity_reduced more than may be bought (`purchasable_max`: the per-order limit, or the units
---                    left when fewer)
---   out_of_stock     no units left
---   unavailable      no longer sold (unknown, inactive or unlisted); details are not shown
--- Only ok and quantity_reduced lines count towards the subtotal (reduced at the allowed quantity).
--- The delivery fee follows the buyer's city zone and is charged once per checkout (plan J).
--- -----------------------------------------------------------------------------
+-- Lines: [{ variant_id, quantity 1..10, added_price_minor? }]. Statuses and totals:
+-- docs/DATABASE.md → Cart.
 create function private.price_cart(p_lines jsonb, p_city_id uuid)
 returns jsonb
 language plpgsql
@@ -292,10 +271,6 @@ revoke all on function private.price_cart(jsonb, uuid), private.validate_cart_li
 grant execute on function private.price_cart(jsonb, uuid), private.validate_cart_lines(jsonb)
   to anon, authenticated;
 
--- -----------------------------------------------------------------------------
--- Public cart functions
--- -----------------------------------------------------------------------------
-
 -- A guest's device cart. Only variant and quantity are read from the client.
 create function public.quote_cart(p_lines jsonb, p_city_id uuid default null)
 returns jsonb
@@ -367,9 +342,8 @@ begin
 end;
 $$;
 
--- Moves a guest's device cart into the account at sign-in. Each line becomes the larger of the
--- two quantities (not the sum), so repeating a merge after a lost response changes nothing.
--- Lines that can no longer be bought, or that do not fit (50 lines), are skipped.
+-- Each line becomes the larger quantity, not the sum, so a repeated merge changes nothing.
+-- Lines that cannot be bought or do not fit (50 lines) are skipped.
 create function public.merge_cart(p_lines jsonb, p_city_id uuid default null)
 returns jsonb
 language plpgsql

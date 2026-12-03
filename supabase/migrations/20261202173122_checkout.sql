@@ -1,20 +1,5 @@
--- =============================================================================
--- Electra Marketplace: checkout and order placement
---
--- One checkout per "Place order" tap, one order per store under it (plan B, ADR-038).
---   * Buyers read their own checkouts, orders, items and status events. No client role can
---     insert, update or delete any of them: `place_order` is the only way in (ADR-029 pattern).
---   * `checkout_quote` is what the buyer sees; `place_order` locks the cart's variants, checks
---     every line, recomputes the same quote and places it only if its total equals the total
---     the buyer confirmed. Nothing is written when any check fails.
---   * Idempotent: one key per checkout attempt. Repeating the same request returns the checkout
---     it placed (with its orders' current status); the same key with another address or total
---     is refused (EL012).
---   * Order history is immutable: items, events and checkouts are never changed or deleted;
---     orders are never deleted and only their status changes. Items and the address are
---     snapshots, never joined at read time.
---   * Cash on delivery only, with per-account limits defined once, in `checkout_quote`.
--- =============================================================================
+-- Checkout and order placement (ADR-038): `place_order` is the only write path and history is
+-- immutable. Contract and security model: docs/DATABASE.md → Checkout and orders.
 
 create type public.order_status as enum (
   'placed', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered',
@@ -23,9 +8,6 @@ create type public.order_status as enum (
 
 create type public.order_actor as enum ('system', 'buyer', 'seller', 'admin');
 
--- -----------------------------------------------------------------------------
--- Tables
--- -----------------------------------------------------------------------------
 create table public.checkouts (
   id uuid primary key default gen_random_uuid(),
   -- Restrict: order history outlives nothing silently; account deletion anonymises instead.
@@ -165,9 +147,7 @@ create trigger orders_only_status_changes before update on public.orders
 create trigger orders_set_updated_at before update on public.orders
   for each row execute function private.set_updated_at();
 
--- -----------------------------------------------------------------------------
--- Privileges and Row Level Security: owner reads, nobody writes.
--- -----------------------------------------------------------------------------
+-- Owner reads, nobody writes.
 alter table public.checkouts enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
@@ -209,24 +189,8 @@ create policy "order_status_events: buyer can read events of own orders"
   on public.order_status_events for select to authenticated
   using (exists (select 1 from public.orders o where o.id = order_id));
 
--- -----------------------------------------------------------------------------
--- checkout_quote: everything the checkout screen shows, for one of the caller's addresses.
--- Returns null for an address that is not the caller's or whose city is no longer served.
---
--- `blocker` explains why the order cannot be placed (null when it can):
---   empty_cart                the cart has no lines
---   lines_need_attention      a line is out of stock, over its limit or no longer sold: the
---                             buyer updates the cart first (owner decision, M7)
---   cod_unavailable           cash on delivery is not offered in the city (the only method)
---   cod_open_limit            too many checkouts still open
---   cod_total_limit           the total is above the cash-on-delivery limit
---
--- Packages: one per store, in store id order. The delivery fee is charged once per checkout and
--- collected with the first package (decision M7, open for owner review).
---
--- Runs with the caller's rights (RLS hides unserved cities). `place_order` also calls it with
--- definer rights, after checking the city itself; every other predicate here is explicit.
--- -----------------------------------------------------------------------------
+-- Null unless the address is the caller's and served. `place_order` also runs it with definer
+-- rights after checking the city, so every other predicate is explicit.
 create function public.checkout_quote(p_address_id uuid)
 returns jsonb
 language plpgsql
@@ -354,10 +318,7 @@ begin
 end;
 $$;
 
--- -----------------------------------------------------------------------------
--- get_checkout: a placed checkout with its orders and items, for its buyer only (null
--- otherwise). Reads snapshots only.
--- -----------------------------------------------------------------------------
+-- For its buyer only (null otherwise); reads snapshots only.
 create function public.get_checkout(p_checkout_id uuid)
 returns jsonb
 language sql
@@ -413,19 +374,8 @@ as $$
   where ch.id = p_checkout_id and ch.user_id = (select auth.uid());
 $$;
 
--- -----------------------------------------------------------------------------
--- place_order (ADR-029: public invoker wrapper → private definer).
---
--- Errors (nothing is written when any is raised; DETAIL carries the cart line's variant id):
---   EL005 address not the caller's, city not served, or cash on delivery not offered there
---   EL011 the cart is empty
---   EL008 a line is no longer sold                        (detail: variant id)
---   EL002 a line is out of stock or short of units        (detail: variant id)
---   EL003 a line is over its per-order limit              (detail: variant id)
---   EL004 a cash-on-delivery limit                        (detail: cod_open_limit | cod_total_limit)
---   EL001 the total differs from the one the buyer confirmed
---   EL012 the key was already used with another address or total (checked first, under the lock)
--- -----------------------------------------------------------------------------
+-- Public invoker wrapper → private definer (ADR-029). Nothing is written on any error; codes
+-- and DETAIL values: docs/DATABASE.md → Checkout and orders.
 create function private.new_order_number()
 returns text
 language sql

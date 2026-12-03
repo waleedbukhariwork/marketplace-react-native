@@ -1,19 +1,6 @@
--- =============================================================================
--- Electra Marketplace: product detail and delivery estimates
---
--- Delivery reference data (zones and cities), each store's city, and the read functions behind
--- the product page. Same security model as the catalog (20261202110125_catalog.sql):
---   * Reference tables are read-only for clients: public read of active rows, no client writes.
---   * Every function here is `security invoker`, so RLS and column grants apply inside it.
---   * An unlisted, unknown or malformed product slug returns null, exactly like a missing one,
---     so the response never reveals that a hidden product exists.
---   * Stock counts stay private: variants expose `availability`, `low_stock_count` and
---     `purchasable_max` (stock only below the per-order limit) only.
--- =============================================================================
+-- Delivery zones and cities, each store's city, and the product page reads. Same security
+-- model as the catalog; see docs/DATABASE.md → Delivery reference data.
 
--- -----------------------------------------------------------------------------
--- Delivery zones: fee, free-delivery threshold and delivery time for a group of cities.
--- -----------------------------------------------------------------------------
 create table public.delivery_zones (
   id uuid primary key default gen_random_uuid(),
   key text not null unique check (key ~ '^[a-z][a-z0-9_]{1,31}$'),
@@ -30,9 +17,6 @@ create table public.delivery_zones (
   constraint delivery_zones_days_in_order check (min_days <= max_days)
 );
 
--- -----------------------------------------------------------------------------
--- Cities a buyer can choose for delivery, each in one zone.
--- -----------------------------------------------------------------------------
 create table public.cities (
   id uuid primary key default gen_random_uuid(),
   name text not null check (name = btrim(name) and char_length(name) between 2 and 60),
@@ -71,9 +55,7 @@ create policy "cities: anyone can read active cities in active zones"
   on public.cities for select to anon, authenticated
   using (is_active and exists (select 1 from public.delivery_zones z where z.id = zone_id));
 
--- -----------------------------------------------------------------------------
--- Stores: where each store ships from. Set by trusted code (vendor onboarding, later).
--- -----------------------------------------------------------------------------
+-- Where each store ships from; set by trusted code (vendor onboarding).
 alter table public.stores
   add column city_id uuid references public.cities (id) on delete restrict;
 
@@ -82,9 +64,7 @@ create index stores_city_idx on public.stores (city_id);
 -- No insert/update grant: a vendor cannot change the city buyers see until onboarding verifies it.
 grant select (city_id) on table public.stores to anon, authenticated;
 
--- -----------------------------------------------------------------------------
--- get_product: everything the product page shows, for a listed product only.
--- -----------------------------------------------------------------------------
+-- Null for an unlisted, unknown or malformed slug, so a hidden product is never revealed.
 create function public.get_product(p_slug text)
 returns jsonb
 language plpgsql
@@ -240,10 +220,7 @@ begin
 end;
 $$;
 
--- -----------------------------------------------------------------------------
--- product_cards: current cards for a short list of ids (recently viewed), in the given order.
 -- Unlisted or unknown ids are dropped, so a device-held list never shows a hidden product.
--- -----------------------------------------------------------------------------
 create function public.product_cards(p_ids uuid[])
 returns jsonb
 language plpgsql
@@ -271,14 +248,8 @@ begin
 end;
 $$;
 
--- -----------------------------------------------------------------------------
--- delivery_estimate: arrival window, fee and COD for a city, computed on the server so the
--- product page and checkout always agree.
---
--- Business-day rule: dates count from today in Asia/Karachi. Monday to Saturday are business
--- days; Sundays are skipped. The earliest date is `min_days` business days after today, the
--- latest `max_days` business days after today. Public holidays are not modelled yet.
--- -----------------------------------------------------------------------------
+-- On the server so the product page and checkout agree. Business days skip Sundays
+-- (Asia/Karachi); public holidays are not modelled yet.
 create function public.delivery_estimate(p_city_id uuid)
 returns jsonb
 language plpgsql

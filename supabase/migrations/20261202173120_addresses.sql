@@ -1,17 +1,5 @@
--- =============================================================================
--- Electra Marketplace: delivery addresses
---
--- A buyer's saved addresses, private to them (plan B). Phone numbers and street addresses are
--- personal data: readable only by their owner, never logged.
---   * `user_id` defaults to auth.uid() and is not client-writable; every policy compares it with
---     (select auth.uid()). Only customers can add addresses (vendors do not buy in this phase).
---   * At most 10 per buyer. A buyer with any address always has exactly one default: the first
---     address becomes the default, choosing another default moves it, and deleting the default
---     promotes the most recently edited remaining address (owner decision, M7).
---   * All of that runs under a per-buyer lock, so concurrent writes cannot pass the limit or
---     leave two defaults or none.
---   * An address can only point at a city that is currently served.
--- =============================================================================
+-- A buyer's delivery addresses: personal data, readable only by the owner, never logged.
+-- Limits and the one-default rule: docs/DATABASE.md → Addresses.
 
 create type public.address_label as enum ('home', 'work', 'other');
 
@@ -43,9 +31,8 @@ create unique index addresses_one_default_idx on public.addresses (user_id) wher
 create index addresses_user_idx on public.addresses (user_id, updated_at desc);
 create index addresses_city_idx on public.addresses (city_id);
 
--- Takes the caller's lock before any row is touched. A client writes only its own rows (RLS), so
--- this is the owner's lock taken ahead of row locks: two writes by one buyer queue instead of
--- deadlocking on each other's default switch.
+-- The caller's lock, before any row lock: two writes by one buyer queue instead of deadlocking
+-- on each other's default switch.
 create function private.addresses_lock_caller()
 returns trigger
 language plpgsql

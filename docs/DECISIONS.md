@@ -306,7 +306,7 @@ Append new decisions at the end. Don't rewrite history: supersede an entry with 
 - **Context.** Hard rule 6 (one short line on why) was guidance only. Comments drifted into multi-line summaries, member-by-member type docs, restatements of names and section banners.
 - **Decision.** A local ESLint rule, `comments/short` (`scripts/eslint/commentRules.js`, tested with ESLint's `RuleTester`), fails any comment longer than two content lines (adjacent `//` lines count together) and any banner or divider. Tool directives (`eslint`, `@ts-`, `prettier-ignore`) are exempt. It runs on every TypeScript and JavaScript file through `pnpm lint`. Existing comments were trimmed to the rule in the same change.
 - **Reason.** Length and banners are the measurable part of the rule; a lint failure stops drift by any author, human or agent, before review. Whether a short comment is needed at all stays a review judgment, guided by AGENTS.md → Comments.
-- **Trade-offs.** A rare explanation that needs more room moves to docs/ and is referenced from the code. SQL is not linted.
+- **Trade-offs.** A rare explanation that needs more room moves to docs/ and is referenced from the code. SQL is not linted; the migrations added since `main` were trimmed by hand to the same limits, with contracts (error codes, statuses, blockers) kept in docs/DATABASE.md. The first migration was left as it is, since it may already be applied.
 
 ## Dependencies added
 

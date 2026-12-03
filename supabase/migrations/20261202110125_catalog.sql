@@ -1,22 +1,5 @@
--- =============================================================================
--- Electra Marketplace: public catalog
---
--- Categories, brands, products, variants, typed specifications and images.
---
--- Security model (docs/DATABASE.md, docs/SECURITY.md):
---   * Catalog tables are read-only for clients. Writes arrive later through trusted functions
---     (vendor tooling) and today only through migrations and the local seed.
---   * Everyone (anon included) reads only what is listed: an active product of an active store,
---     in active categories and brands, with at least one active variant. `products.is_listed`
---     holds that decision and is maintained by triggers, so policies stay one indexed predicate.
---   * Stock counts are never readable: clients see an availability band instead.
---   * Paginated reads follow ADR-030: `{ items, next_cursor }`, keyset order, opaque cursors,
---     SQLSTATE EL100 for a cursor the server can no longer honour.
--- =============================================================================
-
--- -----------------------------------------------------------------------------
--- Stores: protect commercial history, and let the public read active stores.
--- -----------------------------------------------------------------------------
+-- Public catalog: categories, brands, products, variants, specs and images. Read-only for
+-- clients; design and security model in docs/DATABASE.md → Catalog and docs/SECURITY.md.
 
 -- Products (and later orders) reference stores: deleting a vendor must never cascade them away.
 alter table public.stores
@@ -37,9 +20,6 @@ create policy "stores: anyone can read active stores"
   to anon, authenticated
   using (status = 'active');
 
--- -----------------------------------------------------------------------------
--- Enumerated types
--- -----------------------------------------------------------------------------
 create type public.product_status as enum ('draft', 'pending_review', 'active', 'rejected', 'archived');
 create type public.product_condition as enum ('new', 'open_box', 'refurbished', 'used');
 create type public.warranty_type as enum ('brand_official', 'seller', 'international', 'none');
@@ -48,9 +28,7 @@ create type public.pta_status as enum ('approved', 'not_required', 'non_pta');
 create type public.spec_data_type as enum ('text', 'number', 'boolean');
 create type public.stock_availability as enum ('in_stock', 'low_stock', 'out_of_stock');
 
--- -----------------------------------------------------------------------------
--- Categories (at most three levels; `path` = ancestors and self, maintained by trigger)
--- -----------------------------------------------------------------------------
+-- At most three levels; `path` (ancestors and self) is maintained by trigger.
 create table public.categories (
   id uuid primary key default gen_random_uuid(),
   parent_id uuid references public.categories (id) on delete restrict,
@@ -71,9 +49,6 @@ create table public.categories (
 
 create index categories_parent_position_idx on public.categories (parent_id, position);
 
--- -----------------------------------------------------------------------------
--- Brands
--- -----------------------------------------------------------------------------
 create table public.brands (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique
@@ -87,9 +62,6 @@ create table public.brands (
 
 create unique index brands_name_unique_idx on public.brands (lower(name));
 
--- -----------------------------------------------------------------------------
--- Products
--- -----------------------------------------------------------------------------
 create table public.products (
   id uuid primary key default gen_random_uuid(),
   store_id uuid not null references public.stores (id) on delete restrict,
@@ -140,9 +112,6 @@ create index products_listed_newest_idx on public.products (published_at desc, i
 create index products_listed_price_idx on public.products (price_minor, id) where is_listed;
 create index products_listed_rating_idx on public.products (rating_avg desc, id desc) where is_listed;
 
--- -----------------------------------------------------------------------------
--- Variants (price and stock live here)
--- -----------------------------------------------------------------------------
 create table public.product_variants (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references public.products (id) on delete restrict,
@@ -180,9 +149,7 @@ create table public.product_variants (
 
 create index product_variants_product_idx on public.product_variants (product_id);
 
--- -----------------------------------------------------------------------------
--- Images: renditions live in Storage at `<storage_key>/<width>.webp`.
--- -----------------------------------------------------------------------------
+-- Renditions live in Storage at `<storage_key>/<width>.webp`.
 create table public.product_images (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references public.products (id) on delete restrict,
@@ -200,9 +167,6 @@ create table public.product_images (
 
 create index product_images_variant_idx on public.product_images (variant_id);
 
--- -----------------------------------------------------------------------------
--- Specifications: typed attributes, a per-category template and per-product values.
--- -----------------------------------------------------------------------------
 create table public.spec_attributes (
   id uuid primary key default gen_random_uuid(),
   key text not null unique check (key ~ '^[a-z][a-z0-9_]{1,40}$'),
@@ -246,9 +210,6 @@ create index product_specs_product_idx on public.product_specs (product_id);
 create index product_specs_attribute_number_idx on public.product_specs (attribute_id, value_number);
 create index product_specs_attribute_text_idx on public.product_specs (attribute_id, value_text);
 
--- -----------------------------------------------------------------------------
--- updated_at maintenance
--- -----------------------------------------------------------------------------
 create trigger categories_set_updated_at before update on public.categories
   for each row execute function private.set_updated_at();
 create trigger brands_set_updated_at before update on public.brands
@@ -260,11 +221,8 @@ create trigger product_variants_set_updated_at before update on public.product_v
 create trigger spec_attributes_set_updated_at before update on public.spec_attributes
   for each row execute function private.set_updated_at();
 
--- -----------------------------------------------------------------------------
--- Derived data. Trigger functions are SECURITY DEFINER so derived columns are computed from
--- the whole catalog regardless of who writes; they live in `private` and are not executable
--- by client roles.
--- -----------------------------------------------------------------------------
+-- Definer trigger functions in `private`, so derived columns see the whole catalog whoever
+-- writes. Client roles cannot execute them.
 
 create function private.categories_before_write()
 returns trigger
@@ -513,10 +471,8 @@ begin
 end;
 $$;
 
--- Direct products only: a change of `chain_active` reaches each descendant through
--- categories_propagate_chain, whose update fires this trigger there, and only childless categories
--- move. No column list: `path` and `chain_active` change inside categories_before_write, and
--- `update of` only sees the SET list.
+-- Direct products only: descendants are reached through categories_propagate_chain. No column
+-- list: `update of` misses the changes categories_before_write makes.
 create trigger categories_relist_products
   after update on public.categories
   for each row when (old.chain_active is distinct from new.chain_active or old.path is distinct from new.path)
@@ -559,9 +515,6 @@ revoke all on function
   private.product_specs_before_write()
 from public, anon, authenticated;
 
--- -----------------------------------------------------------------------------
--- Privileges and Row Level Security: read-only, listed rows only.
--- -----------------------------------------------------------------------------
 alter table public.categories enable row level security;
 alter table public.brands enable row level security;
 alter table public.products enable row level security;
@@ -640,10 +593,8 @@ create policy "product_specs: anyone can read specs of listed products"
   on public.product_specs for select to anon, authenticated
   using (exists (select 1 from public.products p where p.id = product_id));
 
--- -----------------------------------------------------------------------------
--- Pagination helpers (ADR-030) and the product card. Client roles may execute them so that
--- invoker-rights catalog functions can call them.
--- -----------------------------------------------------------------------------
+-- Pagination helpers (ADR-030) and the product card: executable by client roles so invoker
+-- catalog functions can call them.
 grant usage on schema private to anon, authenticated;
 
 create function private.encode_page_cursor(p_sort text, p_key text, p_id uuid)
@@ -705,9 +656,7 @@ begin
 end;
 $$;
 
--- -----------------------------------------------------------------------------
--- Product card: the one shape every product list returns.
--- -----------------------------------------------------------------------------
+-- The one shape every product list returns.
 create function private.product_card(p public.products)
 returns jsonb
 language sql
@@ -761,9 +710,6 @@ grant execute on function
   private.product_card(public.products)
 to anon, authenticated;
 
--- -----------------------------------------------------------------------------
--- catalog_home: the data-driven rails on the home screen.
--- -----------------------------------------------------------------------------
 create function public.catalog_home()
 returns jsonb
 language sql
@@ -806,9 +752,7 @@ $$;
 revoke all on function public.catalog_home() from public;
 grant execute on function public.catalog_home() to anon, authenticated;
 
--- -----------------------------------------------------------------------------
--- Storage: product images. Public read by URL (no listing policy); no client writes yet.
--- -----------------------------------------------------------------------------
+-- Product images: public read by URL (no listing policy); no client writes yet.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('product-images', 'product-images', true, 5242880, array['image/webp', 'image/jpeg', 'image/png'])
 -- Updated too, so a bucket that already exists (created by hand or by config.toml) matches.

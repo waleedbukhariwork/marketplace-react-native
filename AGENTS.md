@@ -193,7 +193,7 @@ The test is whether a careful reader would get something wrong without the comme
 - Prefer a better name, a type or a small function over a comment that explains unclear code.
 - Prop and export JSDoc only for a contract the type cannot express (units, null meaning, side effects, who must call it).
 - Never disable `comments/short`; shorten the comment instead.
-- SQL migrations follow the same rule in spirit: one short line on why per non-obvious statement; the security model sits once in the migration's opening comment.
+- SQL follows the same rule (not linted): at most two lines on why, no banners or section titles. A migration opens with at most two lines naming what it adds and pointing to docs/DATABASE.md, which holds the contract and the security model.
 
 ## Coding standards
 

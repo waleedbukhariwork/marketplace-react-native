@@ -1,15 +1,5 @@
--- =============================================================================
--- Electra Marketplace: wishlist
---
--- A buyer's saved products, private to them (plan B; ADR-036).
---   * Rows belong to the signed-in customer: `user_id` defaults to auth.uid(), is not
---     client-writable, and every policy compares it with (select auth.uid()).
---   * Only listed products can be saved; the price at save time is set by the server (for
---     "price dropped since you saved it"), never by the client.
---   * At most 200 items per buyer, enforced under a per-buyer lock so concurrent saves cannot
---     pass the limit.
---   * Saving an item that is already saved changes nothing and is not an error.
--- =============================================================================
+-- A buyer's saved products, private to them (ADR-036).
+-- Limits and security model: docs/DATABASE.md → Wishlist.
 
 create table public.wishlist_items (
   user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
@@ -103,10 +93,7 @@ create policy "wishlist_items: owner can remove"
   on public.wishlist_items for delete to authenticated
   using ((select auth.uid()) = user_id);
 
--- -----------------------------------------------------------------------------
--- list_wishlist: the caller's saved products, newest first (ADR-030 contract). A product that is
--- no longer listed comes back with `product: null`, so the buyer can still see and remove it.
--- -----------------------------------------------------------------------------
+-- A product no longer listed comes back as `product: null`, so the buyer can still remove it.
 create function public.list_wishlist(p_cursor text default null, p_limit integer default 20)
 returns jsonb
 language plpgsql

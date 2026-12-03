@@ -1,27 +1,9 @@
--- =============================================================================
--- Electra Marketplace: product search
---
--- Full-text search over listed products, typo correction and suggestions (plan B → Search,
--- ADR-034), and the listing functions it serves. Search is not a second listing pipeline:
--- `list_products` and `catalog_facets` take an optional query, so results use the same filters,
--- pagination contract (ADR-030) and app code as categories.
---
---   * `products.search_document` (trigger-maintained, `simple` config + unaccent, no stemming so
---     model names such as "a56" or "rtx 4050" stay intact): A title, B brand, C category names,
---     D spec values. Hyphens and slashes separate words ("rtx-4050" is "rtx 4050").
---   * `private.search_words`: every word of every listed product with a document count. It powers
---     typo correction and holds nothing a client cannot already read from listed products.
---   * Query text is split by the same parser as the documents, into at most 8 tokens of ASCII
---     letters and digits with inner dots ("6.1"), from its first 100 characters. Tokens become
---     quoted lexemes, so no client text is ever parsed as query syntax.
--- =============================================================================
+-- Full-text search, typo correction and suggestions over listed products (ADR-034).
+-- Tokenising, lexicon and security model: docs/DATABASE.md → Search.
 
 create extension if not exists pg_trgm with schema extensions;
 create extension if not exists unaccent with schema extensions;
 
--- -----------------------------------------------------------------------------
--- Search document on products
--- -----------------------------------------------------------------------------
 alter table public.products add column search_document tsvector not null default ''::tsvector;
 
 -- Whole-row reads in the catalog functions need every column; the document holds only public text.
@@ -90,9 +72,7 @@ create trigger products_search_document
   on public.products
   for each row execute function private.products_set_search_document();
 
--- -----------------------------------------------------------------------------
--- Lexicon of listed words, for typo correction
--- -----------------------------------------------------------------------------
+-- Lexicon of listed words, for typo correction.
 create table private.search_words (
   -- "C" collation so prefix lookups (`like 'gal%'`) use the primary key index.
   word text collate "C" primary key,
@@ -105,11 +85,8 @@ create index search_words_trgm_idx on private.search_words using gin (word exten
 alter table private.search_words enable row level security;
 revoke all on table private.search_words from public, anon, authenticated;
 
--- Keeps the lexicon equal to the words of listed products: a product contributes its words while
--- it is listed, so a hidden product's model name can never be offered as a correction.
--- Statement-level: the net change per word over the whole statement is applied one word at a time
--- in word order, so concurrent statements lock shared words in the same order and queue instead of
--- deadlocking, and each builds on the count the previous one committed.
+-- Keeps the lexicon equal to listed products' words, so a hidden model name is never offered.
+-- Applied word by word in order, so concurrent statements queue instead of deadlocking.
 create function private.products_sync_search_words()
 returns trigger
 language plpgsql
@@ -280,13 +257,8 @@ from public, anon, authenticated;
 -- Backfill any existing rows (none in a fresh database; the seed runs after migrations).
 update public.products set search_document = null;
 
--- -----------------------------------------------------------------------------
--- Query tokens: sanitised and (optionally) typo-corrected.
---
--- SECURITY DEFINER because it reads the private lexicon; it returns only words that listed
--- products contain. It is the only definer function `anon` may execute (ADR-029 extension,
--- ADR-034).
--- -----------------------------------------------------------------------------
+-- Definer: reads the private lexicon and returns only words listed products contain. The only
+-- definer function `anon` may execute (ADR-029 extension, ADR-034).
 create function private.search_query_tokens(p_query text, p_correct boolean)
 returns text[]
 language plpgsql
@@ -365,11 +337,7 @@ grant execute on function
   private.search_tsquery(text[])
 to anon, authenticated;
 
--- -----------------------------------------------------------------------------
--- list_products: filtered, sorted, keyset-paginated product cards, optionally searched.
--- Relevance has no stable keyset (ranks change as data changes), so its cursor is an offset,
--- capped at 400 rows (plan B → Pagination).
--- -----------------------------------------------------------------------------
+-- Relevance has no stable keyset, so its cursor is an offset capped at 400 rows.
 create function public.list_products(
   p_category_slug text default null,
   p_brand_slugs text[] default null,
@@ -588,11 +556,7 @@ begin
 end;
 $$;
 
--- -----------------------------------------------------------------------------
--- catalog_facets: filter options (brands, price range, filterable specs) over the scope
--- `list_products` searches. Without a category or a query there are no spec facets: they would
--- aggregate every spec value of the whole catalog on each call.
--- -----------------------------------------------------------------------------
+-- No spec facets without a category or query: they would aggregate the whole catalog per call.
 create function public.catalog_facets(
   p_category_slug text default null,
   p_query text default null,
@@ -672,10 +636,7 @@ as $$
   );
 $$;
 
--- -----------------------------------------------------------------------------
--- correct_search_query: what `list_products` actually searched for, when typo correction changed
--- the buyer's words; null when nothing changed. Backs "Showing results for … / Search instead".
--- -----------------------------------------------------------------------------
+-- What `list_products` searched for when typo correction changed the words; null otherwise.
 create function public.correct_search_query(p_query text)
 returns text
 language sql
@@ -691,11 +652,7 @@ as $$
   ) t;
 $$;
 
--- -----------------------------------------------------------------------------
--- search_suggestions: as-you-type completions (distinct product titles), the category with the
--- most matches (a scoped suggestion) and the top product cards, all drawn from the 200 most
--- popular matches so that a short query never ranks the whole catalog.
--- -----------------------------------------------------------------------------
+-- Drawn from the 200 most popular matches, so a short query never ranks the whole catalog.
 create function public.search_suggestions(p_query text)
 returns jsonb
 language plpgsql
