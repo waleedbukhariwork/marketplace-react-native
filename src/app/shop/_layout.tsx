@@ -6,13 +6,17 @@ import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 // Deep links into a shop screen open with the tabs underneath, so back always has somewhere to go.
 export const unstable_settings = { anchor: '(tabs)' }
 
-/** The tabs, with checkout and its address forms above them: the tab bar hides only there. */
+/** The tabs, with full-screen photos, checkout and its address forms above them. */
 export default function ShopLayout() {
 	const screenOptions = useStackScreenOptions()
 	const route = useAppRoute()
 	return (
 		<Stack screenOptions={screenOptions}>
 			<Stack.Screen name='(tabs)' options={{ headerShown: false }} />
+			<Stack.Screen
+				name='p/[slug]/photos'
+				options={{ presentation: 'fullScreenModal', animation: 'fade', headerShown: false }}
+			/>
 			{/* Account-only screens. UX only: their data is RLS-protected. */}
 			<Stack.Protected guard={route === 'customer'}>
 				<Stack.Screen name='checkout' />

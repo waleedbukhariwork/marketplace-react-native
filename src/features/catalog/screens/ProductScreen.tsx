@@ -174,6 +174,7 @@ function ProductDetailView({ product, variant, refreshError, refetch }: ProductD
 					productId={product.id}
 					title={product.title}
 					images={galleryImages(product.images, variant.id)}
+					onOpenPhoto={(index) => router.push(hrefs.productPhotos(product.slug, variant.id, index))}
 				/>
 
 				<View style={styles.section}>

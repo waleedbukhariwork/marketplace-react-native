@@ -76,6 +76,7 @@ const appRoutes = {
 	'shop/(tabs)/(account)/account/security': Stub('security screen'),
 	'shop/(tabs)/(account)/account/notifications': Stub('notifications screen'),
 	'shop/(tabs)/(account)/account/delete': Stub('delete account screen'),
+	'shop/p/[slug]/photos': Stub('photos screen'),
 	'shop/checkout': Stub('checkout screen'),
 	'shop/order-placed/[id]': Stub('order placed screen'),
 	'shop/addresses/new': Stub('new address screen'),
@@ -337,6 +338,20 @@ describe('protected navigation', () => {
 			const tabs = shopStack(app)?.routes[0]?.state
 			const wishlist = tabs?.routes.find((r) => r.name === '(wishlist)')
 			expect(wishlist?.state?.routes.map((r) => r.name)).toEqual(['wishlist', 'p/[slug]'])
+		})
+
+		it('opens a product’s photos above the tabs and closes back to the product', async () => {
+			setRoute('guest')
+			const app = await renderApp('/shop')
+			await act(async () => router.push('/shop/p/pixel-9'))
+			await act(async () => router.push('/shop/p/pixel-9/photos'))
+
+			expect(screen.getByText('photos screen')).toBeOnTheScreen()
+			expect(shopStack(app)?.routes.map((r) => r.name)).toEqual(['(tabs)', 'p/[slug]/photos'])
+
+			await act(async () => router.back())
+			expect(screen).toHavePathname('/shop/p/pixel-9')
+			expect(screen.getByText('product screen')).toBeOnTheScreen()
 		})
 
 		it('opens checkout above the tabs, so the tab bar hides there', async () => {

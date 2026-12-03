@@ -232,6 +232,14 @@ export function firstParam(value: string | string[] | undefined): string | undef
 	return Array.isArray(value) ? value[0] : value
 }
 
+const photoIndexSchema = z.coerce.number().int().min(0).max(appConfig.catalog.maxPhotoIndex)
+
+/** A zero-based photo position route param; the first photo when absent or malformed. */
+export function parsePhotoIndexParam(value: string | string[] | undefined): number {
+	const parsed = photoIndexSchema.safeParse(firstParam(value))
+	return parsed.success ? parsed.data : 0
+}
+
 /** A slug route param, or null when absent or malformed. */
 export function parseSlugParam(value: string | string[] | undefined): string | null {
 	const parsed = slugSchema.safeParse(firstParam(value))

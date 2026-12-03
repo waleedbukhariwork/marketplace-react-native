@@ -30,6 +30,11 @@ export const routes = {
 export const hrefs = {
 	category: (slug: string): Href => ({ pathname: '/shop/c/[slug]', params: { slug } }),
 	product: (slug: string): Href => ({ pathname: '/shop/p/[slug]', params: { slug } }),
+	/** The full-screen photos of the variant shown, opened at the photo with zero-based `index`. */
+	productPhotos: (slug: string, variantId: string, index: number): Href => ({
+		pathname: '/shop/p/[slug]/photos',
+		params: { slug, variant: variantId, photo: String(index) },
+	}),
 	/** The search screen starting from text the buyer already typed; empty search is `routes.shopSearch`. */
 	search: (query: string): Href => ({ pathname: routes.shopSearch, params: { q: query } }),
 	searchResults: ({ query, categorySlug }: { query: string; categorySlug?: string }): Href => ({

@@ -1,11 +1,9 @@
-import { useState } from 'react'
 import { FlatList, Pressable, StyleSheet, View } from 'react-native'
 
 import { Badge, RemoteImage } from '@/components/ui'
 import { copy, formatMessage } from '@/i18n'
 import { layout, radius, spacing, useThemedStyles, type Theme } from '@/theme'
 
-import { ImageViewer } from './ImageViewer'
 import { usePhotoPager } from './usePhotoPager'
 import type { ProductImage } from '../types'
 
@@ -15,12 +13,13 @@ export interface ProductGalleryProps {
 	productId: string
 	title: string
 	images: readonly ProductImage[]
+	/** Opens the full-screen photos at the zero-based `index`. */
+	onOpenPhoto: (index: number) => void
 }
 
-export function ProductGallery({ productId, title, images }: ProductGalleryProps) {
+export function ProductGallery({ productId, title, images, onOpenPhoto }: ProductGalleryProps) {
 	const styles = useThemedStyles(createStyles)
 	const { index, width, listProps } = usePhotoPager()
-	const [viewerIndex, setViewerIndex] = useState<number | null>(null)
 
 	const count = images.length
 	if (count === 0) {
@@ -50,7 +49,7 @@ export function ProductGallery({ productId, title, images }: ProductGalleryProps
 								count,
 							})}
 							accessibilityHint={t.openHint}
-							onPress={() => setViewerIndex(position)}
+							onPress={() => onOpenPhoto(position)}
 						>
 							<RemoteImage
 								sources={item.sources}
@@ -81,13 +80,6 @@ export function ProductGallery({ productId, title, images }: ProductGalleryProps
 						<View key={position} style={[styles.dot, position === current && styles.dotActive]} />
 					))}
 				</View>
-			) : null}
-			{viewerIndex !== null ? (
-				<ImageViewer
-					images={images}
-					startIndex={viewerIndex}
-					onClose={() => setViewerIndex(null)}
-				/>
 			) : null}
 		</View>
 	)

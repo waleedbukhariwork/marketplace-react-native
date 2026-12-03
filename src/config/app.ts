@@ -48,6 +48,8 @@ export const appConfig = {
 		recentlyViewedMax: 20,
 		imageMaxZoom: 3,
 		imageDoubleTapZoom: 2,
+		// Bounds a photo position taken from a link; galleries are far smaller.
+		maxPhotoIndex: 99,
 		// Mirrors the server's filter limits so a deep link cannot build a request it would reject.
 		maxBrandFilters: 20,
 		maxSpecFilters: 10,
