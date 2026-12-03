@@ -66,6 +66,12 @@ describe('toAppError', () => {
 		const result = toAppError({ code: '23505', message: 'duplicate key', details: 'x', hint: null })
 		expect(result.kind).toBe('database')
 		expect(result.userMessage).toBe(copy.errors.generic)
+		expect(result.status).toBeUndefined()
+	})
+
+	it('keeps the HTTP status of the PostgREST response it is given', () => {
+		const error = { code: '55000', message: 'not assigned', details: null, hint: null }
+		expect(toAppError(error, 500).status).toBe(500)
 	})
 
 	it('maps fetch TypeErrors to network', () => {

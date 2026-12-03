@@ -55,3 +55,40 @@ export const queryKeys = {
 		delivery: (cityId: string) => ['catalog', 'delivery', cityId] as const,
 	},
 } as const
+
+// Every fixed segment above; anything else (ids, search text, filters) is a value and never logged.
+const KEY_NAMES: ReadonlySet<string> = new Set([
+	'addresses',
+	'cards',
+	'cart',
+	'catalog',
+	'categories',
+	'checkout',
+	'cities',
+	'correction',
+	'counts',
+	'delivery',
+	'detail',
+	'facets',
+	'guest',
+	'home',
+	'ids',
+	'latest-active',
+	'list',
+	'notifications',
+	'orders',
+	'own',
+	'placed',
+	'preferences',
+	'product',
+	'profile',
+	'quote',
+	'suggestions',
+	'wishlist',
+])
+
+/** Names which request a key belongs to, e.g. `orders.latest-active`, without any of its values. */
+export function queryKeyLabel(key: readonly unknown[] | undefined): string | undefined {
+	const names = key?.filter((segment) => typeof segment === 'string' && KEY_NAMES.has(segment))
+	return names && names.length > 0 ? names.join('.') : undefined
+}

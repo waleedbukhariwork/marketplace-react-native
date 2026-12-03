@@ -4,12 +4,20 @@ import { copy } from '@/i18n'
 import { AppError, INVALID_RESPONSE_CODE, toAppError } from '@/lib/errors'
 
 /** Every Supabase call in a service goes through one of these, so all failures become AppErrors. */
-export function throwIfError(error: unknown): void {
-	if (error) throw toAppError(error)
+export function throwIfError(error: unknown, httpStatus?: number): void {
+	if (error) throw toAppError(error, httpStatus)
 }
 
-export function unwrap<T>({ data, error }: { data: T; error: unknown }): T {
-	throwIfError(error)
+export function unwrap<T>({
+	data,
+	error,
+	status,
+}: {
+	data: T
+	error: unknown
+	status?: number
+}): T {
+	throwIfError(error, status)
 	return data
 }
 
@@ -18,10 +26,10 @@ export function unwrap<T>({ data, error }: { data: T; error: unknown }): T {
  * server change surfaces as one reported error instead of a crash deep in the UI.
  */
 export function unwrapAs<S extends z.ZodType>(
-	response: { data: unknown; error: unknown },
+	response: { data: unknown; error: unknown; status?: number },
 	schema: S,
 ): z.output<S> {
-	throwIfError(response.error)
+	throwIfError(response.error, response.status)
 	const parsed = schema.safeParse(response.data)
 	if (!parsed.success) {
 		throw new AppError('Response did not match the expected shape', {

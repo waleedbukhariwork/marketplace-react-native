@@ -64,7 +64,7 @@ Sessions are stored with `expo-secure-store` (iOS Keychain, `WHEN_UNLOCKED`; And
 ## Data handling and logging
 
 - UI shows only mapped `userMessage`s, never raw Supabase/Postgres error text or stack traces.
-- `logger` prints only in development (an `AppError` as its kind and code). An optional reporter receives the error object itself, whose `cause` can hold server details such as a failing row, so the reporter must scrub it before sending; none is connected yet. Never log passwords, tokens, sessions or personal data.
+- `logger` prints only in development (an `AppError` as its kind, code and HTTP status, plus the request's fixed key name from `queryKeyLabel`, which drops every value such as user ids and search text). An optional reporter receives the error object itself, whose `cause` can hold server details such as a failing row, so the reporter must scrub it before sending; none is connected yet. Never log passwords, tokens, sessions or personal data.
 - Query cache is cleared on sign-out so one account's data cannot appear for the next.
 - Profiles store only name, account type and avatar URL. Email remains solely in `auth.users`.
 

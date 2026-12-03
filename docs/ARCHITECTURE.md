@@ -220,7 +220,7 @@ One pipeline for every failure:
 2. `toAppError(unknown)` maps Supabase Auth codes, Postgrest codes (`42501` → authorization), fetch `TypeError`s (→ network) and anything else (→ unexpected) to `AppError { kind, userMessage, code, status, cause }`.
 3. All user-facing error copy lives in the copy catalog (`copy.errors` in `src/i18n/en.ts`).
 4. UI renders `getErrorMessage(error)` via `InlineMessage` (forms), `ErrorState` (screens) or `QueryStateView` (query-backed views). Raw backend text is never shown.
-5. Logging is centralized: TanStack's `QueryCache`/`MutationCache` `onError` reports only `unexpected`/`database` errors through `logger`; `RootErrorBoundary` catches render crashes. `setErrorReporter` is the single hook for Sentry.
+5. Logging is centralized: TanStack's `QueryCache`/`MutationCache` `onError` reports only `unexpected`/`database` errors through `logger`, with the request named by `queryKeyLabel` (the key's fixed segments such as `orders.latest-active`, never its ids or search text; `mutation` for an unkeyed mutation) and, for PostgREST errors, the response's HTTP status; `RootErrorBoundary` catches render crashes. `setErrorReporter` is the single hook for Sentry.
 
 ## Forms
 

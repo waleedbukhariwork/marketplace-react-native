@@ -117,7 +117,8 @@ function isNetworkFailure(error: unknown): error is TypeError {
 	return error instanceof TypeError && /network|fetch/i.test(error.message)
 }
 
-export function toAppError(error: unknown): AppError {
+/** `httpStatus` is the PostgREST response's status: a PostgREST error does not carry it. */
+export function toAppError(error: unknown, httpStatus?: number): AppError {
 	if (error instanceof AppError) return error
 
 	if (isAuthRetryableFetchError(error)) {
@@ -149,6 +150,7 @@ export function toAppError(error: unknown): AppError {
 			kind: mapped?.kind ?? 'database',
 			userMessage: mapped?.userMessage ?? copy.errors.generic,
 			code: error.code,
+			status: httpStatus,
 			subjectId: subjectIdOf(error),
 			cause: error,
 		})

@@ -17,4 +17,11 @@ describe('Supabase result helpers', () => {
 			throwIfError({ code: '42501', message: 'rls', details: null, hint: null }),
 		).toThrow(expect.objectContaining({ kind: 'authorization' }))
 	})
+
+	it('keeps the response status on database errors', () => {
+		const error = { code: '55000', message: 'not assigned', details: null, hint: null }
+		expect(() => unwrap({ data: null, error, status: 500 })).toThrow(
+			expect.objectContaining({ kind: 'database', code: '55000', status: 500 }),
+		)
+	})
 })
