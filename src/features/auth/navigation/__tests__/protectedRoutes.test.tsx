@@ -62,21 +62,24 @@ const appRoutes = {
 	'(recovery)/new-password': Stub('new password screen'),
 	'shop/_layout': require('@/app/shop/_layout'),
 	'shop/(tabs)/_layout': () => <Slot />,
-	'shop/(tabs)/index': Stub('shop home'),
-	'shop/(tabs)/account': Stub('account tab'),
-	'shop/(tabs)/wishlist': Stub('wishlist tab'),
-	'shop/categories': Stub('categories screen'),
+	'shop/(tabs)/(home,wishlist,cart,account)/_layout': require('@/app/shop/(tabs)/(home,wishlist,cart,account)/_layout'),
+	'shop/(tabs)/(home)/index': Stub('shop home'),
+	'shop/(tabs)/(wishlist)/wishlist': Stub('wishlist tab'),
+	'shop/(tabs)/(cart)/cart': Stub('cart tab'),
+	'shop/(tabs)/(account)/account': Stub('account tab'),
+	'shop/(tabs)/(home,wishlist,cart,account)/categories': Stub('categories screen'),
+	'shop/(tabs)/(home,wishlist,cart,account)/p/[slug]': Stub('product screen'),
+	'shop/(tabs)/(account)/orders/index': Stub('orders screen'),
+	'shop/(tabs)/(account)/orders/[id]': Stub('order detail screen'),
+	'shop/(tabs)/(account)/addresses/index': Stub('addresses screen'),
+	'shop/(tabs)/(account)/account/profile': Stub('profile screen'),
+	'shop/(tabs)/(account)/account/security': Stub('security screen'),
+	'shop/(tabs)/(account)/account/notifications': Stub('notifications screen'),
+	'shop/(tabs)/(account)/account/delete': Stub('delete account screen'),
 	'shop/checkout': Stub('checkout screen'),
 	'shop/order-placed/[id]': Stub('order placed screen'),
-	'shop/addresses/index': Stub('addresses screen'),
 	'shop/addresses/new': Stub('new address screen'),
 	'shop/addresses/[id]': Stub('edit address screen'),
-	'shop/orders/index': Stub('orders screen'),
-	'shop/orders/[id]': Stub('order detail screen'),
-	'shop/account/profile': Stub('profile screen'),
-	'shop/account/security': Stub('security screen'),
-	'shop/account/notifications': Stub('notifications screen'),
-	'shop/account/delete': Stub('delete account screen'),
 	'vendor/_layout': require('@/app/vendor/_layout'),
 	'vendor/index': Stub('vendor home'),
 	'account-issue': Stub('account issue'),
@@ -105,18 +108,19 @@ describe('protected navigation', () => {
 	})
 
 	it.each([
-		'/shop/checkout',
-		'/shop/addresses',
-		'/shop/orders',
-		'/shop/orders/4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c',
-		'/shop/account/profile',
-		'/shop/account/security',
-		'/shop/account/notifications',
-		'/shop/account/delete',
-	])('keeps guests out of the account-only screen %s', async (path) => {
+		['/shop/checkout', '/shop'],
+		// Account screens live in the Account tab, so a guest lands on its sign-in prompt.
+		['/shop/addresses', '/shop/account'],
+		['/shop/orders', '/shop/account'],
+		['/shop/orders/4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c', '/shop/account'],
+		['/shop/account/profile', '/shop/account'],
+		['/shop/account/security', '/shop/account'],
+		['/shop/account/notifications', '/shop/account'],
+		['/shop/account/delete', '/shop/account'],
+	])('keeps guests out of the account-only screen %s', async (path, landing) => {
 		setRoute('guest')
 		await renderApp(path)
-		expect(screen).toHavePathname('/shop')
+		expect(screen).toHavePathname(landing)
 		expect(screen.queryByText('checkout screen')).toBeNull()
 		expect(screen.queryByText('addresses screen')).toBeNull()
 		expect(screen.queryByText('orders screen')).toBeNull()
@@ -313,8 +317,45 @@ describe('protected navigation', () => {
 		expect(screen.getByText('delete account screen')).toBeOnTheScreen()
 
 		await act(async () => setRoute('guest'))
-		expect(screen).toHavePathname('/shop')
+		expect(screen).toHavePathname('/shop/account')
+		expect(screen.getByText('account tab')).toBeOnTheScreen()
 		expect(screen.queryByText('delete account screen')).toBeNull()
+	})
+
+	describe('tabs', () => {
+		const shopStack = (app: Awaited<ReturnType<typeof renderApp>>) =>
+			app.getRouterState()?.routes[0]?.state?.routes.find((r) => r.name === 'shop')?.state
+
+		it('opens a product inside the current tab, keeping the tab bar', async () => {
+			setRoute('guest')
+			const app = await renderApp('/shop/wishlist')
+			await act(async () => router.push('/shop/p/pixel-9'))
+
+			expect(screen).toHavePathname('/shop/p/pixel-9')
+			expect(screen.getByText('product screen')).toBeOnTheScreen()
+			expect(shopStack(app)?.routes.map((r) => r.name)).toEqual(['(tabs)'])
+			const tabs = shopStack(app)?.routes[0]?.state
+			const wishlist = tabs?.routes.find((r) => r.name === '(wishlist)')
+			expect(wishlist?.state?.routes.map((r) => r.name)).toEqual(['wishlist', 'p/[slug]'])
+		})
+
+		it('opens checkout above the tabs, so the tab bar hides there', async () => {
+			setRoute('customer')
+			const app = await renderApp('/shop/cart')
+			await act(async () => router.push(routes.shopCheckout))
+
+			expect(screen.getByText('checkout screen')).toBeOnTheScreen()
+			expect(shopStack(app)?.routes.map((r) => r.name)).toEqual(['(tabs)', 'checkout'])
+		})
+
+		it('opens orders in the Account tab from another tab', async () => {
+			setRoute('customer')
+			await renderApp('/shop')
+			await act(async () => router.navigate(routes.shopOrders))
+
+			expect(screen).toHavePathname('/shop/orders')
+			expect(screen.getByText('orders screen')).toBeOnTheScreen()
+		})
 	})
 
 	it('clears browsing history and device cart lines when a signed-in session ends', async () => {

@@ -25,7 +25,7 @@ import type { OrderDetail, OrderItem } from '../types'
 
 const t = copy.orders.detail
 
-/** Account-only (guarded in the shop layout); `get_order` is null for another buyer's order. */
+/** Account-only (guarded in the Account tab's stack); `get_order` is null for another buyer's order. */
 export function OrderDetailScreen() {
 	const params = useLocalSearchParams<{ id?: string }>()
 	const orderId = z.uuid().safeParse(params.id).data ?? null

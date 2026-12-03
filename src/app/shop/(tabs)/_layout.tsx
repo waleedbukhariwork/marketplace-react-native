@@ -11,15 +11,15 @@ export default function ShopTabsLayout() {
 	const cartCount = useCartCount()
 	return (
 		<NativeTabs tintColor={colors.primary}>
-			<NativeTabs.Trigger name='index'>
+			<NativeTabs.Trigger name='(home)'>
 				<NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md='home' />
 				<NativeTabs.Trigger.Label>{t.home}</NativeTabs.Trigger.Label>
 			</NativeTabs.Trigger>
-			<NativeTabs.Trigger name='wishlist'>
+			<NativeTabs.Trigger name='(wishlist)'>
 				<NativeTabs.Trigger.Icon sf={{ default: 'heart', selected: 'heart.fill' }} md='favorite' />
 				<NativeTabs.Trigger.Label>{t.wishlist}</NativeTabs.Trigger.Label>
 			</NativeTabs.Trigger>
-			<NativeTabs.Trigger name='cart'>
+			<NativeTabs.Trigger name='(cart)'>
 				<NativeTabs.Trigger.Icon
 					sf={{ default: 'cart', selected: 'cart.fill' }}
 					md='shopping_cart'
@@ -29,7 +29,7 @@ export default function ShopTabsLayout() {
 					{formatBadgeCount(cartCount)}
 				</NativeTabs.Trigger.Badge>
 			</NativeTabs.Trigger>
-			<NativeTabs.Trigger name='account'>
+			<NativeTabs.Trigger name='(account)'>
 				<NativeTabs.Trigger.Icon sf={{ default: 'person', selected: 'person.fill' }} md='person' />
 				<NativeTabs.Trigger.Label>{t.account}</NativeTabs.Trigger.Label>
 			</NativeTabs.Trigger>
