@@ -167,12 +167,18 @@ if (!existsSync(CHROME)) {
 	throw new Error(`Chrome not found at ${CHROME}. Set CHROME_PATH.`)
 }
 
+function glyphFor(leaf) {
+	const glyph = GLYPHS[leaf.icon]
+	if (!glyph) throw new Error(`No placeholder glyph for icon "${leaf.icon}" (${leaf.name})`)
+	return glyph
+}
+
 const pool = catalog.categories.flatMap((top) =>
 	top.children.flatMap((leaf) =>
 		leaf.images.map((key) => ({
 			key,
 			label: leaf.name,
-			glyph: GLYPHS[leaf.icon] ?? GLYPHS.phones,
+			glyph: glyphFor(leaf),
 		})),
 	),
 )
