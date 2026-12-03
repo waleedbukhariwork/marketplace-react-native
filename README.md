@@ -74,6 +74,7 @@ Restart with `pnpm start --clear` after changing env values.
 4. **Authentication → Policies / Password**: minimum length **8**, require **letters and digits** (matches client validation).
    Password changes: turn **on** the setting that requires the current password to update a password, and turn **off** "Secure password change" (the 24-hour reauthentication), matching `supabase/config.toml` (`require_current_password = true`, `secure_password_change = false`; ADR-042). Without the first, the server does not check the current password; with the second on, buyers signed in for more than a day cannot change their password in the app.
 5. **Production email**: the built-in sender is limited to 2 emails per hour for the whole project. Configure custom SMTP (Authentication → Emails → SMTP) before real users sign up, then review **Authentication → Rate Limits** (emails per hour, token verifications). The app's 60-second resend cooldown mirrors Supabase's per-user email interval.
+6. **Account deletion** (ADR-043): after the migrations, check once in the SQL editor that `postgres` may delete from `auth.users` (`select has_table_privilege('postgres', 'auth.users', 'delete')` returns `true`); `delete_account` runs as that role. Publish a web page where people can request deletion without the app, and enter its URL in Play Console → App content → Data safety (account deletion web link).
 
 ## Local development
 
