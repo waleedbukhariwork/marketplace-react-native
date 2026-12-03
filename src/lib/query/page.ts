@@ -39,8 +39,3 @@ export function pageSchema<Item extends z.ZodType>(item: Item) {
 			nextCursor: next_cursor,
 		}))
 }
-
-export function clampPageSize(size: number): number {
-	if (!Number.isFinite(size)) return appConfig.pagination.pageSize
-	return Math.min(Math.max(Math.trunc(size), 1), appConfig.pagination.maxPageSize)
-}

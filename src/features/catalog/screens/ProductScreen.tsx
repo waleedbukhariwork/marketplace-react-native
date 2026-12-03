@@ -48,7 +48,7 @@ import { useProduct } from '../hooks/useCatalog'
 import { useCities, useDeliveryEstimate } from '../hooks/useDelivery'
 import { parseSlugParam } from '../schemas/catalogSchemas'
 import { galleryImages, parseVariantParam, resolveVariant } from '../schemas/variantSelection'
-import type { CategoryRef, ProductCard, ProductDetail } from '../types'
+import type { CategoryRef, ProductDetail } from '../types'
 
 const t = copy.catalog.product
 
@@ -141,8 +141,6 @@ function ProductDetailView({
 			(error: unknown) => logger.error('Share sheet failed', error),
 		)
 	}
-
-	const openProduct = (card: ProductCard) => router.push(hrefs.product(card.slug))
 
 	return (
 		<View style={styles.root}>
@@ -245,7 +243,7 @@ function ProductDetailView({
 					</View>
 				) : null}
 
-				<ProductRail title={t.similar} products={product.similar} onPressProduct={openProduct} />
+				<ProductRail title={t.similar} products={product.similar} />
 			</ScrollView>
 
 			<View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>

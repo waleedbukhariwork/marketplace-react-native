@@ -183,12 +183,12 @@ export function useCartActions() {
 
 	return {
 		/** Resolves once the cart holds the line; rejects with an AppError the UI can show. */
-		add: async (variantId: string, quantity = 1): Promise<void> => {
+		add: async (variantId: string): Promise<void> => {
 			if (isGuest) {
-				if (!addGuestLine(variantId, quantity)) throw cartFull()
+				if (!addGuestLine(variantId, 1)) throw cartFull()
 				return
 			}
-			await send({ kind: 'add', variantId, quantity })
+			await send({ kind: 'add', variantId, quantity: 1 })
 		},
 		/** 0 removes the line. */
 		setQuantity: async (variantId: string, quantity: number): Promise<void> => {

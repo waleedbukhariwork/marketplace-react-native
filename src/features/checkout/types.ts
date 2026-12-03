@@ -1,8 +1,6 @@
 import type { AddressSnapshot } from '@/features/addresses/types'
 import type { Cart } from '@/features/cart/types'
-import type { WarrantyType } from '@/features/catalog/types'
 import type { CurrencyCode } from '@/i18n'
-import type { Database } from '@/lib/supabase/database.types'
 
 /** Why an order cannot be placed yet (from `checkout_quote`). */
 export type CheckoutBlocker =
@@ -11,12 +9,9 @@ export type CheckoutBlocker =
 /** One seller's share of the order: it ships, and is paid for, separately. */
 export interface CheckoutPackage {
 	store: { id: string; name: string }
-	variantIds: string[]
-	itemCount: number
 	subtotalMinor: number
 	/** The checkout's delivery fee is collected with the first package; the others carry 0. */
 	deliveryFeeMinor: number
-	codAmountMinor: number
 	earliestDate: string | null
 	latestDate: string | null
 }
@@ -27,25 +22,18 @@ export interface CheckoutQuote {
 	cart: Cart
 	packages: CheckoutPackage[]
 	payment: {
-		codAvailable: boolean
 		openCodCheckouts: number
-		maxOpenCodCheckouts: number
 		maxCodTotalMinor: number
 	}
 	canPlace: boolean
 	blocker: CheckoutBlocker | null
 }
 
-export type OrderStatus = Database['public']['Enums']['order_status']
-
 /** A line as it was ordered (a snapshot: later listing changes never alter it). */
 export interface PlacedItem {
 	id: string
-	variantId: string
 	title: string
-	brand: string | null
 	optionValues: string[]
-	warranty: { type: WarrantyType; months: number }
 	unitPriceMinor: number
 	quantity: number
 	lineTotalMinor: number
@@ -54,7 +42,6 @@ export interface PlacedItem {
 export interface PlacedOrder {
 	id: string
 	number: string
-	status: OrderStatus
 	store: { id: string; name: string }
 	subtotalMinor: number
 	deliveryFeeMinor: number
@@ -67,7 +54,6 @@ export interface PlacedOrder {
 
 export interface PlacedCheckout {
 	id: string
-	placedAt: string
 	address: AddressSnapshot
 	subtotalMinor: number
 	deliveryFeeMinor: number

@@ -1,4 +1,4 @@
-import type { CityRef, ProductCard } from '@/features/catalog/types'
+import type { ProductCard } from '@/features/catalog/types'
 import type { CurrencyCode } from '@/i18n'
 
 /**
@@ -18,7 +18,6 @@ export interface CartLine {
 	/** Price when first added (signed-in carts only), for "price changed" notices. */
 	addedPriceMinor: number | null
 	lineTotalMinor: number
-	optionNames: string[]
 	optionValues: string[]
 	/** Null once the product is no longer sold. */
 	product: ProductCard | null
@@ -26,13 +25,9 @@ export interface CartLine {
 }
 
 export interface CartDelivery {
-	city: CityRef
-	earliestDate: string
-	latestDate: string
 	/** What this cart pays: 0 once the subtotal reaches the free-delivery threshold. */
 	chargedFeeMinor: number
 	freeOverMinor: number | null
-	codAvailable: boolean
 }
 
 /** Every amount is computed by the server; the app only displays it. */

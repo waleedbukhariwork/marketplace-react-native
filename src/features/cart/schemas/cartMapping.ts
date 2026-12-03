@@ -16,7 +16,6 @@ export function toCart(row: CartRow, imageUrl: ImageUrlBuilder): Cart {
 			compareAtMinor: line.compare_at_minor,
 			addedPriceMinor: line.added_price_minor,
 			lineTotalMinor: line.line_total_minor,
-			optionNames: line.option_names ?? [],
 			optionValues: line.option_values ?? [],
 			product: line.product ? toProductCard(line.product, imageUrl) : null,
 			store: line.store,
@@ -26,12 +25,8 @@ export function toCart(row: CartRow, imageUrl: ImageUrlBuilder): Cart {
 		currency: row.currency,
 		delivery: row.delivery
 			? {
-					city: row.delivery.city,
-					earliestDate: row.delivery.min_date,
-					latestDate: row.delivery.max_date,
 					chargedFeeMinor: row.delivery.charged_fee_minor,
 					freeOverMinor: row.delivery.free_over_minor,
-					codAvailable: row.delivery.cod_available,
 				}
 			: null,
 		totalMinor: row.total_minor,

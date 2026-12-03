@@ -65,7 +65,6 @@ const lineFor = (variantId: string, overrides: Partial<CartLine> = {}): CartLine
 	compareAtMinor: null,
 	addedPriceMinor: 100000,
 	lineTotalMinor: 200000,
-	optionNames: [],
 	optionValues: [],
 	product: null,
 	store: null,
@@ -86,9 +85,7 @@ function quoteFor(addressId: string, overrides: Partial<CheckoutQuote> = {}): Ch
 		},
 		packages: [],
 		payment: {
-			codAvailable: true,
 			openCodCheckouts: 0,
-			maxOpenCodCheckouts: 3,
 			maxCodTotalMinor: 50_000_000,
 		},
 		canPlace: true,

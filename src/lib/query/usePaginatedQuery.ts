@@ -11,25 +11,17 @@ import { useEffect, useEffectEvent, useMemo } from 'react'
 import { appConfig } from '@/config/app'
 import { toAppError } from '@/lib/errors'
 
-import {
-	clampPageSize,
-	INVALID_CURSOR_CODE,
-	type Page,
-	type PageCursor,
-	type PageRequest,
-} from './page'
+import { INVALID_CURSOR_CODE, type Page, type PageCursor, type PageRequest } from './page'
 import { useRefresh } from './useRefresh'
 
 /** `loading` includes waiting for connectivity; `ready` means at least one page, maybe empty. */
 export type PaginatedStatus = 'idle' | 'loading' | 'error' | 'ready'
 
 export interface PaginatedQueryOptions<T> {
-	/** From `queryKeys`; the page size is appended so different sizes never share pages. */
 	queryKey: QueryKey
 	fetchPage: (request: PageRequest) => Promise<Page<T>>
 	/** Stable identity used for de-duplication and list keys. Define it outside the component. */
 	getItemKey: (item: T) => string
-	pageSize?: number
 	enabled?: boolean
 	staleTime?: number
 }
@@ -71,24 +63,19 @@ function isInvalidCursor(error: unknown): boolean {
 	return Boolean(error) && toAppError(error).code === INVALID_CURSOR_CODE
 }
 
-/**
- * The one pagination state machine. Every paginated list, whether it scrolls infinitely or
- * shows "Show more", reads through this hook and renders through `PaginatedList`.
- */
+/** The one pagination state machine: every paginated list reads it through `PaginatedList`. */
 export function usePaginatedQuery<T>({
 	queryKey,
 	fetchPage,
 	getItemKey,
-	pageSize = appConfig.pagination.pageSize,
 	enabled = true,
 	staleTime,
 }: PaginatedQueryOptions<T>): PaginatedQuery<T> {
 	const queryClient = useQueryClient()
-	const limit = clampPageSize(pageSize)
-	const key = [...queryKey, { limit }]
+	const limit = appConfig.pagination.pageSize
 
 	const query = useInfiniteQuery({
-		queryKey: key,
+		queryKey,
 		queryFn: ({ pageParam, signal }) => fetchPage({ cursor: pageParam, limit, signal }),
 		initialPageParam: null as PageCursor | null,
 		// An empty page ends the list even if a cursor came back, so a server fault cannot loop.
@@ -105,7 +92,7 @@ export function usePaginatedQuery<T>({
 	const restartWhenStale = useEffectEvent(() => {
 		if (!enabled || !query.isStale || query.isFetching || !query.data) return
 		if (!focusManager.isFocused() || !onlineManager.isOnline()) return
-		queryClient.setQueryData<Pages<T>>(key, firstPageOnly)
+		queryClient.setQueryData<Pages<T>>(queryKey, firstPageOnly)
 		void query.refetch()
 	})
 	useEffect(() => {
@@ -138,7 +125,7 @@ export function usePaginatedQuery<T>({
 	// Restart from the first page: re-walking every old cursor is slow and can skip or repeat rows
 	// that moved since they were loaded.
 	const { refreshing: isRefreshing, refresh } = useRefresh(() => {
-		queryClient.setQueryData<Pages<T>>(key, firstPageOnly)
+		queryClient.setQueryData<Pages<T>>(queryKey, firstPageOnly)
 		return query.refetch()
 	})
 

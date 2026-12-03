@@ -53,29 +53,21 @@ export function useCategory(slug: string | null) {
 	})
 }
 
-export function useProductList(
-	filters: ProductListFilters,
-	{ enabled = true }: { enabled?: boolean } = {},
-): PaginatedQuery<ProductCard> {
+export function useProductList(filters: ProductListFilters): PaginatedQuery<ProductCard> {
 	return usePaginatedQuery({
 		queryKey: queryKeys.catalog.list(filters),
 		fetchPage: (request) => listProducts(filters, request),
 		getItemKey: productKey,
 		staleTime: appConfig.catalog.listStaleTimeMs,
-		enabled,
 	})
 }
 
-export function useCatalogFacets(
-	{ categorySlug, query, exactQuery }: FacetScope,
-	{ enabled = true }: { enabled?: boolean } = {},
-) {
+export function useCatalogFacets({ categorySlug, query, exactQuery }: FacetScope) {
 	const scope = { categorySlug, query, exactQuery }
 	return useQuery({
 		queryKey: queryKeys.catalog.facets(scope),
 		queryFn: ({ signal }) => getCatalogFacets(scope, signal),
 		staleTime: appConfig.catalog.facetsStaleTimeMs,
-		enabled,
 	})
 }
 

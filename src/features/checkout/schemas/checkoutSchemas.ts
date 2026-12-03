@@ -57,18 +57,13 @@ export function toCheckoutQuote(row: CheckoutQuoteRow, imageUrl: ImageUrlBuilder
 		cart: toCart(row.cart, imageUrl),
 		packages: row.packages.map((pkg) => ({
 			store: pkg.store,
-			variantIds: pkg.variant_ids,
-			itemCount: pkg.item_count,
 			subtotalMinor: pkg.subtotal_minor,
 			deliveryFeeMinor: pkg.delivery_fee_minor,
-			codAmountMinor: pkg.cod_amount_minor,
 			earliestDate: pkg.min_date,
 			latestDate: pkg.max_date,
 		})),
 		payment: {
-			codAvailable: row.payment.cod_available,
 			openCodCheckouts: row.payment.open_cod_checkouts,
-			maxOpenCodCheckouts: row.payment.max_open_cod_checkouts,
 			maxCodTotalMinor: row.payment.max_cod_total_minor,
 		},
 		canPlace: row.can_place,
@@ -122,7 +117,6 @@ export type PlacedCheckoutRow = z.infer<typeof placedCheckoutRowSchema>
 export function toPlacedCheckout(row: PlacedCheckoutRow): PlacedCheckout {
 	return {
 		id: row.id,
-		placedAt: row.placed_at,
 		address: toAddressSnapshot(row.address),
 		subtotalMinor: row.subtotal_minor,
 		deliveryFeeMinor: row.delivery_fee_minor,
@@ -131,7 +125,6 @@ export function toPlacedCheckout(row: PlacedCheckoutRow): PlacedCheckout {
 		orders: row.orders.map((order) => ({
 			id: order.id,
 			number: order.number,
-			status: order.status,
 			store: order.store,
 			subtotalMinor: order.subtotal_minor,
 			deliveryFeeMinor: order.delivery_fee_minor,
@@ -140,11 +133,8 @@ export function toPlacedCheckout(row: PlacedCheckoutRow): PlacedCheckout {
 			latestDate: order.max_date,
 			items: order.items.map((item) => ({
 				id: item.id,
-				variantId: item.variant_id,
 				title: item.title,
-				brand: item.brand,
 				optionValues: item.option_values,
-				warranty: { type: item.warranty_type, months: item.warranty_months },
 				unitPriceMinor: item.unit_price_minor,
 				quantity: item.quantity,
 				lineTotalMinor: item.line_total_minor,

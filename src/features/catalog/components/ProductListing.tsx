@@ -1,11 +1,10 @@
-import { router } from 'expo-router'
-import { useState, type ReactElement, type ReactNode } from 'react'
+import { useState, type ReactElement } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { PaginatedList } from '@/components/shared/PaginatedList'
 import { Button, type EmptyStateProps } from '@/components/ui'
-import { hrefs } from '@/config/routes'
+import { WishlistButton } from '@/features/wishlist/components/WishlistButton'
 import { copy } from '@/i18n'
 import { spacing } from '@/theme'
 
@@ -15,7 +14,7 @@ import { ListingToolbar } from './ListingToolbar'
 import { ProductGridSkeleton } from './ProductGridSkeleton'
 import { ProductTile } from './ProductTile'
 import { useCatalogFacets, useProductList } from '../hooks/useCatalog'
-import type { ProductCard, ProductListFilters } from '../types'
+import type { ProductListFilters } from '../types'
 
 const t = copy.catalog.listing
 const GRID_COLUMNS = 2
@@ -32,9 +31,6 @@ export interface ProductListingProps {
 	/** Nothing to show and nothing applied that could be removed. */
 	empty: EmptyStateProps
 	errorTitle: string
-	enabled?: boolean
-	/** An action over each tile's photo (the wishlist heart). */
-	renderTileAccessory?: (product: ProductCard) => ReactNode
 }
 
 /**
@@ -49,20 +45,17 @@ export function ProductListing({
 	scopeChips = [],
 	empty,
 	errorTitle,
-	enabled = true,
-	renderTileAccessory,
 }: ProductListingProps) {
 	const insets = useSafeAreaInsets()
 	const [filtersOpen, setFiltersOpen] = useState(false)
-	const products = useProductList(filters, { enabled })
-	const facets = useCatalogFacets(filters, { enabled })
+	const products = useProductList(filters)
+	const facets = useCatalogFacets(filters)
 	const filterChips = appliedFilters(filters, facets.data)
 
 	return (
 		<View style={styles.root}>
 			<PaginatedList
 				query={products}
-				mode='infinite'
 				numColumns={GRID_COLUMNS}
 				errorTitle={errorTitle}
 				header={
@@ -104,8 +97,7 @@ export function ProductListing({
 					<View style={styles.cell}>
 						<ProductTile
 							product={product}
-							onPress={() => router.push(hrefs.product(product.slug))}
-							accessory={renderTileAccessory?.(product)}
+							accessory={<WishlistButton product={product} appearance='overlay' />}
 						/>
 					</View>
 				)}

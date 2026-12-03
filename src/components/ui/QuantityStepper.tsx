@@ -5,9 +5,11 @@ import { radius, spacing, useThemedStyles, type Theme } from '@/theme'
 import { AppText } from './AppText'
 import { IconButton } from './IconButton'
 
+// 0 is reached only through Remove, never by stepping down.
+const MIN = 1
+
 export interface QuantityStepperProps {
 	value: number
-	min?: number
 	max: number
 	onChange: (next: number) => void
 	/** Announced name of the control, e.g. "Quantity of Galaxy A56". */
@@ -20,7 +22,6 @@ export interface QuantityStepperProps {
 /** One adjustable control for screen readers (swipe up or down) with its value and limits. */
 export function QuantityStepper({
 	value,
-	min = 1,
 	max,
 	onChange,
 	accessibilityLabel,
@@ -29,7 +30,7 @@ export function QuantityStepper({
 	disabled = false,
 }: QuantityStepperProps) {
 	const styles = useThemedStyles(createStyles)
-	const canDecrease = !disabled && value > min
+	const canDecrease = !disabled && value > MIN
 	const canIncrease = !disabled && value < max
 
 	const onAction = ({ nativeEvent }: AccessibilityActionEvent) => {
@@ -43,7 +44,7 @@ export function QuantityStepper({
 			accessible
 			accessibilityRole='adjustable'
 			accessibilityLabel={accessibilityLabel}
-			accessibilityValue={{ min, max, now: value }}
+			accessibilityValue={{ min: MIN, max, now: value }}
 			accessibilityState={{ disabled }}
 			accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
 			onAccessibilityAction={onAction}

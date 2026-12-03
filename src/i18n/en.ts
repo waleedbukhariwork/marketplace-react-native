@@ -1,7 +1,6 @@
 export const en = {
 	app: {
 		name: 'Electra',
-		tagline: 'The marketplace for genuine electronics, from trusted sellers across Pakistan.',
 	},
 	common: {
 		loading: 'Loading',
@@ -52,11 +51,8 @@ export const en = {
 		range: '{start} – {end}',
 	},
 	pagination: {
-		loading: 'Loading',
 		loadingMore: 'Loading more',
-		showMore: 'Show more',
 		offlineMore: 'You’re offline. More will load when you reconnect.',
-		end: 'You’ve reached the end',
 	},
 	ui: {
 		priceWithCompareAt: '{price}, was {compareAt}, {percent}% off',
@@ -318,7 +314,6 @@ export const en = {
 			accessibility: 'Rated {rating} out of 5 from {count} ratings',
 			accessibilityOne: 'Rated {rating} out of 5 from 1 rating',
 		},
-		productAccessibility: '{title}, {price}',
 		search: {
 			placeholder: 'Search phones, laptops, brands',
 			fieldLabel: 'Search Electra',
@@ -485,8 +480,6 @@ export const en = {
 		unavailableDescription: 'The seller stopped selling this item.',
 		removeUnavailable: 'Remove',
 		removeUnavailableLabel: 'Remove unavailable item from wishlist',
-		count: '{count} saved items',
-		countOne: '1 saved item',
 	},
 	cart: {
 		title: 'Cart',
@@ -529,7 +522,6 @@ export const en = {
 		added: 'Added to cart',
 		viewCart: 'View cart',
 		outOfStock: 'Out of stock',
-		addFailedTitle: 'Couldn’t add to cart',
 	},
 	account: {
 		title: 'Account',
@@ -569,7 +561,6 @@ export const en = {
 			confirm: 'Delete',
 			cancel: 'Cancel',
 		},
-		actionFailedTitle: 'Couldn’t update your addresses',
 		form: {
 			newTitle: 'New address',
 			editTitle: 'Edit address',

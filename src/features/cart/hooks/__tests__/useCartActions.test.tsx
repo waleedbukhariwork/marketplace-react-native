@@ -36,7 +36,6 @@ const line: CartLine = {
 	compareAtMinor: null,
 	addedPriceMinor: 100000,
 	lineTotalMinor: 200000,
-	optionNames: [],
 	optionValues: [],
 	product: null,
 	store: null,

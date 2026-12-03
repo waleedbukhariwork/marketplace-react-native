@@ -9,11 +9,10 @@ import type { ProductCard } from '../types'
 export interface ProductRailProps {
 	title: string
 	products: readonly ProductCard[]
-	onPressProduct: (product: ProductCard) => void
 }
 
 /** A short, fixed-size horizontal row (home sections). Never paginated. */
-export function ProductRail({ title, products, onPressProduct }: ProductRailProps) {
+export function ProductRail({ title, products }: ProductRailProps) {
 	if (products.length === 0) return null
 	return (
 		<View style={styles.section}>
@@ -28,7 +27,7 @@ export function ProductRail({ title, products, onPressProduct }: ProductRailProp
 				contentContainerStyle={styles.row}
 				renderItem={({ item }) => (
 					<View style={styles.tile}>
-						<ProductTile product={item} onPress={() => onPressProduct(item)} />
+						<ProductTile product={item} />
 					</View>
 				)}
 			/>

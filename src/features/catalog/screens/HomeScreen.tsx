@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { QueryStateView } from '@/components/shared/QueryStateView'
 import { AppText, BrandMark, EmptyState, SearchField, Skeleton } from '@/components/ui'
-import { hrefs, routes } from '@/config/routes'
+import { routes } from '@/config/routes'
 import { copy } from '@/i18n'
 import { useRefresh } from '@/lib/query/useRefresh'
 import { layout, motion, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
@@ -15,11 +15,9 @@ import { CategoryTile } from '../components/CategoryTile'
 import { ProductRail } from '../components/ProductRail'
 import { useRecentlyViewed } from '../hooks/recentlyViewed'
 import { useCategories, useHomeFeed, useProductCards } from '../hooks/useCatalog'
-import type { Category, ProductCard } from '../types'
+import type { Category } from '../types'
 
 const t = copy.catalog.home
-
-const openProduct = (product: ProductCard) => router.push(hrefs.product(product.slug))
 
 const TRUST: { label: string; icon: SymbolViewProps['name'] }[] = [
 	{ label: t.trustCod, icon: { ios: 'banknote', android: 'payments', web: 'payments' } },
@@ -90,11 +88,7 @@ export function HomeScreen() {
 
 				{/* Secondary: hidden while loading or failed rather than competing with the feed. */}
 				{recentIds.length > 0 && recentCards.data ? (
-					<ProductRail
-						title={t.recentlyViewed}
-						products={recentCards.data}
-						onPressProduct={openProduct}
-					/>
+					<ProductRail title={t.recentlyViewed} products={recentCards.data} />
 				) : null}
 
 				<QueryStateView query={home} errorTitle={t.loadFailedTitle} skeleton={<HomeSkeleton />}>
@@ -109,17 +103,9 @@ export function HomeScreen() {
 							/>
 						) : (
 							<>
-								<ProductRail title={t.deals} products={feed.deals} onPressProduct={openProduct} />
-								<ProductRail
-									title={t.popular}
-									products={feed.popular}
-									onPressProduct={openProduct}
-								/>
-								<ProductRail
-									title={t.newArrivals}
-									products={feed.newArrivals}
-									onPressProduct={openProduct}
-								/>
+								<ProductRail title={t.deals} products={feed.deals} />
+								<ProductRail title={t.popular} products={feed.popular} />
+								<ProductRail title={t.newArrivals} products={feed.newArrivals} />
 							</>
 						)
 					}

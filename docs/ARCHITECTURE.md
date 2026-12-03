@@ -192,17 +192,11 @@ One contract for every paginated list (ADR-030).
 | ------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Service | `pageSchema(itemSchema)` (`lib/query/page.ts`)           | validates the envelope (≤ max page size), maps it to `Page<T>`; the cursor stays a branded opaque string                                                                                               |
 | Hook    | `usePaginatedQuery({ queryKey, fetchPage, getItemKey })` | the only pagination state machine: first page, next page, de-duplication by key, pull-to-refresh from the first page, offline pause, `EL100` restart, separate first-page / refresh / next-page errors |
-| Screen  | `PaginatedList` (`components/shared`)                    | FlashList rendering of every state: skeleton, offline, error with retry, empty, refresh notice, footer (spinner, retry, "Show more", end)                                                              |
+| Screen  | `PaginatedList` (`components/shared`)                    | FlashList rendering of every state: skeleton, offline, error with retry, empty, refresh notice, footer (spinner, retry)                                                                                |
 
 A stale list is never re-walked page by page: on remount, focus or reconnect `usePaginatedQuery` keeps only the first page and refetches it (TanStack's default would send one request per loaded page).
 
-**Presentation per list** (`mode`):
-
-| List                                                            | Mode       | Reason                                                                    |
-| --------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------- |
-| Category listings, search results, store products, full reviews | `infinite` | browsing; the next page loads near the end                                |
-| Order history                                                   | `loadMore` | the user stays in control and the footer (help, policies) stays reachable |
-| Wishlist                                                        | `infinite` | capped at 200 items                                                       |
+Every paginated list loads the next page as the buyer nears the end.
 
 Numbered page navigation is not used in the app. Short previews (top reviews on a product page, home rails) are fixed-size queries, not paginated.
 

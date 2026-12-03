@@ -6,7 +6,7 @@ import { useCallback } from 'react'
  * Revalidates a query each time its screen regains focus (e.g. back from another product), but
  * only when its data is stale. Foregrounding the app is already handled by `appLifecycle`.
  */
-export function useRefetchOnFocus(queryKey: QueryKey, { enabled = true } = {}): void {
+export function useRefetchOnFocus(queryKey: QueryKey, { enabled }: { enabled: boolean }): void {
 	const queryClient = useQueryClient()
 	const queryHash = hashKey(queryKey)
 	useFocusEffect(

@@ -19,9 +19,9 @@ import {
 
 /**
  * The server's quote for the account cart delivered to `addressId`: always revalidated, on
- * mount and on focus. `enabled: false` holds it back (e.g. while a guest cart is merging).
+ * mount and on focus. `enabled: false` holds it back while a guest cart is merging.
  */
-export function useCheckoutQuote(addressId: string | null, { enabled = true } = {}) {
+export function useCheckoutQuote(addressId: string | null, { enabled }: { enabled: boolean }) {
 	const userId = useCustomerId()
 	const active = enabled && userId !== null && addressId !== null
 	const queryKey = queryKeys.checkout.quote(userId ?? '', addressId ?? '')

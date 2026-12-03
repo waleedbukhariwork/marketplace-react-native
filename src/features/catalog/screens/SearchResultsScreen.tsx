@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AppText, Button, EmptyState, type EmptyStateProps } from '@/components/ui'
 import { hrefs, routes } from '@/config/routes'
-import { WishlistButton } from '@/features/wishlist/components/WishlistButton'
 import { copy, formatMessage } from '@/i18n'
 import { layout, motion, spacing, useThemedStyles, type Theme } from '@/theme'
 
@@ -46,7 +45,10 @@ export function SearchResultsScreen() {
 		update(emptyFilters(null, text))
 	}
 	const bar = (
-		<SearchBar value={query ?? ''} onPress={() => router.push(hrefs.search(query ?? undefined))} />
+		<SearchBar
+			value={query ?? ''}
+			onPress={() => router.push(query ? hrefs.search(query) : routes.shopSearch)}
+		/>
 	)
 
 	if (query === null) {
@@ -57,7 +59,7 @@ export function SearchResultsScreen() {
 				<EmptyState
 					icon={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
 					title={t.noQueryTitle}
-					action={<Button label={t.startSearch} onPress={() => router.push(hrefs.search())} />}
+					action={<Button label={t.startSearch} onPress={() => router.push(routes.shopSearch)} />}
 				/>
 			</SafeAreaView>
 		)
@@ -107,7 +109,6 @@ export function SearchResultsScreen() {
 				onClearAll={() => update(emptyFilters(null, query, filters.exactQuery))}
 				scopeChips={scopeChips}
 				errorTitle={t.loadFailedTitle}
-				renderTileAccessory={(product) => <WishlistButton product={product} appearance='overlay' />}
 				empty={noResults}
 				intro={
 					corrected ? (

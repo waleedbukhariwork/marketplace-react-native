@@ -13,7 +13,7 @@ import { layout, motion, radius, spacing, useThemedStyles, type Theme } from '@/
 
 import { AppText } from './AppText'
 
-type IconButtonTone = 'default' | 'primary' | 'danger'
+type IconButtonTone = 'default' | 'danger'
 
 export interface IconButtonProps extends Omit<
 	PressableProps,
@@ -79,7 +79,6 @@ const createStyles = ({ colors }: Theme) =>
 		pressed: { opacity: motion.pressedOpacity },
 		disabled: { opacity: motion.disabledOpacity },
 		default: { color: colors.textPrimary },
-		primary: { color: colors.primary },
 		danger: { color: colors.danger },
 		badge: {
 			position: 'absolute',

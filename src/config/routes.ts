@@ -12,7 +12,6 @@ export const routes = {
 	shopHome: '/shop',
 	shopCategories: '/shop/categories',
 	shopCart: '/shop/cart',
-	shopAccount: '/shop/account',
 	shopSearch: '/shop/search',
 	shopWishlist: '/shop/wishlist',
 	shopCheckout: '/shop/checkout',
@@ -25,15 +24,17 @@ export const routes = {
 export const hrefs = {
 	category: (slug: string): Href => ({ pathname: '/shop/c/[slug]', params: { slug } }),
 	product: (slug: string): Href => ({ pathname: '/shop/p/[slug]', params: { slug } }),
-	search: (query?: string): Href =>
-		query ? { pathname: '/shop/search', params: { q: query } } : '/shop/search',
+	/** The search screen starting from text the buyer already typed; empty search is `routes.shopSearch`. */
+	search: (query: string): Href => ({ pathname: routes.shopSearch, params: { q: query } }),
 	searchResults: ({ query, categorySlug }: { query: string; categorySlug?: string }): Href => ({
 		pathname: '/shop/results',
 		params: categorySlug ? { q: query, category: categorySlug } : { q: query },
 	}),
-	/** The new-address form; with a purpose, the screen that asked for it selects it on return. */
-	newAddress: (purpose?: 'checkout'): Href =>
-		purpose ? { pathname: '/shop/addresses/new', params: { purpose } } : '/shop/addresses/new',
+	/** The new-address form for a screen that selects the new address on return. */
+	newAddress: (purpose: 'checkout'): Href => ({
+		pathname: routes.shopNewAddress,
+		params: { purpose },
+	}),
 	editAddress: (id: string): Href => ({ pathname: '/shop/addresses/[id]', params: { id } }),
 	/** The confirmation for a placed checkout (its id, not an order number). */
 	orderPlaced: (checkoutId: string): Href => ({

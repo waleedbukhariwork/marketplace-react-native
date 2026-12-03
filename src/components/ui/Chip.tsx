@@ -23,7 +23,6 @@ export interface ChipProps {
 	unavailable?: boolean
 	/** An applied filter: shows a remove mark and is announced as "Remove …". */
 	removable?: boolean
-	disabled?: boolean
 	accessibilityHint?: string
 	testID?: string
 }
@@ -41,7 +40,6 @@ export function Chip({
 	selection,
 	unavailable = false,
 	removable = false,
-	disabled = false,
 	accessibilityHint,
 	testID,
 }: ChipProps) {
@@ -53,9 +51,7 @@ export function Chip({
 		: unavailable
 			? formatMessage(copy.ui.chipUnavailable, { label })
 			: label
-	const accessibilityState: AccessibilityState = selection
-		? { checked: selected, disabled }
-		: { selected, disabled }
+	const accessibilityState: AccessibilityState = selection ? { checked: selected } : { selected }
 
 	return (
 		<Pressable
@@ -63,7 +59,6 @@ export function Chip({
 			accessibilityLabel={accessibilityLabel}
 			accessibilityHint={accessibilityHint}
 			accessibilityState={accessibilityState}
-			disabled={disabled}
 			hitSlop={HIT_SLOP}
 			onPress={onPress}
 			testID={testID}
@@ -72,7 +67,6 @@ export function Chip({
 				isActive && styles.active,
 				unavailable && styles.unavailable,
 				pressed && styles.pressed,
-				disabled && styles.disabled,
 			]}
 		>
 			<AppText
@@ -110,6 +104,5 @@ const createStyles = ({ colors }: Theme) =>
 		active: { borderColor: colors.primary, backgroundColor: colors.primarySubtle },
 		unavailable: { borderStyle: 'dashed' },
 		pressed: { opacity: motion.pressedOpacity },
-		disabled: { opacity: motion.disabledOpacity },
 		activeIcon: { color: colors.primary },
 	})

@@ -1,7 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router'
 
 import { EmptyState, Screen } from '@/components/ui'
-import { WishlistButton } from '@/features/wishlist/components/WishlistButton'
 import { copy } from '@/i18n'
 
 import { ProductListing } from '../components/ProductListing'
@@ -47,7 +46,6 @@ export function CategoryProductsScreen() {
 				onChange={update}
 				onClearAll={() => update(emptyFilters(slug, filters.query, filters.exactQuery))}
 				errorTitle={t.loadFailedTitle}
-				renderTileAccessory={(product) => <WishlistButton product={product} appearance='overlay' />}
 				empty={{
 					icon: { ios: 'shippingbox', android: 'inventory_2', web: 'inventory_2' },
 					title: t.emptyTitle,

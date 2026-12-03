@@ -24,13 +24,11 @@ export const queryKeys = {
 			['checkout', 'placed', userId, checkoutId] as const,
 	},
 	wishlist: {
-		all: ['wishlist'] as const,
 		ids: (userId: string) => ['wishlist', 'ids', userId] as const,
 		list: (userId: string) => ['wishlist', 'list', userId] as const,
 	},
 	// Public data: keys carry no user id, so guests and buyers share one cache.
 	catalog: {
-		all: ['catalog'] as const,
 		home: ['catalog', 'home'] as const,
 		categories: ['catalog', 'categories'] as const,
 		/** `filters` must be normalised (sorted, de-duplicated) so equal filters share a key. */

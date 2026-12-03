@@ -1,8 +1,10 @@
+import { router } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 
 import { AppText, Badge, Price, RemoteImage } from '@/components/ui'
+import { hrefs } from '@/config/routes'
 import { layout, motion, spacing, useTheme } from '@/theme'
 
 import { productAccessibilityLabel, productBadges, ratingSummaryText } from './productLabels'
@@ -10,12 +12,11 @@ import type { ProductCard } from '../types'
 
 export interface ProductTileProps {
 	product: ProductCard
-	onPress: () => void
 	/** An action over the photo's top end (the wishlist heart); focusable on its own. */
 	accessory?: ReactNode
 }
 
-export function ProductTile({ product, onPress, accessory }: ProductTileProps) {
+export function ProductTile({ product, accessory }: ProductTileProps) {
 	const { colors } = useTheme()
 	const content = (
 		<>
@@ -59,7 +60,7 @@ export function ProductTile({ product, onPress, accessory }: ProductTileProps) {
 			style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
 			accessibilityRole='button'
 			accessibilityLabel={productAccessibilityLabel(product)}
-			onPress={onPress}
+			onPress={() => router.push(hrefs.product(product.slug))}
 		>
 			{content}
 		</Pressable>

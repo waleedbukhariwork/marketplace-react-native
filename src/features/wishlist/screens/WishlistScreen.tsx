@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { PaginatedList } from '@/components/shared/PaginatedList'
 import { AppText, Button } from '@/components/ui'
-import { hrefs, routes } from '@/config/routes'
+import { routes } from '@/config/routes'
 import { ProductGridSkeleton } from '@/features/catalog/components/ProductGridSkeleton'
 import { ProductTile } from '@/features/catalog/components/ProductTile'
 import { copy } from '@/i18n'
@@ -29,7 +29,6 @@ export function WishlistScreen() {
 			<Stack.Screen options={{ title: t.title }} />
 			<PaginatedList
 				query={page}
-				mode='infinite'
 				numColumns={GRID_COLUMNS}
 				errorTitle={t.loadFailedTitle}
 				skeleton={<ProductGridSkeleton />}
@@ -60,7 +59,6 @@ function WishlistEntry({ item }: { item: WishlistItem }) {
 		<View style={styles.entry}>
 			<ProductTile
 				product={product}
-				onPress={() => router.push(hrefs.product(product.slug))}
 				accessory={<WishlistButton product={product} appearance='overlay' />}
 			/>
 			{drop ? (

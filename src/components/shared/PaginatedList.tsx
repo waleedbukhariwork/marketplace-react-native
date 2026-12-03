@@ -18,12 +18,8 @@ import { spacing, useTheme } from '@/theme'
 
 import { LoadingPlaceholder, OfflineState } from './QueryPlaceholders'
 
-/** `infinite` loads as the user nears the end; `loadMore` waits for "Show more" (history). */
-export type PaginationMode = 'infinite' | 'loadMore'
-
 export interface PaginatedListProps<T> {
 	query: PaginatedQuery<T>
-	mode: PaginationMode
 	renderItem: (item: T, index: number) => ReactElement
 	/** First-load placeholder shaped like the real rows, so the layout does not jump. */
 	skeleton: ReactElement
@@ -33,14 +29,11 @@ export interface PaginatedListProps<T> {
 	errorTitle?: string
 	numColumns?: number
 	contentContainerStyle?: FlashListProps<T>['contentContainerStyle']
-	refreshable?: boolean
-	showEndLabel?: boolean
 	testID?: string
 }
 
 export function PaginatedList<T>({
 	query,
-	mode,
 	renderItem,
 	skeleton,
 	empty,
@@ -48,8 +41,6 @@ export function PaginatedList<T>({
 	errorTitle,
 	numColumns,
 	contentContainerStyle,
-	refreshable = true,
-	showEndLabel = false,
 	testID,
 }: PaginatedListProps<T>) {
 	if (query.status !== 'ready') {
@@ -84,13 +75,11 @@ export function PaginatedList<T>({
 				) : null
 			}
 			ListEmptyComponent={<EmptyState {...empty} />}
-			ListFooterComponent={
-				<PaginationFooter query={query} mode={mode} showEndLabel={showEndLabel} />
-			}
-			onEndReached={mode === 'infinite' ? query.loadMore : undefined}
+			ListFooterComponent={<PaginationFooter query={query} />}
+			onEndReached={query.loadMore}
 			onEndReachedThreshold={appConfig.pagination.endReachedThreshold}
-			refreshing={refreshable ? query.isRefreshing : false}
-			onRefresh={refreshable ? () => void query.refresh() : undefined}
+			refreshing={query.isRefreshing}
+			onRefresh={() => void query.refresh()}
 		/>
 	)
 }
@@ -114,18 +103,12 @@ function PaginatedPlaceholder<T>({ query, skeleton, errorTitle }: PaginatedPlace
 	}
 	if (query.status === 'loading' && query.isPaused) return <OfflineState />
 	if (query.status === 'loading') {
-		return <LoadingPlaceholder skeleton={skeleton} label={copy.pagination.loading} />
+		return <LoadingPlaceholder skeleton={skeleton} label={copy.common.loading} />
 	}
 	return null
 }
 
-interface PaginationFooterProps<T> {
-	query: PaginatedQuery<T>
-	mode: PaginationMode
-	showEndLabel: boolean
-}
-
-function PaginationFooter<T>({ query, mode, showEndLabel }: PaginationFooterProps<T>) {
+function PaginationFooter<T>({ query }: { query: PaginatedQuery<T> }) {
 	const { colors } = useTheme()
 
 	if (query.hasNextPage && query.isPaused) {
@@ -156,24 +139,6 @@ function PaginationFooter<T>({ query, mode, showEndLabel }: PaginationFooterProp
 			<View style={styles.footer}>
 				<InlineMessage message={nextPageError} />
 				<Button label={copy.common.tryAgain} variant='secondary' onPress={query.retryNextPage} />
-			</View>
-		)
-	}
-	if (query.hasNextPage) {
-		return mode === 'loadMore' ? (
-			<View style={styles.footer}>
-				<Button label={copy.pagination.showMore} variant='secondary' onPress={query.loadMore} />
-			</View>
-		) : (
-			<View style={styles.footer} />
-		)
-	}
-	if (showEndLabel && query.items.length > 0) {
-		return (
-			<View style={styles.footer}>
-				<AppText variant='caption' color='textSecondary' align='center'>
-					{copy.pagination.end}
-				</AppText>
 			</View>
 		)
 	}

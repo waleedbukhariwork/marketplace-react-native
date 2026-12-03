@@ -16,15 +16,10 @@ export interface CartLineRowProps {
 	line: CartLine
 	currency: Cart['currency']
 	onChangeQuantity: (quantity: number) => void
-	disabled?: boolean
+	disabled: boolean
 }
 
-export function CartLineRow({
-	line,
-	currency,
-	onChangeQuantity,
-	disabled = false,
-}: CartLineRowProps) {
+export function CartLineRow({ line, currency, onChangeQuantity, disabled }: CartLineRowProps) {
 	const { product } = line
 	const status = lineStatusText(line)
 	const priceChange = priceChangeText(line, currency)
