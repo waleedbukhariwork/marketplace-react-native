@@ -4,8 +4,9 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { QueryStateView } from '@/components/shared/QueryStateView'
-import { AppText, BrandMark, Button, EmptyState, SearchField, Skeleton } from '@/components/ui'
+import { AppText, Button, EmptyState, SearchField, Skeleton } from '@/components/ui'
 import { routes } from '@/config/routes'
+import { HomeAccountBar } from '@/features/account/components/HomeAccountBar'
 import { copy } from '@/i18n'
 import { useRefresh } from '@/lib/query/useRefresh'
 import { layout, motion, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
@@ -56,10 +57,7 @@ export function HomeScreen() {
 				}
 			>
 				<View style={styles.brand}>
-					<BrandMark size={layout.iconSize.xl} decorative />
-					<AppText variant='title' accessibilityRole='header'>
-						{copy.app.name}
-					</AppText>
+					<HomeAccountBar />
 				</View>
 
 				<View style={styles.search}>
@@ -168,9 +166,6 @@ const createStyles = ({ colors }: Theme) =>
 		root: { flex: 1, backgroundColor: colors.background },
 		content: { gap: spacing.xl, paddingVertical: spacing.lg },
 		brand: {
-			flexDirection: 'row',
-			alignItems: 'center',
-			gap: spacing.sm,
 			paddingHorizontal: layout.screenPaddingHorizontal,
 		},
 		search: { flexDirection: 'row', paddingHorizontal: layout.screenPaddingHorizontal },

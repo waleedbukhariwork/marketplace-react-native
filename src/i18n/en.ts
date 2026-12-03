@@ -559,6 +559,12 @@ export const en = {
 		signIn: 'Sign in',
 		createAccount: 'Create account',
 		sell: 'Sell on Electra',
+		home: {
+			welcome: 'Welcome back',
+			welcomeName: 'Welcome back, {name}',
+			openAccountHint: 'Opens your account',
+			signInHint: 'Sign in to save products, add them to your cart and track orders',
+		},
 		benefits: {
 			title: 'With an account',
 			orders: 'Track every order from the seller to your door.',
