@@ -56,6 +56,8 @@ export function PaginatedList<T>({
 
 	return (
 		<FlashList
+			// A new query is a new list: it starts at the top, never at the last one's offset.
+			key={query.listKey}
 			testID={testID}
 			data={query.items}
 			keyExtractor={query.getItemKey}

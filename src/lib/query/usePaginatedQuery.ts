@@ -1,4 +1,5 @@
 import {
+	hashKey,
 	focusManager,
 	onlineManager,
 	useInfiniteQuery,
@@ -28,6 +29,8 @@ export interface PaginatedQueryOptions<T> {
 export interface PaginatedQuery<T> {
 	items: readonly T[]
 	getItemKey: (item: T) => string
+	/** Changes when the query does (other filters or sort): the list is then a new one, from the top. */
+	listKey: string
 	status: PaginatedStatus
 	/** Why the first page failed (`status === 'error'`). */
 	error: unknown
@@ -141,6 +144,7 @@ export function usePaginatedQuery<T>({
 	return {
 		items,
 		getItemKey,
+		listKey: hashKey(queryKey),
 		status,
 		error: hasData ? null : query.error,
 		refreshError: hasData && query.isRefetchError ? query.error : null,

@@ -65,4 +65,19 @@ describe('usePaginatedQuery', () => {
 		expect(fetchPage).toHaveBeenCalledTimes(1)
 		expect(fetchPage.mock.calls[0]?.[0].cursor).toBeNull()
 	})
+
+	it('names the list by its query, so other filters make another list', async () => {
+		queryClient = createQueryClient()
+		const keyed = (queryKey: string[]) =>
+			renderHook(() => usePaginatedQuery({ queryKey, fetchPage: pageFor, getItemKey }), {
+				wrapper: queryClientWrapper(queryClient),
+			})
+
+		const first = await keyed(['list', 'sony'])
+		const same = await keyed(['list', 'sony'])
+		const other = await keyed(['list', 'jbl'])
+
+		expect(first.result.current.listKey).toBe(same.result.current.listKey)
+		expect(first.result.current.listKey).not.toBe(other.result.current.listKey)
+	})
 })
