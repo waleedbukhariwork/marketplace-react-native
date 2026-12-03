@@ -4,6 +4,8 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context'
 
 import { layout, spacing, useThemedStyles, type Theme } from '@/theme'
 
+import { BottomInset } from './BottomInset'
+
 export interface ScreenProps {
 	children: ReactNode
 	scroll?: boolean
@@ -47,7 +49,11 @@ export function Screen({
 				behavior={Platform.OS === 'ios' ? 'padding' : undefined}
 			>
 				{body}
-				{footer ? <View style={[styles.inner, styles.footer]}>{footer}</View> : null}
+				{footer ? (
+					<BottomInset>
+						<View style={[styles.inner, styles.footer]}>{footer}</View>
+					</BottomInset>
+				) : null}
 			</KeyboardAvoidingView>
 		</SafeAreaView>
 	)

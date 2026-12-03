@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { BottomBar } from '@/components/shared/BottomBar'
 import { QueryStateView } from '@/components/shared/QueryStateView'
 import { ScreenHeader } from '@/components/shared/ScreenHeader'
 import { AppText, Button, InlineMessage, Notice, RowSkeletons } from '@/components/ui'
@@ -114,7 +115,7 @@ export function CartScreen() {
 				</QueryStateView>
 			</ScrollView>
 			{cart && cart.itemCount > 0 ? (
-				<View style={styles.footer}>
+				<BottomBar>
 					<Button
 						label={t.checkout}
 						accessibilityLabel={
@@ -128,7 +129,7 @@ export function CartScreen() {
 						// Guests sign in first and land on checkout; their device cart joins the account.
 						onPress={() => requireAccount(routes.shopCheckout)}
 					/>
-				</View>
+				</BottomBar>
 			) : null}
 			{cityPickerOpen ? <BuyerCityPickerSheet onClose={() => setCityPickerOpen(false)} /> : null}
 		</SafeAreaView>
@@ -170,13 +171,7 @@ const createStyles = ({ colors }: Theme) =>
 		},
 		section: { gap: spacing.md },
 		notice: { alignItems: 'flex-start' },
-		footer: {
-			paddingHorizontal: layout.screenPaddingHorizontal,
-			paddingVertical: spacing.md,
-			borderTopWidth: StyleSheet.hairlineWidth,
-			borderTopColor: colors.border,
-			backgroundColor: colors.background,
-		},
+
 		group: {
 			gap: spacing.xs,
 			paddingBottom: spacing.md,

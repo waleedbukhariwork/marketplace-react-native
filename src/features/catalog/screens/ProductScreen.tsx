@@ -3,8 +3,8 @@ import { Stack, router, useLocalSearchParams } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useEffect, useState } from 'react'
 import { RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { BottomBar } from '@/components/shared/BottomBar'
 import { QueryStateView } from '@/components/shared/QueryStateView'
 import {
 	AppText,
@@ -105,7 +105,6 @@ interface ProductDetailViewProps {
 function ProductDetailView({ product, variant, refreshError, refetch }: ProductDetailViewProps) {
 	const styles = useThemedStyles(createStyles)
 	const { colors } = useTheme()
-	const insets = useSafeAreaInsets()
 	const cityId = useBuyerCityId()
 	const [cityPickerOpen, setCityPickerOpen] = useState(false)
 	const cities = useCities({ enabled: cityId !== null })
@@ -239,9 +238,9 @@ function ProductDetailView({ product, variant, refreshError, refetch }: ProductD
 				<ProductRail title={t.similar} products={product.similar} />
 			</ScrollView>
 
-			<View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+			<BottomBar>
 				<AddToCart variantId={variant.id} available={variant.availability !== 'out_of_stock'} />
-			</View>
+			</BottomBar>
 
 			{cityPickerOpen ? <BuyerCityPickerSheet onClose={() => setCityPickerOpen(false)} /> : null}
 			{specsOpen ? (
@@ -336,13 +335,6 @@ const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
 		root: { flex: 1, backgroundColor: colors.background },
 		headerActions: { flexDirection: 'row', alignItems: 'center' },
-		footer: {
-			paddingHorizontal: layout.screenPaddingHorizontal,
-			paddingTop: spacing.md,
-			borderTopWidth: StyleSheet.hairlineWidth,
-			borderTopColor: colors.border,
-			backgroundColor: colors.background,
-		},
 		addToCart: { gap: spacing.sm },
 		content: { gap: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.xxl },
 		section: { gap: spacing.sm, paddingHorizontal: layout.screenPaddingHorizontal },

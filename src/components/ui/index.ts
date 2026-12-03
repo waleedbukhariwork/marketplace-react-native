@@ -1,6 +1,7 @@
 export { AmountRow, type AmountRowProps } from './AmountRow'
 export { AppText, type AppTextProps } from './AppText'
 export { Badge, type BadgeProps, type BadgeTone } from './Badge'
+export { BottomInset } from './BottomInset'
 export { BrandMark, type BrandMarkProps } from './BrandMark'
 export { Button, type ButtonProps } from './Button'
 export { Chip, type ChipProps } from './Chip'
