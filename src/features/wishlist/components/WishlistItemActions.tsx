@@ -15,7 +15,7 @@ export interface WishlistItemActionsProps {
 
 /** One tap to the cart when the product has a single variant; otherwise the buyer chooses first. */
 export function WishlistItemActions({ product, singleVariantId }: WishlistItemActionsProps) {
-	const { add, adding, addedVariantId, error } = useAddToCart()
+	const { add, adding, isInCart, error } = useAddToCart()
 
 	if (!product.inStock) {
 		return <Button label={t.outOfStock} variant='secondary' disabled />
@@ -32,7 +32,7 @@ export function WishlistItemActions({ product, singleVariantId }: WishlistItemAc
 	}
 	return (
 		<Column gap='xs'>
-			{addedVariantId === singleVariantId ? (
+			{isInCart(singleVariantId) ? (
 				<Button
 					label={t.viewCart}
 					variant='secondary'

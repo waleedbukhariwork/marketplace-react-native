@@ -23,7 +23,7 @@ jest.mock('@/features/auth/hooks/useRequireAccount', () => ({
 	useAccountAction: () => (_action: unknown, run: () => void) => run(),
 }))
 jest.mock('@/features/cart/hooks/useAddToCart', () => ({
-	useAddToCart: () => ({ add: mockAdd, adding: false, addedVariantId: null, error: null }),
+	useAddToCart: () => ({ add: mockAdd, adding: false, isInCart: () => false, error: null }),
 }))
 jest.mock('@/features/wishlist/services/wishlistService', () => ({
 	listWishlist: jest.fn(),

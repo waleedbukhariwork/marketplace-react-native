@@ -6,7 +6,8 @@ import { appConfig } from '@/config/app'
  * Actions a guest can start before signing in and finish after. An allow-list: each entry is
  * typed data, never a URL or code from a link.
  */
-export type AccountAction = { type: 'saveToWishlist'; productId: string }
+export type AccountAction =
+	{ type: 'saveToWishlist'; productId: string } | { type: 'addToCart'; variantId: string }
 
 export type AccountActionHandlers = {
 	[Type in AccountAction['type']]: (action: Extract<AccountAction, { type: Type }>) => void

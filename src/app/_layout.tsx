@@ -10,8 +10,10 @@ import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { useOnSignOut } from '@/features/auth/hooks/useOnSignOut'
 import { useSessionEndResume } from '@/features/auth/hooks/useSessionEndResume'
 import { canBrowseShop, isRoutePending } from '@/features/auth/navigation/resolveAppRoute'
+import { alertCartError } from '@/features/cart/components/cartFeedback'
 import { clearGuestCart } from '@/features/cart/hooks/guestCart'
 import { useGuestCartMerge } from '@/features/cart/hooks/guestCartMerge'
+import { useCartIntentHandler } from '@/features/cart/hooks/useCart'
 import { clearBrowsingHistory } from '@/features/catalog/hooks/browsingHistory'
 import { alertWishlistError } from '@/features/wishlist/components/wishlistFeedback'
 import { useWishlistIntentHandler } from '@/features/wishlist/hooks/useWishlist'
@@ -41,7 +43,8 @@ function RootNavigator() {
 	const { scheme, colors } = useTheme()
 	// Finishes actions guests started before signing in (allow-listed in accountIntent).
 	const saveToWishlist = useWishlistIntentHandler(alertWishlistError)
-	useAccountIntentResume(route, { saveToWishlist })
+	const addToCart = useCartIntentHandler(alertCartError)
+	useAccountIntentResume(route, { saveToWishlist, addToCart })
 	useSessionEndResume(route, RESUME_AFTER_SESSION_END)
 	// A guest's device cart joins their account cart once they sign in.
 	useGuestCartMerge(route)

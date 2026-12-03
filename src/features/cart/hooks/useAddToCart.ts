@@ -1,41 +1,39 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { AccessibilityInfo } from 'react-native'
 
+import { useAccountAction } from '@/features/auth/hooks/useRequireAccount'
 import { copy } from '@/i18n'
 import { toAppError } from '@/lib/errors'
 import { useSingleFlight } from '@/lib/query/useSingleFlight'
 
-import { useCartActions } from './useCart'
+import { useCartActions, useCartVariantIds } from './useCart'
 
 export interface AddToCartState {
-	/** Adds one of the variant, at most once per variant however fast the button is pressed. */
+	/**
+	 * Adds one of the variant to the account cart, once however fast the button is pressed.
+	 * Guests sign in first and the add then finishes by itself.
+	 */
 	add: (variantId: string) => void
 	adding: boolean
-	/** The variant this screen added, so it can offer "View cart" instead of adding again. */
-	addedVariantId: string | null
+	/** The account cart holds the variant (server truth), so the screen offers "View cart". */
+	isInCart: (variantId: string) => boolean
 	error: string | null
 }
 
 export function useAddToCart(): AddToCartState {
 	const actions = useCartActions()
+	const cartVariantIds = useCartVariantIds()
+	const requireAccount = useAccountAction()
 	const runOnce = useSingleFlight()
-	// A guest's add completes at once, before the button re-renders, so the single flight alone
-	// would let a second tap through: remember what was added synchronously too.
-	const added = useRef<string | null>(null)
-	const [addedVariantId, setAddedVariantId] = useState<string | null>(null)
 	const [adding, setAdding] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 
-	const add = (variantId: string) => {
-		if (added.current === variantId) return
+	const send = (variantId: string) => {
 		runOnce(async () => {
-			if (added.current === variantId) return
 			setAdding(true)
 			setError(null)
 			try {
 				await actions.add(variantId)
-				added.current = variantId
-				setAddedVariantId(variantId)
 				AccessibilityInfo.announceForAccessibility(copy.cart.added)
 			} catch (reason) {
 				setError(toAppError(reason).userMessage)
@@ -45,5 +43,10 @@ export function useAddToCart(): AddToCartState {
 		})
 	}
 
-	return { add, adding, addedVariantId, error }
+	return {
+		add: (variantId) => requireAccount({ type: 'addToCart', variantId }, () => send(variantId)),
+		adding,
+		isInCart: (variantId) => cartVariantIds.has(variantId),
+		error,
+	}
 }

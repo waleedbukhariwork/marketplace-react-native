@@ -1,18 +1,20 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
+import { AccessibilityInfo } from 'react-native'
 
 import { appConfig } from '@/config/app'
 import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { noSignedInCustomer, useCustomerId } from '@/features/auth/hooks/useCustomerId'
 import { useIsCurrentCustomer } from '@/features/auth/hooks/useIsCurrentCustomer'
+import type { AccountActionHandlers } from '@/features/auth/navigation/accountIntent'
 import { useBuyerCityId } from '@/features/catalog/hooks/buyerCity'
-import { copy, formatMessage } from '@/i18n'
-import { AppError } from '@/lib/errors'
+import { copy } from '@/i18n'
 import { createPendingChanges } from '@/lib/query/pendingChanges'
 import { queryKeys } from '@/lib/query/queryKeys'
 import type { QueryState } from '@/lib/query/queryState'
 import { useRefetchOnFocus } from '@/lib/query/useRefetchOnFocus'
 
-import { addGuestLine, countGuestItems, setGuestQuantity, useGuestCart } from './guestCart'
+import { countGuestItems, setGuestQuantity, useGuestCart } from './guestCart'
 import { useGuestCartMergeState } from './guestCartMerge'
 import { addToCart, getCart, quoteCart, setCartQuantity } from '../services/cartService'
 import type { Cart } from '../types'
@@ -84,6 +86,14 @@ function useCartQuery({ quoteGuest = true }: { quoteGuest?: boolean } = {}): Car
 	return isGuest ? guest : own
 }
 
+/** Variants in the account cart, as the server last priced it; empty for guests. */
+export function useCartVariantIds(): ReadonlySet<string> {
+	const route = useAppRoute()
+	const cart = useCartQuery({ quoteGuest: false })
+	const lines = route === 'customer' ? cart.data?.lines : undefined
+	return useMemo(() => new Set(lines?.map((line) => line.variantId)), [lines])
+}
+
 /**
  * Items in the cart for the tab badge. Guests count device lines (no request needed); customers
  * also count device lines still waiting to join the account, so they never seem to vanish.
@@ -108,13 +118,6 @@ interface CartRequest extends CartChange {
 	userId: string
 	cityId: string | null
 }
-
-const cartFull = () =>
-	new AppError('Guest cart is full', {
-		kind: 'validation',
-		userMessage: formatMessage(copy.errors.cartFull, { max: appConfig.cart.maxLines }),
-		code: 'EL009',
-	})
 
 /** The cart with a quantity change shown, before the server has priced it. */
 function withChange(cart: Cart, { kind, variantId, quantity }: CartChange): Cart {
@@ -182,14 +185,8 @@ export function useCartActions() {
 	const isGuest = route === 'guest'
 
 	return {
-		/** Resolves once the cart holds the line; rejects with an AppError the UI can show. */
-		add: async (variantId: string): Promise<void> => {
-			if (isGuest) {
-				if (!addGuestLine(variantId, 1)) throw cartFull()
-				return
-			}
-			await send({ kind: 'add', variantId, quantity: 1 })
-		},
+		/** Account carts only; resolves once the cart holds the line, else rejects with an AppError. */
+		add: (variantId: string): Promise<void> => send({ kind: 'add', variantId, quantity: 1 }),
 		/** 0 removes the line. */
 		setQuantity: async (variantId: string, quantity: number): Promise<void> => {
 			if (isGuest) {
@@ -200,5 +197,18 @@ export function useCartActions() {
 		},
 		/** A change is on its way to the server; totals shown may be out of date. */
 		isUpdating: mutation.isPending,
+	}
+}
+
+/**
+ * The root's handler for an add a guest started before signing in. `onError` lets the root tell
+ * the buyer when it could not be finished.
+ */
+export function useCartIntentHandler(
+	onError: (error: unknown) => void,
+): AccountActionHandlers['addToCart'] {
+	const { add } = useCartActions()
+	return ({ variantId }) => {
+		add(variantId).then(() => AccessibilityInfo.announceForAccessibility(copy.cart.added), onError)
 	}
 }

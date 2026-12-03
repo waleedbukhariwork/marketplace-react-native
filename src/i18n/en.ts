@@ -548,6 +548,7 @@ export const en = {
 		checkoutWithTotal: 'Checkout, total {total}',
 		add: 'Add to cart',
 		added: 'Added to cart',
+		addFailedTitle: 'Couldn’t add to cart',
 		viewCart: 'View cart',
 		outOfStock: 'Out of stock',
 	},

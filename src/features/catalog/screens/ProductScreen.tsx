@@ -251,17 +251,17 @@ function ProductDetailView({ product, variant, refreshError, refetch }: ProductD
 	)
 }
 
-/** Adds one of the selected variant. Guests' carts live on the device, so this works offline. */
+/** Adds one of the selected variant; guests sign in first. */
 function AddToCart({ variantId, available }: { variantId: string; available: boolean }) {
 	const styles = useThemedStyles(createStyles)
-	const { add, adding, addedVariantId, error } = useAddToCart()
+	const { add, adding, isInCart, error } = useAddToCart()
 
 	if (!available) return <Button label={copy.cart.outOfStock} disabled onPress={() => undefined} />
 
 	return (
 		<View style={styles.addToCart}>
 			<InlineMessage message={error} />
-			{addedVariantId === variantId ? (
+			{isInCart(variantId) ? (
 				<View style={styles.addToCart}>
 					<InlineMessage message={copy.cart.added} tone='success' live={false} />
 					<Button

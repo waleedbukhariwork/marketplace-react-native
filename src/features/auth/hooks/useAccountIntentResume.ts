@@ -14,6 +14,9 @@ function perform(action: AccountAction, handlers: AccountActionHandlers): void {
 		case 'saveToWishlist':
 			handlers.saveToWishlist(action)
 			return
+		case 'addToCart':
+			handlers.addToCart(action)
+			return
 	}
 }
 
