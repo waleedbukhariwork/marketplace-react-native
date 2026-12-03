@@ -72,6 +72,7 @@ Restart with `pnpm start --clear` after changing env values.
    With Supabase's default link-based templates, users will receive links instead of codes and **cannot complete verification or password reset in the app**. Re-paste both templates whenever `pnpm email:build` changes them (for example after changing the code expiry).
 
 4. **Authentication → Policies / Password**: minimum length **8**, require **letters and digits** (matches client validation).
+   Password changes: turn **on** the setting that requires the current password to update a password, and turn **off** "Secure password change" (the 24-hour reauthentication), matching `supabase/config.toml` (`require_current_password = true`, `secure_password_change = false`; ADR-042). Without the first, the server does not check the current password; with the second on, buyers signed in for more than a day cannot change their password in the app.
 5. **Production email**: the built-in sender is limited to 2 emails per hour for the whole project. Configure custom SMTP (Authentication → Emails → SMTP) before real users sign up, then review **Authentication → Rate Limits** (emails per hour, token verifications). The app's 60-second resend cooldown mirrors Supabase's per-user email interval.
 
 ## Local development

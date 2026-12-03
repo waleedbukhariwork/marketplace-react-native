@@ -27,13 +27,15 @@ Out of scope today: payments, admin tooling, file uploads (not implemented).
 - Password policy enforced server-side: ≥ 8 chars, letters and digits (`supabase/config.toml`; must be mirrored in the hosted dashboard). Client Zod rules mirror it for UX only. Max 72 chars (bcrypt limit).
 - Email verification and password reset use **single-use 6-digit codes** (`verifyOtp`) with a **15-minute** expiry (`src/config/otp.json`, enforced against `config.toml` and the email templates by a test; the hosted value is set in the dashboard). No deep-link token handling, so there are no tokens in URLs or app links to intercept. Supabase returns `otp_expired` for both wrong and expired codes, so the app can't reveal which.
 - **Password reset confinement.** A recovery session maps to the `recovery` route area, where only `/new-password` exists; it can never reach the customer or vendor areas, and `/new-password` is unreachable without one (deep links and stale params redirect). A SecureStore marker written before `verifyOtp` lets a cold start detect an unfinished reset and sign that session out. A failed update stays on step 3 only for fixable errors; a session the server rejects is discarded. After a successful reset all other sessions are signed out (`signOut({ scope: 'others' })`, best effort).
-- `secure_password_change` is on. It requires a reauthentication nonce only for sessions older than 24 hours, so a fresh recovery session can set a password; `reauthentication_needed` discards the recovery session.
+- Password change requires the current password (`require_current_password = true`; the server answers `current_password_required` / `current_password_invalid`). Supabase exempts every session created by an emailed code (sign-up verification as well as password recovery), because it treats code sign-ins as recovery sessions (see Known limitations). `secure_password_change` is off: it would demand an emailed reauthentication nonce from any session older than 24 hours, which is nearly every mobile session (ADR-042). If it is ever turned back on, a long-lived session gets `reauthentication_needed`, shown as "sign out and sign in again, then change your password" (a fresh session passes), and a recovery session that hits it is discarded.
+- A successful password change (in Security or at reset step 3) keeps this session and signs out every other session (`signOut({ scope: 'others' })`, best effort; Security says when it failed). _Sign out other devices_ does the same on demand after a confirmation.
+- A signed-in user can reset only their own password from the app: both reset screens take the email from the session, not from the route.
 - **Rate limits (server-enforced; the app mirrors them for UX only).** Supabase defaults ([docs](https://supabase.com/docs/guides/auth/rate-limits)): one email per address per 60 s (`auth.email.max_frequency`); 2 emails per hour project-wide with the built-in sender (custom SMTP required; `auth.rate_limit.email_sent`); `/signup`, `/recover`, `/resend`: 30 requests per 5 min per IP; `/verify`: 30 per 5 min per IP (`auth.rate_limit.token_verifications`). Hosted values: **Authentication → Rate Limits**. The client cooldown is 60 s, then 5 min after any 429 (`over_email_send_rate_limit`, `over_request_rate_limit`).
 - **Brute force.** 10⁶ codes; at 30 verifications per 5 minutes per IP, one IP gets about 90 guesses per 15-minute code (≈0.009%). Verified locally: five wrong codes do not lock the code (the correct one still works), so the per-IP limit and the expiry are the only bounds and distributed guessing is a residual risk (see Known limitations). Codes are single-use.
 - Resend and reset requests look the same whether or not the email exists: same copy, same cooldown.
 - **Sign-up discloses verified accounts (owner decision, ADR-028).** Signing up with a verified email says the account exists, so registered emails can be discovered, bounded only by Supabase's sign-up limit (30 per 5 minutes per IP). Reset requests and resends still answer `200` for known and unknown emails alike (verified locally). Mitigation planned: CAPTCHA on sign-up.
 - Sessions: access JWT (1 h) + rotating refresh token (`enable_refresh_token_rotation`). Refresh runs only while the app is foregrounded. A failed refresh signs the user out.
-- Sign-out is device-local (`scope: 'local'`).
+- Sign-out is device-local (`scope: 'local'`). _Sign out other devices_ (Security) uses `scope: 'others'`.
 
 ## Authorization
 
@@ -133,14 +135,16 @@ Sessions are stored with `expo-secure-store` (iOS Keychain, `WHEN_UNLOCKED`; And
 3. **No CAPTCHA / bot protection** on sign-up, sign-in or reset. Sign-up deliberately reveals verified accounts (ADR-028), so this matters most there (Supabase supports hCaptcha/Turnstile; not yet configured). Only Supabase's default rate limits apply, and `/verify` is limited per IP, so code guessing spread over many IPs is bounded only by the 15-minute expiry.
 4. **No MFA.**
 5. **Vendor role is self-selected.** Mitigated by pending store status; vendor verification/KYC is not implemented.
-6. **Device-local sign-out**: other devices stay signed in until their tokens expire. No "sign out everywhere" UI yet.
+6. **Device-local sign-out**: _Sign out_ ends this device only. Security → _Sign out other devices_ (and any password change) revokes the other sessions' refresh tokens; their current access tokens stay valid until they expire (up to 1 hour, `jwt_expiry`).
 7. **No certificate pinning**; relies on platform TLS.
 8. **No jailbreak/root detection**; SecureStore is weaker on compromised devices.
-9. **Unverified on hosted infrastructure**: the pgTAP suite and real auth flows have not yet been run against a live Supabase stack (see the handover notes). The CI workflow (pgTAP + generated-types check) is written but has not run yet.
-10. **Account deletion for vendors** is blocked while they own a store (`stores.owner_id … on delete restrict`); the deletion flow must close the store first.
-11. **`avatar_url`/`logo_url` accept any `https://` URL**; restrict to the project's storage domain when uploads are built.
-12. **Customers with orders cannot be deleted** (`checkouts`/`orders.user_id … on delete restrict`, order history is immutable). Account deletion needs an anonymisation path before it ships.
-13. **Cash-on-delivery abuse** is bounded only by the per-account limits; there is no phone verification or per-device limit yet.
+9. **Current-password check skips code sessions.** Supabase Auth counts every session issued by an emailed code (`amr` `otp`: sign-up verification and password recovery) as a recovery session, so on those sessions it changes the password without checking the current one (verified in the Auth source: `AuthenticationMethod.IsRecovery` returns true for `OTP`). The app always asks for and sends the current password, but the server enforces it only on password sign-ins. A stolen code-session can therefore change the password; a later password sign-in closes the gap for that device.
+10. **Unverified on hosted infrastructure**: the pgTAP suite and real auth flows have not yet been run against a live Supabase stack (see the handover notes). The CI workflow (pgTAP + generated-types check) is written but has not run yet.
+11. **Account deletion for vendors** is blocked while they own a store (`stores.owner_id … on delete restrict`); the deletion flow must close the store first.
+12. **`avatar_url`/`logo_url` accept any `https://` URL**; restrict to the project's storage domain when uploads are built.
+13. **Customers with orders cannot be deleted** (`checkouts`/`orders.user_id … on delete restrict`, order history is immutable). Account deletion needs an anonymisation path before it ships.
+14. **Cash-on-delivery abuse** is bounded only by the per-account limits; there is no phone verification or per-device limit yet.
+15. **Not supported yet: email change and avatar upload.** The profile edits the name only; `avatar_url` is client-writable by the existing grant but no UI writes it (see item 12).
 
 ## Engineering controls
 
