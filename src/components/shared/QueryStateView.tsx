@@ -16,27 +16,18 @@ export interface QueryStateViewProps<T> {
 	query: QueryState<T>
 	children: (data: T) => ReactNode
 	errorTitle?: string
-	/** First-load placeholder shaped like the content; a spinner when omitted. */
+	/** Spinner when omitted. */
 	skeleton?: ReactElement
 	loadingLabel?: string
 	/** False when the caller shows a failed refresh itself (or the content has no room for it). */
 	showRefreshError?: boolean
-	/**
-	 * For a section inside a screen (a card): compact error and offline notices. The error shows
-	 * `errorTitle` when given, else the error's own message.
-	 */
+	/** Compact notices for a section inside a screen; shows `errorTitle` when given. */
 	inline?: boolean
-	/**
-	 * Lays out the loading, offline and error states when the content brings its own screen
-	 * layout (a full-screen page); `isError` lets an error be centred.
-	 */
+	/** Lays out the non-content states when the content owns the screen layout. */
 	frame?: (placeholder: ReactElement, state: { isError: boolean }) => ReactElement
 }
 
-/**
- * Standard rendering for every query-backed view: content once there is data (kept, with a
- * notice, when a refresh fails), otherwise loading, offline or an error with retry.
- */
+/** Content when there is data (kept if a refresh fails), else loading, offline or retry. */
 export function QueryStateView<T>({
 	query,
 	children,

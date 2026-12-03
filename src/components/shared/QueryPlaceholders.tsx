@@ -5,7 +5,6 @@ import { AppText, Button, EmptyState } from '@/components/ui'
 import { copy } from '@/i18n'
 import { spacing } from '@/theme'
 
-/** Nothing to show yet and the request is waiting for connectivity. */
 export function OfflineState() {
 	return (
 		<EmptyState
@@ -17,7 +16,6 @@ export function OfflineState() {
 }
 
 export interface LoadingPlaceholderProps {
-	/** Shaped like the content, so the layout does not jump when it arrives. */
 	skeleton: ReactElement
 	label?: string
 }
@@ -39,7 +37,6 @@ export function LoadingPlaceholder({
 	)
 }
 
-/** Offline notice sized for a section inside a screen (a card, a sheet row). */
 export function InlineOfflineState() {
 	return (
 		<AppText variant='callout' color='textSecondary'>
@@ -54,7 +51,6 @@ export interface InlineErrorStateProps {
 	isRetrying: boolean
 }
 
-/** Error with retry sized for a section inside a screen. */
 export function InlineErrorState({ message, onRetry, isRetrying }: InlineErrorStateProps) {
 	return (
 		<View style={styles.inline}>

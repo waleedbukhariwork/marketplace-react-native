@@ -1,9 +1,5 @@
-// Builds the local seed images: supabase/seed-assets/product-images/seed/<key>/<width>.webp.
-// Each pool key (catalog.json → category `images`) uses the stock photo listed for it in
-// image-credits.json, verified by SHA-256, or a generated placeholder when none is listed.
-// Rendering uses headless Chrome (no extra dependencies). Override its path with CHROME_PATH.
-// LOCAL DEVELOPMENT ONLY: `supabase start`, `db reset` and `seed buckets` load these files into
-// the local Storage bucket. Nothing here talks to a hosted project.
+// LOCAL ONLY: seed images from image-credits.json photos (SHA-256 checked) or placeholders,
+// rendered with headless Chrome (CHROME_PATH). Never talks to a hosted project.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

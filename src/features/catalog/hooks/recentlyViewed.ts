@@ -7,11 +7,7 @@ import { deviceKeys } from '@/lib/storage/deviceStore'
 import { slugSchema } from '../schemas/catalogSchemas'
 import type { CategoryRef } from '../types'
 
-/*
- * Products the buyer opened, most recent first. Device-only by design: browsing history is
- * personal, so it never reaches the server. Kept across launches. Holds ids, not prices: the rail
- * fetches current cards, so it never shows a stale price or a withdrawn product.
- */
+// Device-only: browsing history is personal. Ids only; the rail fetches current cards.
 export interface RecentlyViewedEntry {
 	productId: string
 	slug: string

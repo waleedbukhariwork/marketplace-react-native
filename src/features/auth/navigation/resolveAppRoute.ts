@@ -6,11 +6,8 @@ import type { AuthStatus, Profile } from '../types'
 import type { RecoveryPhase } from './recoveryMachine'
 
 /**
- * - `loading`: session or an unfinished reset is still being resolved (splash stays up)
- * - `guest`: signed out; browses the shop, and auth screens open over it
- * - `resolving`: signed in, role not known yet; the shop stays mounted so sign-in never
- *   tears down the screen the buyer was on
- * - `recovery`, `customer`, `vendor`, `account_issue`: as named
+ * `resolving`: signed in, role unknown; the shop stays mounted so sign-in never tears down
+ * the buyer's screen. `loading` keeps the splash up.
  */
 export type AppRoute =
 	'loading' | 'guest' | 'resolving' | 'recovery' | 'customer' | 'vendor' | 'account_issue'

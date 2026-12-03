@@ -30,9 +30,8 @@ const PHONE_SEPARATORS = /[\s().\-\u2010-\u2015\u2212]/g
 const NON_LATIN_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g
 
 /**
- * Accepts the ways buyers write a Pakistani mobile number (0300 1234567, 300-1234567,
- * +92 300 1234567, +92 0300 1234567, 0092…, 92…, in Latin or Urdu digits) and returns it in
- * E.164. Anything else is returned unchanged, so validation can reject it.
+ * Pakistani mobile in any common form (0300…, +92…, 0092…, Urdu digits) to E.164; anything
+ * else is returned unchanged for validation to reject.
  */
 export function normalizePakistaniMobile(input: string): string {
 	const digits = input

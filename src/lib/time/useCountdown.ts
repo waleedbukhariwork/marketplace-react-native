@@ -23,9 +23,8 @@ export function formatCountdown(totalSeconds: number): string {
 }
 
 /**
- * Seconds remaining in a wall-clock window. Always derived from `Date.now()`, never from counting
- * ticks, so it stays correct across backgrounding and remounts. One timer per caller, aligned to
- * the next second, and only while time remains.
+ * Derived from `Date.now()`, never from counting ticks, so it survives backgrounding and
+ * remounts. One timer, aligned to the next second, only while time remains.
  */
 export function useCountdown(span: CountdownWindow | null): number {
 	const endsAt = span?.endsAt ?? null

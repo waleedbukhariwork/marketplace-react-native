@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { Skeleton } from '@/components/ui'
 import { layout, spacing } from '@/theme'
 
-/** For `QueryStateView`'s skeleton slot (it adds the progress semantics). Shaped like the product page above the fold: photo, title, price, options, delivery card. */
+/** Shaped like the page above the fold; `QueryStateView` adds the progress semantics. */
 export function ProductDetailSkeleton() {
 	return (
 		<View style={styles.container}>

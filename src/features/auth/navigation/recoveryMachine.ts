@@ -1,9 +1,6 @@
 /**
- * Password-recovery phases (docs/ARCHITECTURE.md → Password reset state machine).
- * - idle: no recovery in progress.
- * - verifying: a recovery code is being checked; a session may appear before the call returns.
- * - awaiting_password: a recovery session exists; the user is confined to choosing a password.
- * - stale: a recovery left unfinished by an earlier app run; the session is being discarded.
+ * `stale`: an earlier run's unfinished recovery, being discarded.
+ * Transitions: docs/ARCHITECTURE.md → Password reset state machine.
  */
 export type RecoveryPhase = 'idle' | 'verifying' | 'awaiting_password' | 'stale'
 

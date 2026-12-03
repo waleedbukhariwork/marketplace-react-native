@@ -5,10 +5,7 @@ import { deviceKeys } from '@/lib/storage/deviceStore'
 import { guestCartSchema } from '../schemas/cartSchemas'
 import type { GuestCartLine } from '../types'
 
-/*
- * A guest's cart, kept on the device (ids and quantities only; prices always come from
- * `quote_cart`). Moved into the account at sign-in (`useGuestCartMerge`), then cleared.
- */
+// A guest's cart on the device: ids and quantities only, always priced by `quote_cart`.
 const store = createDeviceStore<readonly GuestCartLine[]>(deviceKeys.guestCart, guestCartSchema, [])
 
 const clampQuantity = (quantity: number) =>

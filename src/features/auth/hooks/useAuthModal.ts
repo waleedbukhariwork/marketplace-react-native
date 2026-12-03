@@ -6,11 +6,7 @@ import { routes } from '@/config/routes'
 import { useAppRoute } from './useAppRoute'
 import { clearAccountIntent } from '../navigation/accountIntent'
 
-/**
- * Owns the auth modal's lifetime. Call only from the `(auth)` layout, whose navigation is the
- * modal's entry in the root stack. Signing in closes it so the buyer is back where they were;
- * every other route change is handled by the root guards.
- */
+/** Only for the `(auth)` layout: signing in closes the modal; root guards handle the rest. */
 export function useAuthModal(): { close: () => void } {
 	const navigation = useNavigation()
 	const route = useAppRoute()

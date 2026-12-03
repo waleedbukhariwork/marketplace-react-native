@@ -3,11 +3,8 @@ import type { CountdownWindow } from '@/lib/time/useCountdown'
 
 import type { CodePurpose } from '../types'
 
-/*
- * When each emailed code may next be resent, per purpose and email. Kept in memory only: it is a
- * UX mirror of Supabase's own limits (which survive an app restart and resync us with a 429), and
- * it must outlive the query cache, which is cleared on sign-out.
- */
+// In memory: a UX mirror of Supabase's limits (a 429 resyncs it) that must outlive the query
+// cache, which sign-out clears.
 const store = createMemoryStore<ReadonlyMap<string, CountdownWindow>>(new Map())
 
 const keyFor = (purpose: CodePurpose, email: string) => `${purpose}:${email}`

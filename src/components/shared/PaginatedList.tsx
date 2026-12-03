@@ -18,11 +18,7 @@ import { spacing, useTheme } from '@/theme'
 
 import { LoadingPlaceholder, OfflineState } from './QueryPlaceholders'
 
-/**
- * - `infinite`: the next page loads as the user nears the end (catalog, search, listings).
- * - `loadMore`: the next page loads on an explicit "Show more" (history-style lists where the
- *   user should stay in control of how much is loaded).
- */
+/** `infinite` loads as the user nears the end; `loadMore` waits for "Show more" (history). */
 export type PaginationMode = 'infinite' | 'loadMore'
 
 export interface PaginatedListProps<T> {

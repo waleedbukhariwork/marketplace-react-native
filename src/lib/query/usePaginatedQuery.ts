@@ -20,12 +20,7 @@ import {
 } from './page'
 import { useRefresh } from './useRefresh'
 
-/**
- * - `idle`: disabled and nothing cached (e.g. a search with no query yet)
- * - `loading`: first page in flight, or waiting for connectivity
- * - `error`: first page failed and nothing is shown
- * - `ready`: at least one page is available (it may be empty)
- */
+/** `loading` includes waiting for connectivity; `ready` means at least one page, maybe empty. */
 export type PaginatedStatus = 'idle' | 'loading' | 'error' | 'ready'
 
 export interface PaginatedQueryOptions<T> {

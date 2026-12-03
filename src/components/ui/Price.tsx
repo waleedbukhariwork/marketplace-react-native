@@ -15,7 +15,7 @@ export interface PriceProps {
 	testID?: string
 }
 
-/** Displays a server-provided price. Never compute or adjust prices on the client. */
+/** Server-provided prices only; never compute or adjust prices on the client. */
 export function Price({ amount, currency, compareAt, size = 'regular', testID }: PriceProps) {
 	const price = formatMoney(amount, currency)
 	const percent = discountPercent(amount, compareAt)

@@ -9,11 +9,8 @@ import { emitAuthEvent, fakeSession, resetSupabaseMock } from '@/test-utils/supa
 
 import type { AppRoute } from '../resolveAppRoute'
 
-/**
- * Exercises the real root, shop and auth layouts plus the index redirect with Expo Router's test
- * renderer. Only the route decision is stubbed, through a tiny external store, so a test can flip
- * it and observe the guards react. The native tab bar is replaced by a slot (no native views here).
- */
+// Real layouts under Expo Router's test renderer. Only the route decision is stubbed, so a test
+// can flip it; tabs are a slot because there are no native views here.
 let mockCurrentRoute: AppRoute = 'loading'
 const mockSubscribers = new Set<() => void>()
 function setRoute(next: AppRoute) {

@@ -47,9 +47,8 @@ const EMPTY_GUEST_CART: CartState = {
 }
 
 /**
- * The cart being shown: the account's server cart for customers, or the device cart priced by
- * the server for guests. Prices, limits and delivery are revalidated whenever the screen showing
- * it regains focus.
+ * The account cart for customers, or the device cart priced by the server for guests;
+ * revalidated whenever the screen showing it regains focus.
  */
 export function useCart(): CartState {
 	const route = useAppRoute()
@@ -137,9 +136,8 @@ function withChange(cart: Cart, { kind, variantId, quantity }: CartChange): Cart
 }
 
 /**
- * Changes to one cart still on their way, in the order sent, and the last cart the server
- * accepted. Every response or failure redraws the cart from these, so an answer to an earlier
- * change never undoes a later one shown on screen, and a failure never restores a stale snapshot.
+ * Pending changes and the last server-accepted cart: every answer redraws from these, so an
+ * earlier response never undoes a later change and a failure never restores a stale cart.
  */
 interface PendingChanges {
 	confirmed: Cart | undefined
@@ -193,9 +191,8 @@ const shown = ({ confirmed, requests }: PendingChanges) =>
 	confirmed ? requests.reduce(withChange, confirmed) : undefined
 
 /**
- * Adds and changes lines. Customers: one request each (run in order), the returned priced cart
- * replaces the cached one; a changed quantity shows at once and the totals follow. Guests: the
- * device cart changes and the new quote follows from its key.
+ * Customers: one request per change, in order, each returning the priced cart.
+ * Guests: the device cart changes and the quote follows from its key.
  */
 export function useCartActions() {
 	const queryClient = useQueryClient()

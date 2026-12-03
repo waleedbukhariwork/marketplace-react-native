@@ -17,10 +17,7 @@ export interface QuantityStepperProps {
 	disabled?: boolean
 }
 
-/**
- * − value +. Screen readers get one adjustable control (swipe up or down) instead of two
- * separate buttons, and hear the value and its limits.
- */
+/** One adjustable control for screen readers (swipe up or down) with its value and limits. */
 export function QuantityStepper({
 	value,
 	min = 1,

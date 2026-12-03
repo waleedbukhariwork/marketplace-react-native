@@ -23,9 +23,8 @@ export async function getCheckoutQuote(
 }
 
 /**
- * Places the order. Domain refusals arrive as AppErrors with codes EL001–EL005, EL008 and EL011;
- * line errors carry the variant id in `subjectId`. Never retried automatically: the caller
- * retries with the same idempotency key.
+ * Refusals: EL001–EL005, EL008, EL011 (line errors carry `subjectId`). Never retried
+ * automatically: the caller retries with the same idempotency key.
  */
 export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedCheckout> {
 	return toPlacedCheckout(

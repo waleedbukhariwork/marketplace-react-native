@@ -1,6 +1,5 @@
-// Builds supabase/seed.sql from scripts/seed/catalog.json. Deterministic: the same input always
-// produces byte-identical SQL (seeded PRNG, name-derived UUIDs, fixed timestamps).
-// LOCAL DEVELOPMENT ONLY. Production catalog data never comes from this file.
+// LOCAL ONLY: builds supabase/seed.sql from catalog.json, byte-identical for the same input
+// (seeded PRNG, name-derived UUIDs, fixed timestamps).
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -82,7 +81,6 @@ const insert = (table, columns, rows, conflict = 'do nothing') => {
 	}
 }
 
-// --- Spec attributes, brands, categories -------------------------------------------------
 const attributeId = (key) => uuidFor(`attribute:${key}`)
 const attributeType = new Map(catalog.specAttributes.map(([key, , type]) => [key, type]))
 insert(
@@ -142,7 +140,6 @@ insert('public.categories', categoryColumns, parents)
 insert('public.categories', categoryColumns, children)
 insert('public.category_spec_attributes', ['category_id', 'attribute_id', 'position'], templates)
 
-// --- Delivery zones and cities -------------------------------------------------------------
 const zoneId = (key) => uuidFor(`delivery-zone:${key}`)
 insert(
 	'public.delivery_zones',
@@ -174,7 +171,6 @@ function storeCityId(store) {
 	return cityId(name, province)
 }
 
-// --- Vendors and stores --------------------------------------------------------------------
 const INSTANCE = '00000000-0000-0000-0000-000000000000'
 const userRows = []
 const storeRows = []
@@ -228,7 +224,6 @@ insert(
 	storeRows,
 )
 
-// --- Products ------------------------------------------------------------------------------
 const productRows = []
 const variantRows = []
 const specRows = []

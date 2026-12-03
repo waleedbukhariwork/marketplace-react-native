@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Generates the Supabase auth email templates from one branded layout.
-// Output goes to supabase/templates; paste each file into the matching hosted template.
-// Usage: node scripts/brand/build-email-templates.mjs
+// Generates the auth email templates into supabase/templates; paste each into the hosted
+// template of the same name.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 

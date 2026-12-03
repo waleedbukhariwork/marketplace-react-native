@@ -16,10 +16,7 @@ export interface SkeletonProps {
 	style?: StyleProp<ViewStyle>
 }
 
-/**
- * Placeholder block shaped like the content it stands in for. Hidden from screen readers:
- * the surrounding loading container announces the busy state once.
- */
+/** Hidden from screen readers: the loading container announces the busy state once. */
 export function Skeleton({ height, width = '100%', radius = 'sm', style }: SkeletonProps) {
 	const { colors } = useTheme()
 	const [opacity] = useState(() => new Animated.Value(1))

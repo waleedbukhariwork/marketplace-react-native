@@ -6,11 +6,7 @@ import { routes } from '@/config/routes'
 import { setAccountIntent } from '../navigation/accountIntent'
 import type { AppRoute } from '../navigation/resolveAppRoute'
 
-/**
- * When a customer's session ends while they are on one of `paths` (an expired session, not a
- * sign-out from the Account tab), the guard removes that screen; this asks them to sign in and
- * brings them back to it. Mounted once, at the root, which supplies the allow-list.
- */
+/** When a session expires on one of `paths`, asks the buyer to sign in and brings them back. */
 export function useSessionEndResume(route: AppRoute, paths: readonly (Href & string)[]): void {
 	const pathname = usePathname()
 	const previousRoute = useRef(route)

@@ -17,11 +17,7 @@ function perform(action: AccountAction, handlers: AccountActionHandlers): void {
 	}
 }
 
-/**
- * Finishes what a guest started once they are a signed-in customer; any other outcome
- * (vendor account, recovery, account issue) discards the intent. Mounted once, at the root,
- * which supplies a handler for every allowed action.
- */
+/** Finishes a guest's action once they are a customer; any other outcome discards it. */
 export function useAccountIntentResume(route: AppRoute, handlers: AccountActionHandlers): void {
 	// The latest handlers, without re-running the effect when their identity changes.
 	const handlersRef = useRef(handlers)

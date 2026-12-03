@@ -24,11 +24,7 @@ export interface VariantPickerProps {
 	onSelect: (variant: ProductVariant) => void
 }
 
-/**
- * One chip row per option, then the selected variant's stock. Values that are out of stock or
- * not sold with the other choices stay visible (dashed, announced as unavailable); tapping one
- * still works and says what changed, so buyers are never left guessing.
- */
+/** Unavailable values stay visible (dashed, announced) and still respond, saying what changed. */
 export function VariantPicker({ optionNames, variants, selected, onSelect }: VariantPickerProps) {
 	const styles = useThemedStyles(createStyles)
 	const [notice, setNotice] = useState<string | null>(null)

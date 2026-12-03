@@ -25,7 +25,6 @@ export const routes = {
 export const hrefs = {
 	category: (slug: string): Href => ({ pathname: '/shop/c/[slug]', params: { slug } }),
 	product: (slug: string): Href => ({ pathname: '/shop/p/[slug]', params: { slug } }),
-	/** The search screen, optionally starting from text the buyer already typed. */
 	search: (query?: string): Href =>
 		query ? { pathname: '/shop/search', params: { q: query } } : '/shop/search',
 	searchResults: ({ query, categorySlug }: { query: string; categorySlug?: string }): Href => ({

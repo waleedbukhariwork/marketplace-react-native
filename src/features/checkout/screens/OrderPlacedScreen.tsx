@@ -22,7 +22,6 @@ const t = copy.orderPlaced
  */
 export function OrderPlacedScreen() {
 	const params = useLocalSearchParams<{ id?: string }>()
-	// Route params are untrusted input.
 	const checkoutId = z.uuid().safeParse(params.id).data ?? null
 	const placed = usePlacedCheckout(checkoutId)
 

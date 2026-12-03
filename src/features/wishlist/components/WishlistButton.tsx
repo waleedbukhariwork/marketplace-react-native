@@ -17,11 +17,7 @@ export interface WishlistButtonProps {
 	appearance?: 'plain' | 'overlay'
 }
 
-/**
- * Save or remove a product. Guests are asked to sign in and the save then finishes by itself;
- * the UI is optimistic, the server decides (customers only, listed products, up to
- * `appConfig.wishlist.maxItems`).
- */
+/** Optimistic; the server decides. Guests sign in first and the save then finishes by itself. */
 export function WishlistButton({ product, appearance = 'plain' }: WishlistButtonProps) {
 	const styles = useThemedStyles(createStyles)
 	const route = useAppRoute()

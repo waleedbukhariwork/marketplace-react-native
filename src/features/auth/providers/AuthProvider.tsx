@@ -32,9 +32,8 @@ export interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 /**
- * Single source of truth for the session. INITIAL_SESSION (emitted after the stored
- * session is restored) ends initialisation together with the recovery marker; SIGNED_OUT
- * also covers expired refresh tokens.
+ * The only session source. INITIAL_SESSION ends initialisation with the recovery marker;
+ * SIGNED_OUT also covers expired refresh tokens.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
 	const queryClient = useQueryClient()

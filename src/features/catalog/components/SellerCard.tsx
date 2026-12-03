@@ -7,7 +7,6 @@ import type { ProductDetail } from '../types'
 
 const t = copy.catalog.product.seller
 
-/** Who sells and ships the item. */
 export function SellerCard({ store }: Pick<ProductDetail, 'store'>) {
 	return (
 		<InfoCard>

@@ -3,12 +3,8 @@ import { INVALID_RESPONSE_CODE, toAppError } from '@/lib/errors'
 
 import type { PlaceOrderRequest } from '../types'
 
-/*
- * The last order request whose outcome is unknown (the connection dropped, or the response could
- * not be read), per account and in memory only. Checkout reuses its key for a while, so a buyer
- * who leaves and comes back cannot place the same order twice; and when the server reports the
- * key as used (EL012), resending this request returns the order it placed.
- */
+// The last order whose outcome is unknown, per account, in memory. Checkout reuses its key so
+// returning cannot order twice; after EL012, resending it returns the placed order.
 interface UnconfirmedOrder {
 	userId: string
 	request: PlaceOrderRequest

@@ -60,10 +60,7 @@ export async function createAddress(input: AddressInput): Promise<Address> {
 	)
 }
 
-/**
- * Fails with `not_found` if the address is gone or not the caller's, and with a validation error
- * if the city is no longer served.
- */
+/** Fails with `not_found` if not the caller's, or a validation error if the city is withdrawn. */
 export async function updateAddress(id: string, input: AddressInput): Promise<Address> {
 	return toSavedAddress(
 		await supabase

@@ -19,12 +19,8 @@ import { AppText } from './AppText'
 export interface SearchFieldProps extends Omit<TextInputProps, 'style' | 'editable'> {
 	/** Read by screen readers; the field has no visible label. */
 	accessibilityLabel: string
-	/**
-	 * Renders the field as a button that shows `value` (or the placeholder) and calls this, for
-	 * places that open the search screen rather than type in place.
-	 */
+	/** Renders a button that opens the search screen instead of typing in place. */
 	onPress?: () => void
-	/** Shows a clear button while there is text. */
 	onClear?: () => void
 	ref?: Ref<ComponentRef<typeof TextInput>>
 }

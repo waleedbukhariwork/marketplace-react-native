@@ -55,9 +55,7 @@ export function normalizeSearchQuery(value: string | null | undefined): string |
 
 export const RATING_FILTERS = [4, 3] as const
 
-// ---------------------------------------------------------------------------
-// Server payloads (jsonb from catalog functions), validated at the service boundary.
-// ---------------------------------------------------------------------------
+// Server payloads (jsonb), validated at the service boundary.
 
 const productImageRowSchema = z.object({
 	storage_key: z.string().min(1).max(200),
@@ -216,10 +214,7 @@ export const catalogFacetsRowSchema = z.object({
 	),
 })
 
-// ---------------------------------------------------------------------------
-// Filters ⇄ route params. Params are untrusted (deep links, edits): invalid values are dropped,
-// never sent to the server.
-// ---------------------------------------------------------------------------
+// Filters ⇄ route params. Params are untrusted: invalid values are dropped, never sent.
 
 type RouteParams = Record<string, string | string[] | undefined>
 

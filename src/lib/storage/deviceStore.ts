@@ -5,9 +5,8 @@ import { appConfig } from '@/config/app'
 import { logger } from '@/lib/logger'
 
 /**
- * Every value the app keeps on the device, by key. Versioned: change the suffix when a value's
- * shape changes, so an old value is ignored instead of misread. Never store secrets, tokens or
- * account data here (sessions live in SecureStore).
+ * Versioned: change a key's suffix when its value's shape changes, so old values are ignored.
+ * Never secrets or account data (sessions live in SecureStore).
  */
 export const deviceKeys = {
 	recentSearches: 'catalog.recentSearches.v1',
@@ -27,9 +26,8 @@ function open(): SQLiteStorage {
 }
 
 /**
- * The stored value when it still matches `schema`; otherwise null (and an invalid value is
- * removed). Synchronous so stores can start from it on the first render. Storage failures fall
- * back to null: the feature then works in memory for this session.
+ * Synchronous so stores can start from it on the first render. Invalid values are removed;
+ * a storage failure returns null and the feature works in memory.
  */
 export function readDeviceValue<S extends z.ZodType>(
 	key: DeviceKey,

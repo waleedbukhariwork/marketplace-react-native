@@ -14,9 +14,8 @@ import { useCheckoutQuote, useOrderKey, usePlaceOrder, useUnconfirmedOrder } fro
 import type { PlacedCheckout } from '../types'
 
 /**
- * Checkout's state machine: the delivery address, the server's quote, and placing the order with
- * what can go wrong on the way. Every amount comes from the quote; placing sends the total the
- * buyer saw, and the server refuses if it moved.
+ * Address, quote and placement. Amounts come only from the quote; placing sends the total
+ * shown, and the server refuses if it moved.
  */
 export function useCheckoutFlow() {
 	const addresses = useAddresses()

@@ -2,11 +2,7 @@ import { z } from 'zod'
 
 import type { ProductDetail, ProductVariant } from '../types'
 
-/*
- * Variant selection for the product page. Pure: the selected variant lives in the route
- * (`?variant=<id>`), so it survives back navigation and deep links, and everything shown is
- * derived from it here.
- */
+// Pure. The selected variant lives in the route (`?variant=<id>`): back and deep links keep it.
 
 export type OptionValueStatus = 'available' | 'out_of_stock' | 'unavailable'
 
@@ -14,10 +10,8 @@ export interface OptionChoice {
 	value: string
 	selected: boolean
 	/**
-	 * Judged together with the other selected values:
-	 * - `available`: that combination exists and is in stock
-	 * - `out_of_stock`: it exists, but no unit is left
-	 * - `unavailable`: the product is not sold in that combination
+	 * Next to the other selected values. `out_of_stock`: exists, no units left.
+	 * `unavailable`: not sold in that combination.
 	 */
 	status: OptionValueStatus
 }
@@ -117,9 +111,8 @@ export function describeOptions(
 }
 
 /**
- * The variant to show after the buyer taps `value` on option `index`: the same combination when
- * it exists, otherwise the variant that keeps the most of their other choices (then the best
- * offer). Null when no variant has that value.
+ * The same combination with `value` when it exists, else the variant keeping most other
+ * choices (then the best offer). Null when no variant has that value.
  */
 export function chooseOption(
 	variants: readonly ProductVariant[],

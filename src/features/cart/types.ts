@@ -2,9 +2,8 @@ import type { CityRef, ProductCard } from '@/features/catalog/types'
 import type { CurrencyCode } from '@/i18n'
 
 /**
- * - `ok`: purchasable as asked
- * - `quantity_reduced`: more than may be bought; `purchasableQuantity` is what counts
- * - `out_of_stock`, `unavailable` (no longer sold): not counted in the total
+ * `quantity_reduced`: only `purchasableQuantity` counts. `out_of_stock` and `unavailable` lines
+ * are left out of the total.
  */
 export type CartLineStatus = 'ok' | 'quantity_reduced' | 'out_of_stock' | 'unavailable'
 

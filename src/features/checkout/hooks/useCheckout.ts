@@ -47,9 +47,8 @@ const requestOf = ({ idempotencyKey, addressId, expectedTotalMinor }: PlaceOrder
 })
 
 /**
- * Places an order. Runs in the cart's mutation scope, so it waits for any cart change still on
- * its way. On success the cart and quotes refresh and the result is cached for the confirmation
- * screen. A request whose outcome is unknown is remembered (`unconfirmedOrder`) until one is known.
+ * Runs in the cart's mutation scope, so it waits for pending cart changes. An unknown outcome
+ * is remembered (`unconfirmedOrder`) until one is known.
  */
 export function usePlaceOrder() {
 	const queryClient = useQueryClient()

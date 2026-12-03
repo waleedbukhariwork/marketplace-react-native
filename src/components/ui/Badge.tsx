@@ -20,7 +20,6 @@ const TEXT_COLOR: Record<BadgeTone, NonNullable<AppTextProps['color']>> = {
 	danger: 'danger',
 }
 
-/** Short, non-interactive status label (e.g. "PTA approved", "Shipped"). */
 export function Badge({ label, tone = 'neutral', testID }: BadgeProps) {
 	const styles = useThemedStyles(createStyles)
 	return (

@@ -29,10 +29,7 @@ export interface OtpInputProps {
 	ref?: Ref<ComponentRef<typeof TextInput>>
 }
 
-/**
- * One real TextInput laid transparently over N digit cells: system AutoFill, paste and the
- * screen reader all see a single field, and a tap anywhere on the cells lands on it.
- */
+/** One transparent TextInput over the cells: AutoFill, paste and screen readers see one field. */
 export function OtpInput({
 	label,
 	value,

@@ -39,7 +39,6 @@ const t = copy.addresses.form
 
 export function NewAddressScreen() {
 	const params = useLocalSearchParams<{ purpose?: string }>()
-	// Route params are untrusted input.
 	const purpose = addressPurposeSchema.safeParse(params.purpose).data
 	const addresses = useAddresses()
 	// The first address is the default whatever is chosen (database); show it checked. Waiting
@@ -62,7 +61,6 @@ export function NewAddressScreen() {
 
 export function EditAddressScreen() {
 	const params = useLocalSearchParams<{ id?: string }>()
-	// Route params are untrusted input.
 	const id = z.uuid().safeParse(params.id).data ?? null
 	const addresses = useAddresses()
 

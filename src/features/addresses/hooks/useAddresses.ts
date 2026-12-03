@@ -52,9 +52,8 @@ interface CreatedListener {
 const createdListeners = new Set<CreatedListener>()
 
 /**
- * Calls `onCreated` with the id of each address added for `purpose` while the caller is mounted,
- * so the screen that sent the buyer to add one (checkout) selects it on their return. Addresses
- * added any other way (Manage addresses) leave the selection alone.
+ * Selects an address added for `purpose` (checkout) when the buyer returns; addresses added
+ * elsewhere leave the selection alone.
  */
 export function useOnAddressCreated(
 	purpose: AddressPurpose,

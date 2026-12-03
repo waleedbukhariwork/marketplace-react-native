@@ -11,13 +11,8 @@ import { createMemoryStore, useStore } from '@/lib/storage/createStore'
 import { getGuestCart, removeGuestLines, useGuestCart } from './guestCart'
 import { mergeCart } from '../services/cartService'
 
-/*
- * The merge of a guest's device cart into their account, as a small store, so checkout can wait
- * for it: quoting or placing an order before it finishes would leave out the guest's lines.
- * A failed merge is retried when the device reconnects, the app returns to the foreground or the
- * buyer asks (`retryGuestCartMerge`), never in a loop. The state belongs to one account: another
- * account signing in starts afresh.
- */
+// A store so checkout can wait for the merge. A failure retries on reconnect, foreground or
+// `retryGuestCartMerge`, never in a loop; another account signing in starts afresh.
 type MergeStatus = 'idle' | 'merging' | 'failed'
 
 interface MergeState {

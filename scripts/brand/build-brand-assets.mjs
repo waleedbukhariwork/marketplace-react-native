@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Generates the Electra brand SVG sources and every platform PNG from one definition.
-// Rendering uses headless Chrome (no extra dependencies). Override its path with CHROME_PATH.
-// Usage: node scripts/brand/build-brand-assets.mjs
+// Generates the brand SVGs and every platform PNG from one definition, via headless Chrome
+// (override with CHROME_PATH).
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
