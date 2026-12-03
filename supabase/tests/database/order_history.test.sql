@@ -168,10 +168,10 @@ select is(
 
 select is(pg_temp.walk(null, 4),
   jsonb_build_object('pages', 3, 'numbers', to_jsonb(pg_temp.numbers(public.list_orders()))),
-  'pages of 4 cover every order once, in order, across a tie at a page edge');
+  'pages of 4 cover every order once, in order');
 select is(pg_temp.walk('cancelled', 1),
   jsonb_build_object('pages', 3, 'numbers', to_jsonb(array['EL-TEST-0009', 'EL-TEST-0008', 'EL-TEST-0007'])),
-  'a filtered list pages within its group');
+  'a filtered list pages within its group, across a tie at a page edge');
 select results_eq(
   $$ select jsonb_array_length(p -> 'items'), p ->> 'next_cursor' is not null
      from (select public.list_orders(null, null, 0) p) x $$,

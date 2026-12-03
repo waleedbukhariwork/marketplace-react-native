@@ -16,7 +16,7 @@ import {
 } from '@/components/ui'
 import { routes } from '@/config/routes'
 import { AddressSummary } from '@/features/addresses/components/AddressSummary'
-import { copy, formatMessage, formatMoney, formatShortDate } from '@/i18n'
+import { copy, formatInteger, formatMessage, formatMoney, formatShortDate } from '@/i18n'
 import { layout, radius, spacing, useThemedStyles, type Theme } from '@/theme'
 
 import { arrivalText, placedText, statusLabel, statusTone } from '../components/orderLabels'
@@ -148,7 +148,7 @@ function ItemRow({ item, money }: { item: OrderItem; money: (minor: number) => s
 			accessible
 			accessibilityLabel={formatMessage(t.itemLabel, {
 				title: item.title,
-				quantity: item.quantity,
+				quantity: formatInteger(item.quantity),
 				total: money(item.lineTotalMinor),
 			})}
 		>
@@ -166,7 +166,7 @@ function ItemRow({ item, money }: { item: OrderItem; money: (minor: number) => s
 				) : null}
 				<AppText variant='caption' color='textSecondary'>
 					{formatMessage(t.itemDetails, {
-						quantity: item.quantity,
+						quantity: formatInteger(item.quantity),
 						price: money(item.unitPriceMinor),
 					})}
 				</AppText>
