@@ -39,6 +39,9 @@ export interface ThemeColors {
 	surfaceElevated: string
 	border: string
 	borderStrong: string
+	/** Loading placeholders, and the CSS gradient that sweeps across them. */
+	skeleton: string
+	shimmer: string
 	textPrimary: string
 	textSecondary: string
 	textTertiary: string
@@ -64,6 +67,9 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 		surfaceElevated: palette.white,
 		border: palette.ink100,
 		borderStrong: palette.ink200,
+		skeleton: palette.ink100,
+		shimmer:
+			'linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.65) 50%, rgba(255, 255, 255, 0) 100%)',
 		textPrimary: palette.ink950,
 		textSecondary: palette.ink500,
 		textTertiary: palette.ink400,
@@ -86,6 +92,9 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 		surfaceElevated: palette.ink800,
 		border: palette.ink800,
 		borderStrong: palette.ink700,
+		skeleton: palette.ink800,
+		shimmer:
+			'linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0) 100%)',
 		textPrimary: palette.ink50,
 		textSecondary: palette.ink400,
 		textTertiary: palette.ink500,
@@ -170,6 +179,6 @@ export const shadows = {
 export const motion = {
 	pressedOpacity: Platform.select({ ios: 0.7, default: 0.85 }),
 	disabledOpacity: 0.5,
-	skeletonPulseMs: 900,
-	skeletonMinOpacity: 0.5,
+	shimmerMs: 1400,
+	imageFadeMs: 200,
 } as const

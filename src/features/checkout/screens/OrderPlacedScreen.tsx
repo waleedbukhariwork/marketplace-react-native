@@ -8,6 +8,7 @@ import { QueryStateView } from '@/components/shared/QueryStateView'
 import { AmountRow, AppText, Button, Column, EmptyState, Screen } from '@/components/ui'
 import { hrefs, routes } from '@/config/routes'
 import { addressLine } from '@/features/addresses/components/addressLabels'
+import { OrderSkeleton } from '@/features/orders/components/OrderSkeleton'
 import { copy, formatDateRange, formatMessage, formatMoney } from '@/i18n'
 import { layout, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
@@ -32,7 +33,12 @@ export function OrderPlacedScreen() {
 			{checkoutId === null ? (
 				<OrderNotFound />
 			) : (
-				<QueryStateView query={placed} errorTitle={t.loadFailedTitle} showRefreshError={false}>
+				<QueryStateView
+					query={placed}
+					errorTitle={t.loadFailedTitle}
+					showRefreshError={false}
+					skeleton={<OrderSkeleton />}
+				>
 					{(checkout) => (checkout ? <Confirmation checkout={checkout} /> : <OrderNotFound />)}
 				</QueryStateView>
 			)}

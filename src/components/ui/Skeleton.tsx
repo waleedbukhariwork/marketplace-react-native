@@ -1,13 +1,8 @@
-import { useEffect, useState } from 'react'
-import {
-	AccessibilityInfo,
-	Animated,
-	type DimensionValue,
-	type StyleProp,
-	type ViewStyle,
-} from 'react-native'
+import { View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native'
 
-import { motion, radius as radii, useTheme } from '@/theme'
+import { radius as radii, useTheme } from '@/theme'
+
+import { Shimmer } from './Shimmer'
 
 export interface SkeletonProps {
 	height: DimensionValue
@@ -16,56 +11,25 @@ export interface SkeletonProps {
 	style?: StyleProp<ViewStyle>
 }
 
-/** Hidden from screen readers: the loading container announces the busy state once. */
+/** A shimmering block shaped like the content it stands for; hidden from screen readers. */
 export function Skeleton({ height, width = '100%', radius = 'sm', style }: SkeletonProps) {
 	const { colors } = useTheme()
-	const [opacity] = useState(() => new Animated.Value(1))
-
-	useEffect(() => {
-		const pulse = Animated.loop(
-			Animated.sequence([
-				Animated.timing(opacity, {
-					toValue: motion.skeletonMinOpacity,
-					duration: motion.skeletonPulseMs,
-					useNativeDriver: true,
-				}),
-				Animated.timing(opacity, {
-					toValue: 1,
-					duration: motion.skeletonPulseMs,
-					useNativeDriver: true,
-				}),
-			]),
-		)
-		let active = true
-		const applyMotionPreference = (reduceMotion: boolean) => {
-			if (!active) return
-			if (reduceMotion) {
-				pulse.stop()
-				opacity.setValue(1)
-			} else {
-				pulse.start()
-			}
-		}
-		void AccessibilityInfo.isReduceMotionEnabled().then(applyMotionPreference)
-		const subscription = AccessibilityInfo.addEventListener(
-			'reduceMotionChanged',
-			applyMotionPreference,
-		)
-		return () => {
-			active = false
-			subscription.remove()
-			pulse.stop()
-		}
-	}, [opacity])
-
 	return (
-		<Animated.View
+		<View
 			accessibilityElementsHidden
 			importantForAccessibility='no-hide-descendants'
 			style={[
-				{ width, height, borderRadius: radii[radius], backgroundColor: colors.border, opacity },
+				{
+					width,
+					height,
+					borderRadius: radii[radius],
+					backgroundColor: colors.skeleton,
+					overflow: 'hidden',
+				},
 				style,
 			]}
-		/>
+		>
+			<Shimmer />
+		</View>
 	)
 }

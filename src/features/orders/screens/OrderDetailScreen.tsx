@@ -20,6 +20,7 @@ import { copy, formatInteger, formatMessage, formatMoney, formatShortDate } from
 import { layout, radius, spacing, useThemedStyles, type Theme } from '@/theme'
 
 import { arrivalText, placedText, statusLabel, statusTone } from '../components/orderLabels'
+import { OrderSkeleton } from '../components/OrderSkeleton'
 import { useOrder } from '../hooks/useOrders'
 import type { OrderDetail, OrderItem } from '../types'
 
@@ -37,7 +38,7 @@ export function OrderDetailScreen() {
 			{orderId === null ? (
 				<OrderNotFound />
 			) : (
-				<QueryStateView query={order} errorTitle={t.loadFailedTitle}>
+				<QueryStateView query={order} errorTitle={t.loadFailedTitle} skeleton={<OrderSkeleton />}>
 					{(loaded) => (loaded ? <Details order={loaded} /> : <OrderNotFound />)}
 				</QueryStateView>
 			)}

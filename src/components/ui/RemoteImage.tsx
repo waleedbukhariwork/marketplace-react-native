@@ -1,8 +1,11 @@
 import { Image } from 'expo-image'
 import { SymbolView } from 'expo-symbols'
+import { useState } from 'react'
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 
-import { layout, radius, useThemedStyles, type Theme } from '@/theme'
+import { layout, motion, radius, useThemedStyles, type Theme } from '@/theme'
+
+import { Shimmer } from './Shimmer'
 
 export interface RemoteImageSource {
 	uri: string
@@ -24,6 +27,7 @@ export interface RemoteImageProps {
 	testID?: string
 }
 
+/** Shimmers until the image is shown, then fades it in; a failed image shows a photo icon. */
 export function RemoteImage({
 	sources,
 	alt,
@@ -34,6 +38,11 @@ export function RemoteImage({
 	testID,
 }: RemoteImageProps) {
 	const styles = useThemedStyles(createStyles)
+	// Keyed by the image, so a recycled cell showing another image shimmers again.
+	const imageKey = sources?.map((source) => source.uri).join(' ') ?? ''
+	const [settled, setSettled] = useState<{ key: string; failed: boolean } | null>(null)
+	const done = settled?.key === imageKey ? settled : null
+
 	const frame = [
 		styles.frame,
 		{ aspectRatio },
@@ -41,7 +50,7 @@ export function RemoteImage({
 		style,
 	]
 
-	if (!sources || sources.length === 0) {
+	if (!sources || sources.length === 0 || done?.failed) {
 		return (
 			<View
 				style={[frame, styles.missing]}
@@ -61,12 +70,16 @@ export function RemoteImage({
 
 	return (
 		<View style={frame} testID={testID}>
+			{done ? null : <Shimmer />}
 			<Image
 				source={sources.map((source) => ({ ...source }))}
 				style={StyleSheet.absoluteFill}
 				contentFit='contain'
 				cachePolicy='memory-disk'
+				transition={motion.imageFadeMs}
 				recyclingKey={recyclingKey}
+				onDisplay={() => setSettled({ key: imageKey, failed: false })}
+				onError={() => setSettled({ key: imageKey, failed: true })}
 				accessible={Boolean(alt)}
 				accessibilityLabel={alt}
 				accessibilityRole={alt ? 'image' : undefined}
@@ -81,8 +94,8 @@ const createStyles = ({ colors }: Theme) =>
 			width: '100%',
 			overflow: 'hidden',
 			borderRadius: radius.md,
-			backgroundColor: colors.surface,
+			backgroundColor: colors.skeleton,
 		},
-		missing: { alignItems: 'center', justifyContent: 'center' },
+		missing: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
 		missingIcon: { color: colors.textTertiary },
 	})

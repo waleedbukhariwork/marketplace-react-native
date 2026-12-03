@@ -3,7 +3,15 @@ import { useState } from 'react'
 import { Linking, StyleSheet } from 'react-native'
 
 import { QueryStateView } from '@/components/shared/QueryStateView'
-import { AppText, Button, Column, InlineMessage, Screen, SwitchRow } from '@/components/ui'
+import {
+	AppText,
+	Button,
+	Column,
+	InlineMessage,
+	RowSkeletons,
+	Screen,
+	SwitchRow,
+} from '@/components/ui'
 import { copy } from '@/i18n'
 import { getErrorMessage } from '@/lib/errors'
 import { spacing } from '@/theme'
@@ -22,7 +30,11 @@ export function NotificationsScreen() {
 	return (
 		<>
 			<Stack.Screen options={{ title: t.title }} />
-			<QueryStateView query={preferences} errorTitle={t.loadFailedTitle}>
+			<QueryStateView
+				query={preferences}
+				errorTitle={t.loadFailedTitle}
+				skeleton={<RowSkeletons count={3} />}
+			>
 				{(loaded) => <NotificationSettings preferences={loaded} />}
 			</QueryStateView>
 		</>

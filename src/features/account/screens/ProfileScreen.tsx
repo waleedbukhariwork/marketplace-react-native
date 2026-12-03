@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native'
 
 import { FormTextField } from '@/components/form'
 import { QueryStateView } from '@/components/shared/QueryStateView'
-import { Button, Column, InlineMessage, Screen, TextField } from '@/components/ui'
+import { Button, Column, FormSkeleton, InlineMessage, Screen, TextField } from '@/components/ui'
 import { useOwnProfile } from '@/features/auth/hooks/useOwnProfile'
 import { useUpdateProfile } from '@/features/auth/hooks/useUpdateProfile'
 import { useAuth } from '@/features/auth/providers/AuthProvider'
@@ -25,7 +25,11 @@ export function ProfileScreen() {
 	return (
 		<>
 			<Stack.Screen options={{ title: t.title }} />
-			<QueryStateView query={profile} errorTitle={t.loadFailedTitle}>
+			<QueryStateView
+				query={profile}
+				errorTitle={t.loadFailedTitle}
+				skeleton={<FormSkeleton fields={2} />}
+			>
 				{(loaded) => <ProfileForm defaultValues={{ fullName: loaded?.full_name ?? '' }} />}
 			</QueryStateView>
 		</>

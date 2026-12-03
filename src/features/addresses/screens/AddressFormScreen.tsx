@@ -13,7 +13,7 @@ import {
 	Column,
 	EmptyState,
 	InlineMessage,
-	LoadingView,
+	FormSkeleton,
 	Screen,
 } from '@/components/ui'
 import { copy } from '@/i18n'
@@ -35,6 +35,8 @@ import {
 } from '../schemas/addressSchemas'
 import type { AddressPurpose } from '../types'
 
+// Shaped like the address form while it loads.
+const ADDRESS_FIELDS = 7
 const t = copy.addresses.form
 
 export function NewAddressScreen() {
@@ -48,7 +50,7 @@ export function NewAddressScreen() {
 		<>
 			<Stack.Screen options={{ title: t.newTitle }} />
 			{addresses.isPending && addresses.fetchStatus === 'fetching' ? (
-				<LoadingView />
+				<FormSkeleton fields={ADDRESS_FIELDS} />
 			) : (
 				<AddressForm
 					purpose={purpose}
@@ -74,6 +76,7 @@ export function EditAddressScreen() {
 					query={addresses}
 					errorTitle={copy.addresses.loadFailedTitle}
 					showRefreshError={false}
+					skeleton={<FormSkeleton fields={ADDRESS_FIELDS} />}
 				>
 					{(list) => {
 						const address = list.find((candidate) => candidate.id === id)

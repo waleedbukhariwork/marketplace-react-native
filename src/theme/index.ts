@@ -12,4 +12,5 @@ export {
 	type TypographyVariant,
 } from './tokens'
 export { flipInRtl } from './direction'
+export { useReduceMotion } from './useReduceMotion'
 export { useTheme, useThemedStyles, type Theme } from './useTheme'

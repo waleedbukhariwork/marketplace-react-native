@@ -9,6 +9,9 @@ jest.mock('@react-native-community/netinfo', () =>
 	jest.requireActual('@react-native-community/netinfo/jest/netinfo-mock.js'),
 )
 
+// Reanimated cannot load in Jest here (its resolver misreads pnpm paths); the sweep is pure motion.
+jest.mock('@/components/ui/ShimmerSweep', () => ({ ShimmerSweep: () => null }))
+
 jest.mock('expo-sqlite/kv-store', () => jest.requireActual('@/test-utils/kvStoreMock'))
 
 // The app's own client is tracked too, so its cache timers are cleared after each test.
