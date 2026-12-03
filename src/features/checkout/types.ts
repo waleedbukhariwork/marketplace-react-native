@@ -2,6 +2,7 @@ import type { AddressSnapshot } from '@/features/addresses/types'
 import type { Cart } from '@/features/cart/types'
 import type { WarrantyType } from '@/features/catalog/types'
 import type { CurrencyCode } from '@/i18n'
+import type { Database } from '@/lib/supabase/database.types'
 
 /** Why an order cannot be placed yet (from `checkout_quote`). */
 export type CheckoutBlocker =
@@ -35,16 +36,7 @@ export interface CheckoutQuote {
 	blocker: CheckoutBlocker | null
 }
 
-export type OrderStatus =
-	| 'placed'
-	| 'confirmed'
-	| 'packed'
-	| 'shipped'
-	| 'out_for_delivery'
-	| 'delivered'
-	| 'cancelled'
-	| 'delivery_failed'
-	| 'returned'
+export type OrderStatus = Database['public']['Enums']['order_status']
 
 /** A line as it was ordered (a snapshot: later listing changes never alter it). */
 export interface PlacedItem {

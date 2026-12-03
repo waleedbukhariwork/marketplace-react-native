@@ -1,6 +1,7 @@
 import type { CityRef } from '@/features/catalog/types'
+import type { Database } from '@/lib/supabase/database.types'
 
-export type AddressLabel = 'home' | 'work' | 'other'
+export type AddressLabel = Database['public']['Enums']['address_label']
 
 /** Why a new address is being added, when another screen asked for it (and will select it). */
 export type AddressPurpose = 'checkout'
