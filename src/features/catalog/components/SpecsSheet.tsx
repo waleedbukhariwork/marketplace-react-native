@@ -1,9 +1,9 @@
-import { Modal, ScrollView, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
-import { AppText, IconButton } from '@/components/ui'
+import { SheetModal } from '@/components/shared/SheetModal'
+import { AppText } from '@/components/ui'
 import { copy } from '@/i18n'
-import { layout, spacing, useThemedStyles, type Theme } from '@/theme'
+import { layout, spacing } from '@/theme'
 
 import { specGroupTitle } from './productLabels'
 import { SpecTable } from './SpecTable'
@@ -17,52 +17,27 @@ export interface SpecsSheetProps {
 }
 
 export function SpecsSheet({ groups, onClose }: SpecsSheetProps) {
-	const styles = useThemedStyles(createStyles)
 	return (
-		<Modal visible animationType='slide' presentationStyle='pageSheet' onRequestClose={onClose}>
-			<SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
-				<View style={styles.header}>
-					<AppText variant='headline' accessibilityRole='header' style={styles.headerTitle}>
-						{t.sheetTitle}
-					</AppText>
-					<IconButton
-						icon={{ ios: 'xmark', android: 'close', web: 'close' }}
-						accessibilityLabel={copy.common.close}
-						onPress={onClose}
-					/>
-				</View>
-				<ScrollView contentContainerStyle={styles.content}>
-					{groups.map((group) => (
-						<View key={group.key} style={styles.group}>
-							<AppText variant='label' accessibilityRole='header'>
-								{specGroupTitle(group.key)}
-							</AppText>
-							<SpecTable specs={group.specs} />
-						</View>
-					))}
-				</ScrollView>
-			</SafeAreaView>
-		</Modal>
+		<SheetModal title={t.sheetTitle} onClose={onClose}>
+			<ScrollView contentContainerStyle={styles.content}>
+				{groups.map((group) => (
+					<View key={group.key} style={styles.group}>
+						<AppText variant='label' accessibilityRole='header'>
+							{specGroupTitle(group.key)}
+						</AppText>
+						<SpecTable specs={group.specs} />
+					</View>
+				))}
+			</ScrollView>
+		</SheetModal>
 	)
 }
 
-const createStyles = ({ colors }: Theme) =>
-	StyleSheet.create({
-		root: { flex: 1, backgroundColor: colors.background },
-		header: {
-			flexDirection: 'row',
-			alignItems: 'center',
-			paddingStart: layout.screenPaddingHorizontal,
-			paddingEnd: spacing.sm,
-			paddingVertical: spacing.sm,
-			borderBottomWidth: StyleSheet.hairlineWidth,
-			borderBottomColor: colors.border,
-		},
-		headerTitle: { flex: 1 },
-		content: {
-			gap: spacing.xl,
-			paddingHorizontal: layout.screenPaddingHorizontal,
-			paddingVertical: spacing.xl,
-		},
-		group: { gap: spacing.xs },
-	})
+const styles = StyleSheet.create({
+	content: {
+		gap: spacing.xl,
+		paddingHorizontal: layout.screenPaddingHorizontal,
+		paddingVertical: spacing.xl,
+	},
+	group: { gap: spacing.xs },
+})
