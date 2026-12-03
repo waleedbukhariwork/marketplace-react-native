@@ -41,3 +41,19 @@ export function discountPercent(
 	const percent = Math.floor(((compareAt - price) / compareAt) * 100)
 	return percent >= 1 ? percent : null
 }
+
+/** What a screen reader hears for a price: "Rs 99,999, was Rs 119,999, 16% off", or the price. */
+export function priceAccessibilityText(
+	minor: number,
+	compareAt: number | null | undefined,
+	currency: CurrencyCode,
+): string {
+	const price = formatMoney(minor, currency)
+	const percent = discountPercent(minor, compareAt)
+	if (percent === null || compareAt == null) return price
+	return formatMessage(copy.ui.priceWithCompareAt, {
+		price,
+		compareAt: formatMoney(compareAt, currency),
+		percent,
+	})
+}

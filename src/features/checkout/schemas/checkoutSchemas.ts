@@ -6,17 +6,15 @@ import {
 } from '@/features/addresses/schemas/addressSchemas'
 import { toCart } from '@/features/cart/schemas/cartMapping'
 import { cartRowSchema } from '@/features/cart/schemas/cartSchemas'
-import { warrantyTypeSchema } from '@/features/catalog/schemas/catalogSchemas'
+import { storeRefRowSchema, warrantyTypeSchema } from '@/features/catalog/schemas/catalogSchemas'
 import type { ImageUrlBuilder } from '@/features/catalog/schemas/productMapping'
 import { minorUnitsSchema } from '@/lib/schemas/minorUnits'
 import { Constants } from '@/lib/supabase/database.types'
 
 import type { CheckoutQuote, PlacedCheckout } from '../types'
 
-const storeRefSchema = z.object({ id: z.uuid(), name: z.string().min(1) })
-
 const packageRowSchema = z.object({
-	store: storeRefSchema,
+	store: storeRefRowSchema,
 	variant_ids: z.array(z.uuid()).min(1),
 	item_count: z.number().int().positive(),
 	subtotal_minor: minorUnitsSchema,
@@ -98,7 +96,7 @@ const placedOrderRowSchema = z.object({
 	id: z.uuid(),
 	number: z.string().regex(/^EL-[0-9A-Z]{4}-[0-9A-Z]{4}$/),
 	status: z.enum(Constants.public.Enums.order_status),
-	store: storeRefSchema,
+	store: storeRefRowSchema,
 	subtotal_minor: minorUnitsSchema.positive(),
 	delivery_fee_minor: minorUnitsSchema,
 	cod_amount_minor: minorUnitsSchema.positive(),

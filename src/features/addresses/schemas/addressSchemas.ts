@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { cityRefRowSchema } from '@/features/catalog/schemas/catalogSchemas'
 import { copy, formatMessage } from '@/i18n'
 import { Constants } from '@/lib/supabase/database.types'
 
@@ -139,12 +140,6 @@ export function addressFormValues(address: Address): AddressFormValues {
 		isDefault: address.isDefault,
 	}
 }
-
-const cityRefRowSchema = z.object({
-	id: z.uuid(),
-	name: z.string().min(1),
-	province: z.string().min(1),
-})
 
 const addressFieldsRowSchema = {
 	id: z.uuid(),

@@ -1,7 +1,11 @@
 import { z } from 'zod'
 
 import { appConfig } from '@/config/app'
-import { productCardRowSchema } from '@/features/catalog/schemas/catalogSchemas'
+import {
+	cityRefRowSchema,
+	productCardRowSchema,
+	storeRefRowSchema,
+} from '@/features/catalog/schemas/catalogSchemas'
 import { minorUnitsSchema } from '@/lib/schemas/minorUnits'
 
 const quantitySchema = z.number().int().min(0).max(appConfig.cart.maxQuantity)
@@ -19,7 +23,7 @@ const cartLineRowSchema = z.object({
 	option_names: z.array(z.string().min(1)).nullable(),
 	option_values: z.array(z.string().min(1)).nullable(),
 	product: productCardRowSchema.nullable(),
-	store: z.object({ id: z.uuid(), name: z.string().min(1) }).nullable(),
+	store: storeRefRowSchema.nullable(),
 })
 export type CartLineRow = z.infer<typeof cartLineRowSchema>
 
@@ -30,7 +34,7 @@ export const cartRowSchema = z.object({
 	currency: z.literal('PKR'),
 	delivery: z
 		.object({
-			city: z.object({ id: z.uuid(), name: z.string().min(1), province: z.string().min(1) }),
+			city: cityRefRowSchema,
 			min_date: z.iso.date(),
 			max_date: z.iso.date(),
 			charged_fee_minor: minorUnitsSchema,

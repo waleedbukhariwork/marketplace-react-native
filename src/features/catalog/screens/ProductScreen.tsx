@@ -46,7 +46,7 @@ import { useBuyerCityId } from '../hooks/buyerCity'
 import { recordProductView, useRecentlyViewed } from '../hooks/recentlyViewed'
 import { useProduct } from '../hooks/useCatalog'
 import { useCities, useDeliveryEstimate } from '../hooks/useDelivery'
-import { slugSchema } from '../schemas/catalogSchemas'
+import { parseSlugParam } from '../schemas/catalogSchemas'
 import { galleryImages, parseVariantParam, resolveVariant } from '../schemas/variantSelection'
 import type { CategoryRef, ProductCard, ProductDetail } from '../types'
 
@@ -54,8 +54,7 @@ const t = copy.catalog.product
 
 export function ProductScreen() {
 	const params = useLocalSearchParams()
-	const slugResult = slugSchema.safeParse(Array.isArray(params.slug) ? params.slug[0] : params.slug)
-	const slug = slugResult.success ? slugResult.data : null
+	const slug = parseSlugParam(params.slug)
 	const product = useProduct(slug)
 	const recentlyViewed = useRecentlyViewed()
 

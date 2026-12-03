@@ -1,5 +1,5 @@
 export { copy, formatMessage } from './catalog'
 export { formatDateRange, formatShortDate } from './dates'
 export type { Messages } from './en'
-export { discountPercent, formatMoney, type CurrencyCode } from './money'
+export { discountPercent, formatMoney, priceAccessibilityText, type CurrencyCode } from './money'
 export { formatBadgeCount, formatDecimal, formatInteger } from './numbers'

@@ -1,11 +1,11 @@
 import type { BadgeTone } from '@/components/ui'
 import {
 	copy,
-	discountPercent,
 	formatDecimal,
 	formatInteger,
 	formatMessage,
 	formatMoney,
+	priceAccessibilityText,
 } from '@/i18n'
 
 import { specValueLabel } from './filterLabels'
@@ -71,18 +71,7 @@ export function ratingAccessibilityText({ average, count }: Rating): string {
 /** One sentence a screen reader reads for a whole product tile. */
 export function productAccessibilityLabel(product: ProductCard): string {
 	const { amountMinor, compareAtMinor, currency } = product.price
-	const price = formatMoney(amountMinor, currency)
-	const percent = discountPercent(amountMinor, compareAtMinor)
-	const parts = [
-		product.title,
-		percent !== null && compareAtMinor !== null
-			? formatMessage(copy.ui.priceWithCompareAt, {
-					price,
-					compareAt: formatMoney(compareAtMinor, currency),
-					percent,
-				})
-			: price,
-	]
+	const parts = [product.title, priceAccessibilityText(amountMinor, compareAtMinor, currency)]
 	if (product.rating.count > 0) {
 		parts.push(ratingAccessibilityText(product.rating))
 	}

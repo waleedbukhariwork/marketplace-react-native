@@ -97,8 +97,9 @@ export const homeFeedRowSchema = z.object({
 	new_arrivals: railSchema,
 })
 
+export const storeRefRowSchema = z.object({ id: z.uuid(), name: z.string().min(1) })
 const categoryRefRowSchema = z.object({ id: z.uuid(), slug: slugSchema, name: z.string().min(1) })
-const cityRefRowSchema = z.object({
+export const cityRefRowSchema = z.object({
 	id: z.uuid(),
 	name: z.string().min(1).max(60),
 	province: z.string().min(1).max(60),
@@ -226,8 +227,15 @@ export const MAX_RUPEE_DIGITS = 9
 const RUPEES_PATTERN = new RegExp(`^\\d{1,${MAX_RUPEE_DIGITS}}$`)
 const MINOR_PER_RUPEE = 100
 
-function firstParam(value: string | string[] | undefined): string | undefined {
+/** The first value of a route param (Expo Router gives an array for a repeated key). */
+export function firstParam(value: string | string[] | undefined): string | undefined {
 	return Array.isArray(value) ? value[0] : value
+}
+
+/** A slug route param, or null when absent or malformed. */
+export function parseSlugParam(value: string | string[] | undefined): string | null {
+	const parsed = slugSchema.safeParse(firstParam(value))
+	return parsed.success ? parsed.data : null
 }
 
 function listParam(value: string | string[] | undefined): string[] {

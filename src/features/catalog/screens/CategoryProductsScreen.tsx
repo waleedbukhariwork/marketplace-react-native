@@ -10,7 +10,7 @@ import {
 	emptyFilters,
 	filtersFromParams,
 	filtersToParams,
-	slugSchema,
+	parseSlugParam,
 } from '../schemas/catalogSchemas'
 import type { ProductListFilters } from '../types'
 
@@ -19,9 +19,7 @@ const t = copy.catalog.listing
 export function CategoryProductsScreen() {
 	const params = useLocalSearchParams()
 
-	const slugParam = Array.isArray(params.slug) ? params.slug[0] : params.slug
-	const slugResult = slugSchema.safeParse(slugParam)
-	const slug = slugResult.success ? slugResult.data : null
+	const slug = parseSlugParam(params.slug)
 	// Filters live in the route, so they survive back navigation and deep links share them.
 	const filters = filtersFromParams(slug, params)
 	const category = useCategory(slug)

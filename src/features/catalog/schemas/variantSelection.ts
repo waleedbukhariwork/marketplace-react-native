@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { firstParam } from './catalogSchemas'
 import type { ProductDetail, ProductVariant } from '../types'
 
 // Pure. The selected variant lives in the route (`?variant=<id>`): back and deep links keep it.
@@ -61,7 +62,7 @@ export function defaultVariant(variants: readonly ProductVariant[]): ProductVari
 
 /** The `variant` route param as an id, or null when absent or malformed. */
 export function parseVariantParam(value: string | string[] | undefined): string | null {
-	const parsed = variantIdSchema.safeParse(Array.isArray(value) ? value[0] : value)
+	const parsed = variantIdSchema.safeParse(firstParam(value))
 	return parsed.success ? parsed.data : null
 }
 

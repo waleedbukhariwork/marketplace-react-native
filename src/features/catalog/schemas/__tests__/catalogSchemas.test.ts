@@ -5,6 +5,7 @@ import {
 	filtersFromParams,
 	filtersToParams,
 	normalizeSearchQuery,
+	parseSlugParam,
 	rupeesToMinor,
 } from '../catalogSchemas'
 
@@ -144,5 +145,16 @@ describe('normalizeSearchQuery', () => {
 	it('treats blank text as no query', () => {
 		expect(normalizeSearchQuery('   ')).toBeNull()
 		expect(normalizeSearchQuery(undefined)).toBeNull()
+	})
+})
+
+describe('parseSlugParam', () => {
+	it('accepts a slug from the first value only', () => {
+		expect(parseSlugParam('galaxy-a56')).toBe('galaxy-a56')
+		expect(parseSlugParam(['phones', 'tvs'])).toBe('phones')
+	})
+
+	it.each([undefined, '', 'Bad Slug', '../admin', 'a'])('rejects %p', (value) => {
+		expect(parseSlugParam(value)).toBeNull()
 	})
 })

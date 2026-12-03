@@ -1,6 +1,13 @@
 import { StyleSheet, View } from 'react-native'
 
-import { copy, discountPercent, formatMessage, formatMoney, type CurrencyCode } from '@/i18n'
+import {
+	copy,
+	discountPercent,
+	formatMessage,
+	formatMoney,
+	priceAccessibilityText,
+	type CurrencyCode,
+} from '@/i18n'
 import { spacing } from '@/theme'
 
 import { AppText } from './AppText'
@@ -23,13 +30,7 @@ export function Price({ amount, currency, compareAt, size = 'regular', testID }:
 		percent !== null && compareAt != null
 			? { was: formatMoney(compareAt, currency), percent }
 			: null
-	const accessibilityLabel = saving
-		? formatMessage(copy.ui.priceWithCompareAt, {
-				price,
-				compareAt: saving.was,
-				percent: saving.percent,
-			})
-		: price
+	const accessibilityLabel = priceAccessibilityText(amount, compareAt, currency)
 
 	return (
 		<View

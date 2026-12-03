@@ -15,7 +15,7 @@ import { PopularSearches, SearchBar } from '../components/SearchBar'
 import { suggestionParts } from '../components/searchLabels'
 import { clearRecentSearches, recordSearch, useRecentSearches } from '../hooks/recentSearches'
 import { useSearchSuggestions } from '../hooks/useSearch'
-import { normalizeSearchQuery } from '../schemas/catalogSchemas'
+import { firstParam, normalizeSearchQuery } from '../schemas/catalogSchemas'
 import type { ProductCard } from '../types'
 
 const t = copy.catalog.search
@@ -23,9 +23,7 @@ const t = copy.catalog.search
 export function SearchScreen() {
 	const styles = useThemedStyles(createStyles)
 	const params = useLocalSearchParams()
-	const [text, setText] = useState(
-		() => normalizeSearchQuery(Array.isArray(params.q) ? params.q[0] : params.q) ?? '',
-	)
+	const [text, setText] = useState(() => normalizeSearchQuery(firstParam(params.q)) ?? '')
 	const query = normalizeSearchQuery(text)
 	const debounced = useDebouncedValue(query, appConfig.search.suggestDebounceMs)
 	const suggestions = useSearchSuggestions(debounced)

@@ -18,7 +18,7 @@ import {
 	emptyFilters,
 	filtersFromParams,
 	filtersToParams,
-	slugSchema,
+	parseSlugParam,
 } from '../schemas/catalogSchemas'
 import type { ProductListFilters } from '../types'
 
@@ -27,10 +27,7 @@ const t = copy.catalog.search
 export function SearchResultsScreen() {
 	const styles = useThemedStyles(createStyles)
 	const params = useLocalSearchParams()
-	const categoryResult = slugSchema.safeParse(
-		Array.isArray(params.category) ? params.category[0] : params.category,
-	)
-	const linkedSlug = categoryResult.success ? categoryResult.data : null
+	const linkedSlug = parseSlugParam(params.category)
 	const category = useCategory(linkedSlug)
 	// A link to a category that no longer exists searches everywhere instead of nothing.
 	const categorySlug = category.data === null ? null : linkedSlug
