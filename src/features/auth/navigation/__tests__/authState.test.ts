@@ -1,8 +1,19 @@
+import type { Profile } from '@/features/auth/types'
 import { fakeSession } from '@/test-utils/supabaseMock'
 
 import { authReducer, deriveStatus, initialAuthState, type AuthState } from '../authState'
+import { resolveAppRoute } from '../resolveAppRoute'
 
 const session = fakeSession()
+
+const customerProfile: Profile = {
+	id: session.user.id,
+	full_name: null,
+	account_type: 'customer',
+	avatar_url: null,
+	created_at: '2026-12-01T00:00:00Z',
+	updated_at: '2026-12-01T00:00:00Z',
+}
 
 function reduce(...actions: Parameters<typeof authReducer>[1][]): AuthState {
 	return actions.reduce(authReducer, initialAuthState)
@@ -66,5 +77,38 @@ describe('authReducer', () => {
 			{ type: 'auth_event', event: 'SIGNED_IN', session },
 		)
 		expect(state.recovery).toBe('idle')
+	})
+
+	it('runs a reset started while signed in through the same confinement', () => {
+		const signedIn = reduce(
+			{ type: 'pending_recovery_read', pending: false },
+			{ type: 'auth_event', event: 'INITIAL_SESSION', session },
+		)
+		const route = (state: AuthState) =>
+			resolveAppRoute({
+				authStatus: deriveStatus(state),
+				recovery: state.recovery,
+				profile: { status: 'success', data: customerProfile },
+			})
+		expect(route(signedIn)).toBe('customer')
+
+		const verifying = authReducer(signedIn, { type: 'recovery', event: { type: 'VERIFY_STARTED' } })
+		expect(route(verifying)).toBe('guest')
+
+		const wrongCode = authReducer(verifying, { type: 'recovery', event: { type: 'VERIFY_FAILED' } })
+		expect(route(wrongCode)).toBe('customer')
+
+		const recovering = authReducer(verifying, {
+			type: 'auth_event',
+			event: 'PASSWORD_RECOVERY',
+			session: fakeSession(),
+		})
+		expect(route(recovering)).toBe('recovery')
+
+		const done = authReducer(recovering, {
+			type: 'recovery',
+			event: { type: 'PASSWORD_UPDATED' },
+		})
+		expect(route(done)).toBe('customer')
 	})
 })

@@ -101,6 +101,10 @@ export const en = {
 		invalidInput: 'Please check your details and try again.',
 		signupDisabled: 'New sign-ups are temporarily unavailable.',
 		accountUnavailable: 'This account is unavailable. Please contact support.',
+		currentPasswordIncorrect: 'Your current password is incorrect.',
+		currentPasswordRequired: 'Enter your current password to change it.',
+		reauthenticationNeeded:
+			'For your security, sign out and sign in again, then change your password.',
 	},
 	validation: {
 		emailRequired: 'Enter your email address',
@@ -114,6 +118,8 @@ export const en = {
 		passwordHint: 'At least {min} characters, with letters and numbers',
 		passwordsDoNotMatch: 'Passwords do not match',
 		confirmPasswordRequired: 'Confirm your password',
+		currentPasswordRequired: 'Enter your current password',
+		passwordUnchanged: 'Choose a password different from your current one',
 		fullNameRequired: 'Enter your full name',
 		fullNameTooLong: 'Name must be {max} characters or fewer',
 		codeInvalid: 'Enter the {length}-digit code from your email',
@@ -170,6 +176,8 @@ export const en = {
 		forgotPassword: {
 			title: 'Reset your password',
 			subtitle: 'Enter the email you use for Electra and we’ll send you a reset code.',
+			signedInSubtitle: 'We’ll email a reset code to the address on your account.',
+			backToAccount: 'Back to my account',
 			submit: 'Send reset code',
 		},
 		resetPassword: {
@@ -550,6 +558,44 @@ export const en = {
 		wishlist: 'Wishlist',
 		addresses: 'Addresses',
 		orders: 'My orders',
+		profile: 'Profile',
+		security: 'Security',
+	},
+	profile: {
+		title: 'Profile',
+		fullName: 'Full name',
+		email: 'Email',
+		emailHint: 'Your email can’t be changed yet.',
+		save: 'Save changes',
+		saved: 'Your profile has been updated.',
+		loadFailedTitle: 'Your profile didn’t load',
+	},
+	security: {
+		title: 'Security',
+		changePassword: {
+			title: 'Change password',
+			currentPassword: 'Current password',
+			newPassword: 'New password',
+			confirmPassword: 'Confirm new password',
+			submit: 'Change password',
+			forgotPassword: 'Forgot password?',
+			changed: 'Your password has been changed. Your other devices have been signed out.',
+			changedOthersKept:
+				'Your password has been changed, but we couldn’t sign out your other devices. Use “Sign out other devices” below.',
+		},
+		otherDevices: {
+			title: 'Other devices',
+			description: 'Sign out of Electra everywhere except this device.',
+			action: 'Sign out other devices',
+			done: 'Your other devices have been signed out.',
+			confirm: {
+				title: 'Sign out other devices?',
+				message:
+					'You’ll stay signed in on this device. Everywhere else will need to sign in again.',
+				cancel: 'Cancel',
+				confirm: 'Sign out',
+			},
+		},
 	},
 	addresses: {
 		title: 'Addresses',

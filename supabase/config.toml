@@ -50,7 +50,11 @@ password_requirements = "letters_digits"
 enabled = true
 enable_confirmations = true
 double_confirm_changes = true
-secure_password_change = true
+# A password change needs the current password (recovery sessions are exempt: the emailed code
+# proves the mailbox). `secure_password_change` would also demand an emailed nonce from any
+# session older than 24 hours, which every long-lived mobile session is (ADR-042).
+secure_password_change = false
+require_current_password = true
 # Must equal src/config/otp.json (a Jest test enforces it). Mirror in the hosted dashboard.
 otp_length = 6
 otp_expiry = 900

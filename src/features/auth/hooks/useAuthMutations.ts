@@ -59,3 +59,12 @@ export function useCancelRecovery() {
 export function useSignOut() {
 	return useMutation({ mutationFn: authService.signOut })
 }
+
+/** Keeps this device signed in; the server checks the current password. */
+export function useChangePassword() {
+	return useMutation({ mutationFn: authService.changePassword })
+}
+
+export function useSignOutOtherSessions() {
+	return useMutation({ mutationFn: authService.signOutOtherSessions })
+}

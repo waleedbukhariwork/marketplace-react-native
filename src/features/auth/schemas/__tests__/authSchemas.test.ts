@@ -3,7 +3,9 @@ import { copy } from '@/i18n'
 
 import {
 	PASSWORD_REQUIREMENTS,
+	changePasswordFormSchema,
 	newPasswordFormSchema,
+	profileFormSchema,
 	signInSchema,
 	signUpSchema,
 	verifyCodeSchema,
@@ -129,5 +131,62 @@ describe('PASSWORD_REQUIREMENTS', () => {
 				allMet,
 			)
 		}
+	})
+})
+
+describe('profileFormSchema', () => {
+	it('trims the name', () => {
+		expect(profileFormSchema.parse({ fullName: '  Ayesha Khan  ' })).toEqual({
+			fullName: 'Ayesha Khan',
+		})
+	})
+
+	it.each(['', '   '])('requires a name (%j)', (fullName) => {
+		const result = profileFormSchema.safeParse({ fullName })
+		expect(result.error?.issues[0]?.message).toBe(copy.validation.fullNameRequired)
+	})
+
+	it('accepts 100 characters and refuses 101, as the database does', () => {
+		expect(profileFormSchema.safeParse({ fullName: 'a'.repeat(100) }).success).toBe(true)
+		expect(profileFormSchema.safeParse({ fullName: ` ${'a'.repeat(100)} ` }).success).toBe(true)
+		expect(profileFormSchema.safeParse({ fullName: 'a'.repeat(101) }).success).toBe(false)
+	})
+})
+
+describe('changePasswordFormSchema', () => {
+	const valid = { currentPassword: 'old', password: 'secret123', confirmPassword: 'secret123' }
+
+	it('accepts any current password with a valid new one', () => {
+		expect(changePasswordFormSchema.safeParse(valid).success).toBe(true)
+	})
+
+	it('requires the current password', () => {
+		const result = changePasswordFormSchema.safeParse({ ...valid, currentPassword: '' })
+		expect(fieldErrors(result)).toEqual(['currentPassword'])
+		expect(result.error?.issues[0]?.message).toBe(copy.validation.currentPasswordRequired)
+	})
+
+	it('applies the new-password rules', () => {
+		const result = changePasswordFormSchema.safeParse({
+			...valid,
+			password: 'short',
+			confirmPassword: 'short',
+		})
+		expect(fieldErrors(result)).toContain('password')
+	})
+
+	it('requires a matching confirmation', () => {
+		const result = changePasswordFormSchema.safeParse({ ...valid, confirmPassword: 'secret124' })
+		expect(fieldErrors(result)).toEqual(['confirmPassword'])
+	})
+
+	it('refuses the current password as the new one', () => {
+		const result = changePasswordFormSchema.safeParse({
+			currentPassword: 'secret123',
+			password: 'secret123',
+			confirmPassword: 'secret123',
+		})
+		expect(fieldErrors(result)).toEqual(['password'])
+		expect(result.error?.issues[0]?.message).toBe(copy.validation.passwordUnchanged)
 	})
 })

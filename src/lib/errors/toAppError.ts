@@ -17,6 +17,20 @@ const AUTH_ERRORS: Record<string, MappedError> = {
 	email_exists: { kind: 'validation', userMessage: copy.errors.accountExists },
 	weak_password: { kind: 'validation', userMessage: copy.errors.weakPassword },
 	same_password: { kind: 'validation', userMessage: copy.errors.samePassword },
+	// Password change with `require_current_password` on (docs/SECURITY.md).
+	current_password_invalid: {
+		kind: 'validation',
+		userMessage: copy.errors.currentPasswordIncorrect,
+	},
+	current_password_required: {
+		kind: 'validation',
+		userMessage: copy.errors.currentPasswordRequired,
+	},
+	// Only if `secure_password_change` is on, for a session older than 24 hours: a fresh sign-in passes.
+	reauthentication_needed: {
+		kind: 'authentication',
+		userMessage: copy.errors.reauthenticationNeeded,
+	},
 	otp_expired: { kind: 'authentication', userMessage: copy.errors.invalidCode },
 	email_address_invalid: { kind: 'validation', userMessage: copy.errors.invalidEmail },
 	validation_failed: { kind: 'validation', userMessage: copy.errors.invalidInput },

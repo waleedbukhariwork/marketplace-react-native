@@ -20,6 +20,18 @@ describe('toAppError', () => {
 		expect(result.userMessage).toBe(copy.errors.invalidCredentials)
 	})
 
+	it.each([
+		['current_password_invalid', 400, 'validation', copy.errors.currentPasswordIncorrect],
+		['current_password_required', 400, 'validation', copy.errors.currentPasswordRequired],
+		['reauthentication_needed', 400, 'authentication', copy.errors.reauthenticationNeeded],
+		['same_password', 422, 'validation', copy.errors.samePassword],
+		['weak_password', 422, 'validation', copy.errors.weakPassword],
+		['over_request_rate_limit', 429, 'rate_limit', copy.errors.rateLimited],
+	])('maps the password-change refusal %s', (code, status, kind, userMessage) => {
+		const result = toAppError(new AuthApiError('server text', status, code))
+		expect(result).toMatchObject({ kind, code, userMessage })
+	})
+
 	it('maps auth rate limiting', () => {
 		const result = toAppError(new AuthApiError('Too many', 429, 'over_email_send_rate_limit'))
 		expect(result.kind).toBe('rate_limit')

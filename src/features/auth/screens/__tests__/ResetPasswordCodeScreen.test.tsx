@@ -1,12 +1,12 @@
 import { AuthApiError } from '@supabase/supabase-js'
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { useLocalSearchParams } from 'expo-router'
 
 import { clearCodeCooldowns } from '@/features/auth/hooks/codeCooldowns'
 import { copy } from '@/i18n'
 import { renderWithProviders } from '@/test-utils/renderWithProviders'
 import { readSecureStorage, resetSecureStorage } from '@/test-utils/secureStorageMock'
-import { supabase } from '@/test-utils/supabaseMock'
+import { emitAuthEvent, fakeSession, supabase } from '@/test-utils/supabaseMock'
 
 import { ResetPasswordCodeScreen } from '../ResetPasswordCodeScreen'
 
@@ -58,6 +58,25 @@ describe('ResetPasswordCodeScreen', () => {
 		expect(resend).toBeEnabled()
 		await fireEvent.press(resend)
 		await waitFor(() => expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith('a@b.co'))
+	})
+
+	it('resets only the signed-in account, whatever the link says', async () => {
+		supabase.auth.verifyOtp.mockResolvedValue({ data: {}, error: null })
+		jest.mocked(useLocalSearchParams).mockReturnValue({ email: 'someone-else@b.co' })
+		await renderWithProviders(<ResetPasswordCodeScreen />)
+		const session = fakeSession()
+		session.user.email = 'Me@B.co'
+		await act(async () => emitAuthEvent('INITIAL_SESSION', session))
+
+		expect(screen.queryByRole('button', { name: t.changeEmail })).toBeNull()
+		await fireEvent.changeText(codeInput(), '482915')
+		await waitFor(() =>
+			expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
+				email: 'me@b.co',
+				token: '482915',
+				type: 'recovery',
+			}),
+		)
 	})
 
 	it('asks to start again when the email param is missing or invalid', async () => {

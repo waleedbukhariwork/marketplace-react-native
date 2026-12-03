@@ -1,8 +1,9 @@
-import { Slot } from 'expo-router'
+import { Slot, router } from 'expo-router'
 import { act, renderRouter, screen } from 'expo-router/testing-library'
 import type * as ReactModule from 'react'
 import { Text } from 'react-native'
 
+import { routes } from '@/config/routes'
 import { clearGuestCart } from '@/features/cart/hooks/guestCart'
 import { clearBrowsingHistory } from '@/features/catalog/hooks/browsingHistory'
 import { emitAuthEvent, fakeSession, resetSupabaseMock } from '@/test-utils/supabaseMock'
@@ -72,6 +73,8 @@ const appRoutes = {
 	'shop/addresses/[id]': Stub('edit address screen'),
 	'shop/orders/index': Stub('orders screen'),
 	'shop/orders/[id]': Stub('order detail screen'),
+	'shop/account/profile': Stub('profile screen'),
+	'shop/account/security': Stub('security screen'),
 	'vendor/_layout': require('@/app/vendor/_layout'),
 	'vendor/index': Stub('vendor home'),
 	'account-issue': Stub('account issue'),
@@ -104,6 +107,8 @@ describe('protected navigation', () => {
 		'/shop/addresses',
 		'/shop/orders',
 		'/shop/orders/4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c',
+		'/shop/account/profile',
+		'/shop/account/security',
 	])('keeps guests out of the account-only screen %s', async (path) => {
 		setRoute('guest')
 		await renderApp(path)
@@ -112,6 +117,8 @@ describe('protected navigation', () => {
 		expect(screen.queryByText('addresses screen')).toBeNull()
 		expect(screen.queryByText('orders screen')).toBeNull()
 		expect(screen.queryByText('order detail screen')).toBeNull()
+		expect(screen.queryByText('profile screen')).toBeNull()
+		expect(screen.queryByText('security screen')).toBeNull()
 	})
 
 	it.each(['guest', 'customer'] as const)(
@@ -129,6 +136,8 @@ describe('protected navigation', () => {
 		['/shop/checkout', 'checkout screen'],
 		['/shop/orders', 'orders screen'],
 		['/shop/orders/4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c', 'order detail screen'],
+		['/shop/account/profile', 'profile screen'],
+		['/shop/account/security', 'security screen'],
 	])('lets customers open the account-only screen %s', async (path, label) => {
 		setRoute('customer')
 		await renderApp(path)
@@ -239,6 +248,44 @@ describe('protected navigation', () => {
 			await renderApp('/shop/checkout')
 			expect(screen.getByTestId('loading-view')).toBeOnTheScreen()
 			expect(screen.queryByText('checkout screen')).toBeNull()
+		})
+
+		it('keeps the account tab apart from the settings screens under it', async () => {
+			setRoute('customer')
+			await renderApp('/shop/account')
+			expect(screen.getByText('account tab')).toBeOnTheScreen()
+			await renderApp('/shop/account/security')
+			expect(screen.getByText('security screen')).toBeOnTheScreen()
+		})
+
+		it('lets a customer reset a forgotten password from Security', async () => {
+			setRoute('customer')
+			await renderApp('/shop/account/security')
+			await act(async () => router.push(routes.forgotPassword))
+			expect(screen).toHavePathname('/forgot-password')
+			await act(async () => router.push(`${routes.resetPassword}?email=a%40b.co`))
+			expect(screen).toHavePathname('/reset-password')
+
+			// Verifying hides the account; a wrong code returns to it without closing the modal.
+			await act(async () => setRoute('guest'))
+			await act(async () => setRoute('customer'))
+			expect(screen).toHavePathname('/reset-password')
+
+			await act(async () => setRoute('guest'))
+			await act(async () => setRoute('recovery'))
+			expect(screen).toHavePathname('/new-password')
+
+			await act(async () => setRoute('customer'))
+			expect(screen).toHavePathname('/shop')
+			expect(screen.queryByText('new password screen')).toBeNull()
+		})
+
+		it('still closes a sign-in opened while already signed in', async () => {
+			setRoute('customer')
+			await renderApp('/shop/account/security')
+			await act(async () => router.push(routes.signIn))
+			expect(screen).toHavePathname('/shop/account/security')
+			expect(screen.queryByText('sign-in screen')).toBeNull()
 		})
 
 		it.each(['guest', 'customer'] as const)(

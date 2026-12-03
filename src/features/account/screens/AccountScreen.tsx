@@ -96,6 +96,16 @@ function SignedInAccount() {
 						variant='secondary'
 						onPress={() => router.push(routes.shopAddresses)}
 					/>
+					<Button
+						label={t.profile}
+						variant='secondary'
+						onPress={() => router.push(routes.shopProfile)}
+					/>
+					<Button
+						label={t.security}
+						variant='secondary'
+						onPress={() => router.push(routes.shopSecurity)}
+					/>
 				</Column>
 			</Column>
 		</Screen>

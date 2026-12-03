@@ -101,8 +101,32 @@ export const newPasswordFormSchema = z
 	})
 	.refine(matchingPasswords, { path: ['confirmPassword'], message: v.passwordsDoNotMatch })
 
+export const profileFormSchema = z.object({
+	// Matches the `profiles.full_name` check (1 to 100 characters).
+	fullName: z
+		.string()
+		.trim()
+		.min(1, v.fullNameRequired)
+		.max(FULL_NAME_MAX_LENGTH, formatMessage(v.fullNameTooLong, { max: FULL_NAME_MAX_LENGTH })),
+})
+
+export const changePasswordFormSchema = z
+	.object({
+		// No strength rules: the current password may predate the current policy.
+		currentPassword: z.string().min(1, v.currentPasswordRequired),
+		password: newPasswordSchema,
+		confirmPassword: z.string().min(1, v.confirmPasswordRequired),
+	})
+	.refine(matchingPasswords, { path: ['confirmPassword'], message: v.passwordsDoNotMatch })
+	.refine((data) => data.password !== data.currentPassword, {
+		path: ['password'],
+		message: v.passwordUnchanged,
+	})
+
 export type SignInValues = z.output<typeof signInSchema>
 export type SignUpValues = z.output<typeof signUpSchema>
 export type ForgotPasswordValues = z.output<typeof forgotPasswordSchema>
 export type VerifyCodeValues = z.output<typeof verifyCodeSchema>
 export type NewPasswordValues = z.output<typeof newPasswordFormSchema>
+export type ProfileFormValues = z.output<typeof profileFormSchema>
+export type ChangePasswordValues = z.output<typeof changePasswordFormSchema>

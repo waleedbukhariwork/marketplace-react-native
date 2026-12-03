@@ -12,12 +12,15 @@ export const routes = {
 	shopHome: '/shop',
 	shopCategories: '/shop/categories',
 	shopCart: '/shop/cart',
+	shopAccount: '/shop/account',
 	shopSearch: '/shop/search',
 	shopWishlist: '/shop/wishlist',
 	shopCheckout: '/shop/checkout',
 	shopAddresses: '/shop/addresses',
 	shopNewAddress: '/shop/addresses/new',
 	shopOrders: '/shop/orders',
+	shopProfile: '/shop/account/profile',
+	shopSecurity: '/shop/account/security',
 	vendorHome: '/vendor',
 } as const satisfies Record<string, Href>
 

@@ -190,4 +190,61 @@ describe('authService', () => {
 		await authService.signOut()
 		expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
 	})
+
+	describe('changePassword', () => {
+		const values = { currentPassword: 'oldpass123', password: 'newpass123' }
+
+		it('proves the current password, then signs out every other session', async () => {
+			auth.updateUser.mockResolvedValue({ data: {}, error: null })
+			auth.signOut.mockResolvedValue({ error: null })
+			await expect(authService.changePassword(values)).resolves.toEqual({
+				otherSessionsEnded: true,
+			})
+			expect(auth.updateUser).toHaveBeenCalledWith({
+				password: 'newpass123',
+				current_password: 'oldpass123',
+			})
+			expect(auth.signOut).toHaveBeenCalledWith({ scope: 'others' })
+		})
+
+		it('still succeeds, and says so, if other sessions could not be signed out', async () => {
+			auth.updateUser.mockResolvedValue({ data: {}, error: null })
+			auth.signOut.mockResolvedValue({ error: new AuthRetryableFetchError('offline', 0) })
+			await expect(authService.changePassword(values)).resolves.toEqual({
+				otherSessionsEnded: false,
+			})
+		})
+
+		it('reports a wrong current password and keeps other sessions', async () => {
+			auth.updateUser.mockResolvedValue({
+				data: { user: null },
+				error: new AuthApiError(
+					'Current password required when setting new password.',
+					400,
+					'current_password_invalid',
+				),
+			})
+			await expect(authService.changePassword(values)).rejects.toMatchObject({
+				kind: 'validation',
+				userMessage: copy.errors.currentPasswordIncorrect,
+			})
+			expect(auth.signOut).not.toHaveBeenCalled()
+		})
+	})
+
+	describe('signOutOtherSessions', () => {
+		it('revokes the other sessions only', async () => {
+			auth.signOut.mockResolvedValue({ error: null })
+			await authService.signOutOtherSessions()
+			expect(auth.signOut).toHaveBeenCalledWith({ scope: 'others' })
+		})
+
+		it('fails with a user-safe error', async () => {
+			auth.signOut.mockResolvedValue({ error: new AuthRetryableFetchError('offline', 0) })
+			await expect(authService.signOutOtherSessions()).rejects.toMatchObject({
+				kind: 'network',
+				userMessage: copy.errors.network,
+			})
+		})
+	})
 })
