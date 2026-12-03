@@ -18,7 +18,7 @@ create table public.checkouts (
   address_id uuid not null,
   address_snapshot jsonb not null check (pg_catalog.jsonb_typeof(address_snapshot) = 'object'),
   subtotal_minor bigint not null check (subtotal_minor > 0),
-  -- Charged once per checkout (plan J) and collected with the first package.
+  -- Collected with the first package.
   delivery_fee_minor bigint not null check (delivery_fee_minor >= 0),
   total_minor bigint not null,
   currency char(3) not null default 'PKR' check (currency = 'PKR'),
@@ -114,7 +114,7 @@ create trigger order_items_immutable before update or delete on public.order_ite
   for each row execute function private.reject_order_history_change();
 create trigger order_status_events_immutable before update or delete on public.order_status_events
   for each row execute function private.reject_order_history_change();
--- Orders change status (M8: allow-listed transitions) but are never deleted.
+-- Orders change status but are never deleted.
 create trigger orders_never_deleted before delete on public.orders
   for each row execute function private.reject_order_history_change();
 -- TRUNCATE skips row triggers; the owner and the service role hold it.
@@ -199,7 +199,7 @@ security invoker
 set search_path = ''
 as $$
 declare
-  -- Cash-on-delivery limits (plan J): defined here only; the app mirrors them for display.
+  -- Cash-on-delivery limits: defined only here; the quote returns them to the app.
   c_max_open_checkouts constant integer := 3;
   c_max_cod_total_minor constant bigint := 50000000;
   v_uid uuid := auth.uid();
@@ -374,8 +374,6 @@ as $$
   where ch.id = p_checkout_id and ch.user_id = (select auth.uid());
 $$;
 
--- Public invoker wrapper → private definer (ADR-029). Nothing is written on any error; codes
--- and DETAIL values: docs/DATABASE.md → Checkout and orders.
 create function private.new_order_number()
 returns text
 language sql
@@ -393,6 +391,8 @@ as $$
   ) s;
 $$;
 
+-- Public invoker wrapper → private definer (ADR-029). Nothing is written on any error; codes
+-- and DETAIL values: docs/DATABASE.md → Checkout and orders.
 create function private.place_order(
   p_idempotency_key uuid,
   p_address_id uuid,
@@ -434,7 +434,7 @@ begin
   -- The cart's lock: one placement per buyer at a time, and no cart change while it runs.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cart:' || v_uid::text, 0));
 
-  -- A placed checkout's total is the total its request confirmed (EL001 otherwise).
+  -- The same key with another address or total is a different request (EL012).
   select ch.id, ch.address_id, ch.total_minor into v_previous
   from public.checkouts ch
   where ch.user_id = v_uid and ch.idempotency_key = p_idempotency_key;

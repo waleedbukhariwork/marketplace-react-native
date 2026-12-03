@@ -4,7 +4,7 @@
 create table public.delivery_zones (
   id uuid primary key default gen_random_uuid(),
   key text not null unique check (key ~ '^[a-z][a-z0-9_]{1,31}$'),
-  -- Charged once per checkout (owner decision, plan J).
+  -- Charged once per checkout, however many sellers ship.
   fee_minor bigint not null check (fee_minor between 0 and 10000000),
   free_over_minor bigint check (free_over_minor is null or free_over_minor > 0),
   currency char(3) not null default 'PKR' check (currency = 'PKR'),
