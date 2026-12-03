@@ -9,7 +9,7 @@ Instructions for AI coding agents (and humans) working in this repository. Read 
 3. **Consistent layering across the whole repo.** Every feature follows the same layers and data flow (see [Layering](#layering)). No shortcuts across layers.
 4. **Consistency, scalability, reliability.** Same patterns for the same problems. Code must behave correctly on slow/offline networks, expired sessions and malformed input.
 5. **Zero AI slop.** Code and docs read like they were written by a careful senior engineer: precise names, no filler, no redundant abstractions, no dead code, no speculative features.
-6. **Comments only where needed.** One short line explaining _why_ (a constraint, a security reason, a non-obvious decision). Never restate what the code says, never narrate, no banner comments.
+6. **Comments only where needed.** A comment says _why_ (a constraint, a security reason, a non-obvious decision) in one short line, two at most; `comments/short` fails lint beyond that. Never restate the code or a name, narrate, list a type's members, add banners, section dividers, file headers or usage examples. Detail belongs in docs/ (the comment may point there). When in doubt, delete it. See [Comments](#comments).
 7. **The owner controls migrations and git.** Agents never apply database migrations (`supabase db push`, SQL against hosted projects) and never `git push`. Agents `git commit` **only when the owner explicitly asks in that moment**, then as logical, focused commits (one concern each: e.g. tooling, database, a feature, docs), with professional Conventional Commit messages (`type(scope): imperative summary` plus a body explaining why), and **no `Co-Authored-By` or other attribution trailers**.
 8. **One import/export standard, everywhere.** Every file follows [Imports and exports](#imports-and-exports). It is enforced by TypeScript (`verbatimModuleSyntax`) and ESLint; never disable or bypass it.
 9. **Every decision supports these rules.** If a requested approach conflicts with them, say so and propose a compliant alternative.
@@ -177,6 +177,23 @@ Use these. Do not create parallel versions.
 | Dates and counts                                       | `formatShortDate`, `formatDateRange`, `formatInteger` (`src/i18n`)                  | deterministic, from copy; never `toLocaleString` or `Intl` inline                                                           |
 | Revalidate on screen focus                             | `useRefetchOnFocus` (`src/lib/query`)                                               | price and stock queries; refetches only stale data                                                                          |
 | Directional icons in RTL                               | `flipInRtl` (`src/theme`)                                                           | `style={flipInRtl}` on chevrons and arrows                                                                                  |
+
+## Comments
+
+The test is whether a careful reader would get something wrong without the comment. If the name, the types or the code already say it, there is no comment.
+
+| Write                                                                                        | Never write                                                          |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `// Written first, so a crash after the session is stored still leaves the marker behind.`   | `/** Places an order. */` above `usePlaceOrder`                      |
+| `// Rounded down so a saving is never overstated.`                                           | `// Route params are untrusted input.` above `schema.safeParse(...)` |
+| `/** Null once the product is no longer listed: still shown, so the buyer can remove it. */` | a bullet list of a union's members                                   |
+| `// Mirrors the server's limit so the screen can explain it before the buyer types.`         | `// --- Products -----` or any divider                               |
+
+- One line by default, two at most (lint-enforced). Longer reasoning goes into docs/ARCHITECTURE.md or an ADR.
+- Prefer a better name, a type or a small function over a comment that explains unclear code.
+- Prop and export JSDoc only for a contract the type cannot express (units, null meaning, side effects, who must call it).
+- Never disable `comments/short`; shorten the comment instead.
+- SQL migrations follow the same rule in spirit: one short line on why per non-obvious statement; the security model sits once in the migration's opening comment.
 
 ## Coding standards
 

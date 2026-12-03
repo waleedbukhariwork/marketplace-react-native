@@ -301,6 +301,13 @@ Append new decisions at the end. Don't rewrite history: supersede an entry with 
 - **Alternatives.** Trusting a client total (tamperable); optimistic stock without row locks (overselling the last unit); placing only the orderable lines automatically (the buyer pays for something other than what they confirmed); per-store delivery fees (contradicts plan J); counting the COD limit per order (a cart from four sellers could never be placed); `expo-crypto` (a new dependency); `crypto.randomUUID`/`getRandomValues` (neither provided nor typed by React Native 0.88.1, checked in the installed sources; Hermes support not verified on a device).
 - **Trade-offs.** A placement holds variant and product row locks for its duration, so heavy contention on one product serialises its buyers (and its other variants' stock edits); checkouts restrict profile deletion until an anonymisation path exists; a key that already placed a checkout cannot place another (`EL012` for a different address or total); a refused attempt stores nothing, so the same key may be retried after the buyer changes the address or accepts a new total.
 
+## ADR-039: Comment length and banners are lint-enforced
+
+- **Context.** Hard rule 6 (one short line on why) was guidance only. Comments drifted into multi-line summaries, member-by-member type docs, restatements of names and section banners.
+- **Decision.** A local ESLint rule, `comments/short` (`scripts/eslint/commentRules.js`, tested with ESLint's `RuleTester`), fails any comment longer than two content lines (adjacent `//` lines count together) and any banner or divider. Tool directives (`eslint`, `@ts-`, `prettier-ignore`) are exempt. It runs on every TypeScript and JavaScript file through `pnpm lint`. Existing comments were trimmed to the rule in the same change.
+- **Reason.** Length and banners are the measurable part of the rule; a lint failure stops drift by any author, human or agent, before review. Whether a short comment is needed at all stays a review judgment, guided by AGENTS.md → Comments.
+- **Trade-offs.** A rare explanation that needs more room moves to docs/ and is referenced from the code. SQL is not linted.
+
 ## Dependencies added
 
 | Package                                                                                             | Why                                                                                                                                                            |

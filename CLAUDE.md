@@ -10,7 +10,7 @@ AGENTS.md (imported above) is the source of truth. Its **Hard rules** apply to e
 - Centralized: use the building blocks in AGENTS.md; extend them rather than duplicating.
 - Same layering everywhere: route → screen → hook → service → client → database.
 - One import/export standard (AGENTS.md → Imports and exports): named exports, explicit index files, `@/` across modules, typed imports, fixed order, no cycles. Lint-enforced.
-- Zero AI slop. Comments only where needed: one short line on _why_.
+- Zero AI slop. Comments only where needed: one short line on _why_, two at most (lint-enforced). No restating, narration, banners or usage notes (AGENTS.md → Comments).
 - **Never apply migrations or `git push`. Commit only when the owner explicitly asks**, as logical grouped commits with professional Conventional Commit messages and no co-author/attribution trailers.
 
 ## How to work
