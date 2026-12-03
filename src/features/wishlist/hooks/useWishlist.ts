@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
 
 import { appConfig } from '@/config/app'
-import { useCustomerId } from '@/features/auth/hooks/useCustomerId'
+import { noSignedInCustomer, useCustomerId } from '@/features/auth/hooks/useCustomerId'
+import { useIsCurrentCustomer } from '@/features/auth/hooks/useIsCurrentCustomer'
 import type { AccountActionHandlers } from '@/features/auth/navigation/accountIntent'
+import { createPendingChanges } from '@/lib/query/pendingChanges'
 import { queryKeys } from '@/lib/query/queryKeys'
 import { usePaginatedQuery } from '@/lib/query/usePaginatedQuery'
 
@@ -48,40 +49,66 @@ export interface WishlistChange {
 	save: boolean
 }
 
+/** A change with the account it was made for: its outcome belongs to that account only. */
+interface WishlistRequest extends WishlistChange {
+	userId: string
+}
+
+const withChange = (ids: string[], { productId, save }: WishlistChange) =>
+	save
+		? ids.includes(productId)
+			? ids
+			: [...ids, productId]
+		: ids.filter((id) => id !== productId)
+
+const pendingIds = createPendingChanges<string[], WishlistRequest>(withChange)
+
 /**
- * Saves or removes a product, updating every heart at once (optimistic) and rolling back if the
- * server refuses. Changes run one after another, so fast repeated taps end in the last state.
+ * Every heart updates at once and the server decides. Changes run one after another; a failure
+ * drops only its own change, so fast taps end in the last state the buyer chose.
  */
 export function useToggleWishlist() {
 	const queryClient = useQueryClient()
 	const userId = useCustomerId()
-	const idsKey = queryKeys.wishlist.ids(userId ?? '')
+	const isCurrentCustomer = useIsCurrentCustomer()
 
-	return useMutation({
+	const mutation = useMutation({
 		scope: { id: 'wishlist' },
-		mutationFn: ({ productId, save }: WishlistChange) =>
+		mutationFn: ({ productId, save }: WishlistRequest) =>
 			save ? saveToWishlist(productId) : removeFromWishlist(productId),
-		onMutate: async ({ productId, save }: WishlistChange) => {
-			await queryClient.cancelQueries({ queryKey: idsKey })
-			const previous = queryClient.getQueryData<string[]>(idsKey)
-			queryClient.setQueryData<string[]>(idsKey, (ids = []) =>
-				save
-					? ids.includes(productId)
-						? ids
-						: [...ids, productId]
-					: ids.filter((id) => id !== productId),
-			)
-			return { previous }
+		onMutate: async (request: WishlistRequest) => {
+			const key = queryKeys.wishlist.ids(request.userId)
+			const shown = pendingIds.start(queryClient, key, request)
+			await queryClient.cancelQueries({ queryKey: key })
+			queryClient.setQueryData<string[]>(key, shown ?? withChange([], request))
 		},
-		onError: (_error, _change, context) => {
-			if (context) queryClient.setQueryData(idsKey, context.previous)
-		},
-		onSettled: () => {
-			if (userId === null) return
-			void queryClient.invalidateQueries({ queryKey: queryKeys.wishlist.ids(userId) })
-			void queryClient.invalidateQueries({ queryKey: queryKeys.wishlist.list(userId) })
-		},
+		onSuccess: (_result, request) => settle(request, true),
+		onError: (_error, request) => settle(request, false),
 	})
+
+	function settle(request: WishlistRequest, accepted: boolean) {
+		const key = queryKeys.wishlist.ids(request.userId)
+		const { shown, idle } = pendingIds.finish(
+			queryClient,
+			key,
+			request,
+			accepted ? (confirmed) => confirmed && withChange(confirmed, request) : undefined,
+		)
+		if (!isCurrentCustomer(request.userId)) return
+		if (shown) queryClient.setQueryData<string[]>(key, shown)
+		if (!idle) return
+		void queryClient.invalidateQueries({ queryKey: key })
+		void queryClient.invalidateQueries({ queryKey: queryKeys.wishlist.list(request.userId) })
+	}
+
+	return {
+		isPending: mutation.isPending,
+		/** Rejects with an AppError the UI can show. */
+		toggle: async (change: WishlistChange): Promise<void> => {
+			if (userId === null) throw noSignedInCustomer()
+			await mutation.mutateAsync({ ...change, userId })
+		},
+	}
 }
 
 /**
@@ -91,9 +118,8 @@ export function useToggleWishlist() {
 export function useWishlistIntentHandler(
 	onError: (error: unknown) => void,
 ): AccountActionHandlers['saveToWishlist'] {
-	const { mutate } = useToggleWishlist()
-	return useCallback(
-		({ productId }) => mutate({ productId, save: true }, { onError }),
-		[mutate, onError],
-	)
+	const { toggle } = useToggleWishlist()
+	return ({ productId }) => {
+		toggle({ productId, save: true }).catch(onError)
+	}
 }

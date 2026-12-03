@@ -74,7 +74,7 @@ function WishlistEntry({ item }: { item: WishlistItem }) {
 
 function UnavailableEntry({ productId }: { productId: string }) {
 	const themed = useThemedStyles(createStyles)
-	const toggle = useToggleWishlist()
+	const { toggle, isPending } = useToggleWishlist()
 	return (
 		<View style={[styles.entry, themed.unavailable]}>
 			<AppText variant='callout' accessibilityRole='header'>
@@ -87,8 +87,8 @@ function UnavailableEntry({ productId }: { productId: string }) {
 				label={t.removeUnavailable}
 				accessibilityLabel={t.removeUnavailableLabel}
 				variant='secondary'
-				loading={toggle.isPending}
-				onPress={() => toggle.mutateAsync({ productId, save: false }).catch(alertWishlistError)}
+				loading={isPending}
+				onPress={() => toggle({ productId, save: false }).catch(alertWishlistError)}
 			/>
 		</View>
 	)

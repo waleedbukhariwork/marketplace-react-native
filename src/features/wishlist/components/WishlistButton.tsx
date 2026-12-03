@@ -3,6 +3,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { IconButton } from '@/components/ui'
 import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { useAccountAction } from '@/features/auth/hooks/useRequireAccount'
+import { canBrowseShop } from '@/features/auth/navigation/resolveAppRoute'
 import { copy, formatMessage } from '@/i18n'
 import { radius, useThemedStyles, type Theme } from '@/theme'
 
@@ -22,19 +23,17 @@ export function WishlistButton({ product, appearance = 'plain' }: WishlistButton
 	const styles = useThemedStyles(createStyles)
 	const route = useAppRoute()
 	const ids = useWishlistIds()
-	const toggle = useToggleWishlist()
+	const { toggle } = useToggleWishlist()
 	const requireAccount = useAccountAction()
 
-	if (route !== 'guest' && route !== 'resolving' && route !== 'customer') return null
+	if (!canBrowseShop(route)) return null
 	const saved = ids.data?.has(product.id) ?? false
 
 	const change = (save: boolean) => {
-		toggle
-			.mutateAsync({ productId: product.id, save })
-			.then(
-				() => AccessibilityInfo.announceForAccessibility(save ? t.saved : t.removed),
-				alertWishlistError,
-			)
+		toggle({ productId: product.id, save }).then(
+			() => AccessibilityInfo.announceForAccessibility(save ? t.saved : t.removed),
+			alertWishlistError,
+		)
 	}
 
 	return (
