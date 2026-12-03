@@ -41,6 +41,11 @@ function GuestAccount() {
 						}
 					/>
 					<Button
+						label={t.orders}
+						variant='secondary'
+						onPress={() => requireAccount(routes.shopOrders)}
+					/>
+					<Button
 						label={t.wishlist}
 						variant='secondary'
 						onPress={() => requireAccount(routes.shopWishlist)}
@@ -76,6 +81,11 @@ function SignedInAccount() {
 					</AppText>
 				) : null}
 				<Column gap='sm'>
+					<Button
+						label={t.orders}
+						variant='secondary'
+						onPress={() => router.push(routes.shopOrders)}
+					/>
 					<Button
 						label={t.wishlist}
 						variant='secondary'

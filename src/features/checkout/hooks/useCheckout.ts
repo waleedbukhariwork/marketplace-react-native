@@ -63,6 +63,7 @@ export function usePlaceOrder() {
 			queryClient.setQueryData(queryKeys.checkout.placed(userId, checkout.id), checkout)
 			void queryClient.invalidateQueries({ queryKey: queryKeys.cart.all })
 			void queryClient.invalidateQueries({ queryKey: queryKeys.checkout.quotes })
+			void queryClient.invalidateQueries({ queryKey: queryKeys.orders.own(userId) })
 		},
 		onError: (error, variables) => {
 			if (isOutcomeUnknown(error)) rememberUnconfirmedOrder(variables.userId, requestOf(variables))

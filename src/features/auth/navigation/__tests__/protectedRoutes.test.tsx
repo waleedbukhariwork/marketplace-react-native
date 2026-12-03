@@ -70,6 +70,8 @@ const appRoutes = {
 	'shop/addresses/index': Stub('addresses screen'),
 	'shop/addresses/new': Stub('new address screen'),
 	'shop/addresses/[id]': Stub('edit address screen'),
+	'shop/orders/index': Stub('orders screen'),
+	'shop/orders/[id]': Stub('order detail screen'),
 	'vendor/_layout': require('@/app/vendor/_layout'),
 	'vendor/index': Stub('vendor home'),
 	'account-issue': Stub('account issue'),
@@ -97,16 +99,20 @@ describe('protected navigation', () => {
 		expect(screen.getByText('shop home')).toBeOnTheScreen()
 	})
 
-	it.each(['/shop/checkout', '/shop/addresses'])(
-		'keeps guests out of the account-only screen %s',
-		async (path) => {
-			setRoute('guest')
-			await renderApp(path)
-			expect(screen).toHavePathname('/shop')
-			expect(screen.queryByText('checkout screen')).toBeNull()
-			expect(screen.queryByText('addresses screen')).toBeNull()
-		},
-	)
+	it.each([
+		'/shop/checkout',
+		'/shop/addresses',
+		'/shop/orders',
+		'/shop/orders/4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c',
+	])('keeps guests out of the account-only screen %s', async (path) => {
+		setRoute('guest')
+		await renderApp(path)
+		expect(screen).toHavePathname('/shop')
+		expect(screen.queryByText('checkout screen')).toBeNull()
+		expect(screen.queryByText('addresses screen')).toBeNull()
+		expect(screen.queryByText('orders screen')).toBeNull()
+		expect(screen.queryByText('order detail screen')).toBeNull()
+	})
 
 	it.each(['guest', 'customer'] as const)(
 		'opens the wishlist tab and categories for a %s',
@@ -119,11 +125,15 @@ describe('protected navigation', () => {
 		},
 	)
 
-	it('lets customers open account-only screens', async () => {
+	it.each([
+		['/shop/checkout', 'checkout screen'],
+		['/shop/orders', 'orders screen'],
+		['/shop/orders/4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c', 'order detail screen'],
+	])('lets customers open the account-only screen %s', async (path, label) => {
 		setRoute('customer')
-		await renderApp('/shop/checkout')
-		expect(screen).toHavePathname('/shop/checkout')
-		expect(screen.getByText('checkout screen')).toBeOnTheScreen()
+		await renderApp(path)
+		expect(screen).toHavePathname(path)
+		expect(screen.getByText(label)).toBeOnTheScreen()
 	})
 
 	it.each(['/shop', '/shop/checkout', '/sign-in'])('keeps vendors out of %s', async (path) => {

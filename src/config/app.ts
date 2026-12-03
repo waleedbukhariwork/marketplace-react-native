@@ -80,6 +80,10 @@ export const appConfig = {
 		// to checkout retries it instead of risking a second order.
 		unconfirmedAttemptTtlMs: 30 * 60_000,
 	},
+	orders: {
+		// Sellers move orders along during the day; history itself never changes.
+		staleTimeMs: 60_000,
+	},
 	storage: {
 		// On-device preferences (recent searches, delivery city, recently viewed); never secrets.
 		deviceDatabase: 'electra-device.db',

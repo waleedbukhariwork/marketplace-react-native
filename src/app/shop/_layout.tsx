@@ -17,6 +17,8 @@ export default function ShopLayout() {
 			<Stack.Protected guard={route === 'customer'}>
 				<Stack.Screen name='checkout' />
 				<Stack.Screen name='order-placed/[id]' />
+				<Stack.Screen name='orders/index' />
+				<Stack.Screen name='orders/[id]' />
 				<Stack.Screen name='addresses/index' />
 				<Stack.Screen name='addresses/new' options={{ presentation: 'modal' }} />
 				<Stack.Screen name='addresses/[id]' options={{ presentation: 'modal' }} />

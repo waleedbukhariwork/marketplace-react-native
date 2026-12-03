@@ -1,3 +1,4 @@
+import type { InfiniteData } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { appConfig } from '@/config/app'
@@ -13,6 +14,14 @@ export interface Page<T> {
 	items: readonly T[]
 	/** `null` when there is nothing after this page. */
 	nextCursor: PageCursor | null
+}
+
+/** A paginated list in the query cache. */
+export type Pages<T> = InfiniteData<Page<T>, PageCursor | null>
+
+/** Only the first page, so the next fetch restarts the list instead of re-walking every cursor. */
+export function firstPageOnly<T>(data: Pages<T> | undefined): Pages<T> | undefined {
+	return data ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data
 }
 
 export interface PageRequest {

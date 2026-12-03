@@ -23,6 +23,13 @@ export const queryKeys = {
 		placed: (userId: string, checkoutId: string) =>
 			['checkout', 'placed', userId, checkoutId] as const,
 	},
+	orders: {
+		own: (userId: string) => ['orders', userId] as const,
+		/** `group` null is every order. */
+		list: (userId: string, group: string | null) => ['orders', userId, 'list', group] as const,
+		detail: (userId: string, orderId: string) => ['orders', userId, 'detail', orderId] as const,
+		counts: (userId: string) => ['orders', userId, 'counts'] as const,
+	},
 	wishlist: {
 		ids: (userId: string) => ['wishlist', 'ids', userId] as const,
 		list: (userId: string) => ['wishlist', 'list', userId] as const,

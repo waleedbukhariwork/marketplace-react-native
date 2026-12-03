@@ -33,6 +33,7 @@ export const supabase = {
 		updateUser: jest.fn(),
 	},
 	from: jest.fn(),
+	rpc: jest.fn(),
 }
 
 export function emitAuthEvent(event: AuthChangeEvent, session: Session | null): void {

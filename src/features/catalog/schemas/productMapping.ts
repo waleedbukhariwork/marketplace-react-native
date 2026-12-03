@@ -1,7 +1,7 @@
 import { appConfig } from '@/config/app'
 
 import type { ProductCardRow, ProductImageRow } from './catalogSchemas'
-import type { ProductCard, ProductImage } from '../types'
+import type { ImageSource, ProductCard, ProductImage } from '../types'
 
 /** Builds a public URL for a Storage path; services pass `productImageUrl`. */
 export type ImageUrlBuilder = (path: string) => string
@@ -11,14 +11,23 @@ export type ImageUrlBuilder = (path: string) => string
  * product cards (catalog, search, wishlist). Pure: the URL builder is passed in.
  */
 
+/** Every pre-rendered width of one stored image. */
+export function imageSources(
+	storageKey: string,
+	aspectRatio: number,
+	imageUrl: ImageUrlBuilder,
+): ImageSource[] {
+	return appConfig.images.renditionWidths.map((width) => ({
+		uri: imageUrl(`${storageKey}/${width}.webp`),
+		width,
+		height: Math.round(width / aspectRatio),
+	}))
+}
+
 export function toProductImage(row: ProductImageRow, imageUrl: ImageUrlBuilder): ProductImage {
 	const aspectRatio = row.width / row.height
 	return {
-		sources: appConfig.images.renditionWidths.map((width) => ({
-			uri: imageUrl(`${row.storage_key}/${width}.webp`),
-			width,
-			height: Math.round(width / aspectRatio),
-		})),
+		sources: imageSources(row.storage_key, aspectRatio, imageUrl),
 		alt: row.alt_text,
 		placeholderColor: row.placeholder_color,
 		aspectRatio,

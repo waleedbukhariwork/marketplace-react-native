@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import { QueryStateView } from '@/components/shared/QueryStateView'
 import { AmountRow, AppText, Button, Column, EmptyState, Screen } from '@/components/ui'
-import { routes } from '@/config/routes'
+import { hrefs, routes } from '@/config/routes'
 import { addressLine } from '@/features/addresses/components/addressLabels'
 import { copy, formatDateRange, formatMessage, formatMoney } from '@/i18n'
 import { layout, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
@@ -68,13 +68,22 @@ function Confirmation({ checkout }: { checkout: PlacedCheckout }) {
 		orders[0]?.latestDate ?? '',
 	)
 	const dates = earliest && latest ? formatDateRange(earliest, latest) : null
+	const onlyOrder = orders.length === 1 ? orders[0] : undefined
 
 	return (
 		<Screen
 			scroll
 			edges={['bottom', 'left', 'right']}
 			footer={
-				<Button label={t.continueShopping} onPress={() => router.navigate(routes.shopHome)} />
+				<Column gap='sm'>
+					<Button label={t.continueShopping} onPress={() => router.navigate(routes.shopHome)} />
+					{/* One order opens itself; several open the history, where they are the newest. */}
+					<Button
+						label={onlyOrder ? t.viewOrder : t.viewOrders}
+						variant='secondary'
+						onPress={() => router.push(onlyOrder ? hrefs.order(onlyOrder.id) : routes.shopOrders)}
+					/>
+				</Column>
 			}
 		>
 			<Column gap='xl' style={styles.content}>

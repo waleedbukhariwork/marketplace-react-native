@@ -3,7 +3,6 @@ import {
 	onlineManager,
 	useInfiniteQuery,
 	useQueryClient,
-	type InfiniteData,
 	type QueryKey,
 } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useMemo } from 'react'
@@ -11,7 +10,7 @@ import { useEffect, useEffectEvent, useMemo } from 'react'
 import { appConfig } from '@/config/app'
 import { INVALID_CURSOR_CODE, toAppError } from '@/lib/errors'
 
-import type { Page, PageCursor, PageRequest } from './page'
+import { firstPageOnly, type Page, type PageCursor, type PageRequest, type Pages } from './page'
 import { useRefresh } from './useRefresh'
 
 /** `loading` includes waiting for connectivity; `ready` means at least one page, maybe empty. */
@@ -51,13 +50,7 @@ export interface PaginatedQuery<T> {
 	retry: () => void
 }
 
-type Pages<T> = InfiniteData<Page<T>, PageCursor | null>
-
 const NO_ITEMS: readonly never[] = []
-
-function firstPageOnly<T>(data: Pages<T> | undefined): Pages<T> | undefined {
-	return data ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data
-}
 
 function isInvalidCursor(error: unknown): boolean {
 	return Boolean(error) && toAppError(error).code === INVALID_CURSOR_CODE

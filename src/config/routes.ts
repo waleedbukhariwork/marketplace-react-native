@@ -17,6 +17,7 @@ export const routes = {
 	shopCheckout: '/shop/checkout',
 	shopAddresses: '/shop/addresses',
 	shopNewAddress: '/shop/addresses/new',
+	shopOrders: '/shop/orders',
 	vendorHome: '/vendor',
 } as const satisfies Record<string, Href>
 
@@ -36,6 +37,7 @@ export const hrefs = {
 		params: { purpose },
 	}),
 	editAddress: (id: string): Href => ({ pathname: '/shop/addresses/[id]', params: { id } }),
+	order: (id: string): Href => ({ pathname: '/shop/orders/[id]', params: { id } }),
 	/** The confirmation for a placed checkout (its id, not an order number). */
 	orderPlaced: (checkoutId: string): Href => ({
 		pathname: '/shop/order-placed/[id]',

@@ -151,3 +151,14 @@ describe('placing an order when the buyer signs out before the answer', () => {
 		expect(getUnconfirmedOrder('user-a')).toEqual(request)
 	})
 })
+
+describe('placing an order', () => {
+	it('refreshes the buyer’s order history and counts', async () => {
+		const invalidate = jest.spyOn(queryClient, 'invalidateQueries')
+		mockPlaceOrder.mockResolvedValueOnce({ id: 'checkout-1' } as PlacedCheckout)
+		const place = await render(() => usePlaceOrder())
+		await act(async () => void (await place.current.place(request)))
+
+		expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.orders.own('user-a') })
+	})
+})
