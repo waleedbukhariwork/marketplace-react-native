@@ -9,6 +9,8 @@ jest.mock('@react-native-community/netinfo', () =>
 	jest.requireActual('@react-native-community/netinfo/jest/netinfo-mock.js'),
 )
 
+jest.mock('expo-sqlite/kv-store', () => jest.requireActual('@/test-utils/kvStoreMock'))
+
 // The app's own client is tracked too, so its cache timers are cleared after each test.
 jest.mock('@/lib/query/queryClient', () => {
 	const actual = jest.requireActual<typeof QueryClientModule>('@/lib/query/queryClient')

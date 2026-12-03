@@ -22,12 +22,6 @@ jest.mock('@/features/catalog/components/ProductGallery', () => ({ ProductGaller
 jest.mock('expo-linking', () => ({ createURL: (path: string) => `electra://${path}` }))
 jest.mock('@/features/auth/hooks/useAppRoute', () => ({ useAppRoute: () => 'guest' }))
 jest.mock('@/features/auth/hooks/useCustomerId', () => ({ useCustomerId: () => null }))
-jest.mock('@/lib/storage/deviceStore', () => ({
-	...jest.requireActual('@/lib/storage/deviceStore'),
-	readDeviceValue: () => null,
-	writeDeviceValue: () => undefined,
-	removeDeviceValue: () => undefined,
-}))
 jest.mock('@/features/catalog/services/catalogService', () => ({ getProduct: jest.fn() }))
 jest.mock('@/features/catalog/services/deliveryService', () => ({
 	getDeliveryEstimate: jest.fn(),

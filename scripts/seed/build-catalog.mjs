@@ -12,7 +12,10 @@ const OUT = join(ROOT, 'supabase/seed.sql')
 const SEED = 20261202
 const PUBLISHED_BEFORE = Date.parse('2026-11-30T12:00:00Z')
 const PUBLISH_WINDOW_MINUTES = 60 * 24 * 60
-const IMAGE_SIZE = 1280
+// Seed photos are square at the largest rendition width the app requests.
+const IMAGE_SIZE = Math.max(
+	...JSON.parse(readFileSync(join(ROOT, 'src/config/images.json'), 'utf8')).renditionWidths,
+)
 // Leaf categories that get second-hand listings (refurbished, open box).
 const SECOND_HAND = new Set(['smartphones', 'tablets', 'everyday-laptops', 'gaming-laptops'])
 const PHONES = new Set(['smartphones', 'feature-phones'])

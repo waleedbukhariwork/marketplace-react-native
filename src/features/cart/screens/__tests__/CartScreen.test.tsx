@@ -18,12 +18,6 @@ jest.mock('@/features/auth/hooks/useCustomerId', () => ({ useCustomerId: () => n
 jest.mock('@/features/auth/hooks/useRequireAccount', () => ({
 	useRequireAccount: () => mockRequireAccount,
 }))
-jest.mock('@/lib/storage/deviceStore', () => ({
-	...jest.requireActual('@/lib/storage/deviceStore'),
-	readDeviceValue: () => null,
-	writeDeviceValue: () => undefined,
-	removeDeviceValue: () => undefined,
-}))
 jest.mock('@/features/cart/services/cartService', () => ({
 	addToCart: jest.fn(),
 	getCart: jest.fn(),

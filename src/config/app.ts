@@ -1,4 +1,5 @@
 // Shared with the email generator and checked against supabase/config.toml by a test.
+import images from './images.json'
 import otp from './otp.json'
 
 export const appConfig = {
@@ -85,8 +86,8 @@ export const appConfig = {
 	},
 	images: {
 		productBucket: 'product-images',
-		// Pre-rendered widths in Storage (`<key>/<width>.webp`); the image view picks the best fit.
-		renditionWidths: [320, 640, 1280],
+		// Pre-rendered widths in Storage (`<key>/<width>.webp`), shared with the seed image builder.
+		renditionWidths: images.renditionWidths,
 	},
 	pagination: {
 		pageSize: 20,

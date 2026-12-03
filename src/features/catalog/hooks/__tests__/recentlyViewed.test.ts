@@ -1,16 +1,9 @@
-import type { z } from 'zod'
+import { renderHook } from '@testing-library/react-native'
 
-const mockSchemas: z.ZodType[] = []
+import { deviceKeys } from '@/lib/storage/deviceStore'
+import { deviceStorage } from '@/test-utils/kvStoreMock'
 
-jest.mock('@/lib/storage/deviceStore', () => ({
-	deviceKeys: { recentlyViewed: 'catalog.recentlyViewed.v1' },
-	readDeviceValue: (_key: string, schema: z.ZodType) => {
-		mockSchemas.push(schema)
-		return null
-	},
-	writeDeviceValue: () => undefined,
-	removeDeviceValue: () => undefined,
-}))
+import type * as RecentlyViewed from '../recentlyViewed'
 
 const valid = {
 	productId: '3f1c2a7e-9b4d-4c8e-a1f2-5d6e7f8a9b0c',
@@ -18,20 +11,18 @@ const valid = {
 	category: { slug: 'smartphones', name: 'Smartphones' },
 }
 
-// The schema the store reads its saved history with when it loads.
-function storedSchema(): z.ZodType {
-	jest.requireActual('../recentlyViewed')
-	const [schema] = mockSchemas
-	if (!schema) throw new Error('The store did not read device storage')
-	return schema
-}
-
 describe('recently viewed storage', () => {
-	it('keeps readable entries when one stored entry is no longer valid', () => {
+	it('keeps readable entries when one stored entry is no longer valid', async () => {
 		const longName = { ...valid, category: { slug: 'phones', name: 'x'.repeat(120) } }
-		expect(storedSchema().parse([valid, { productId: 'not-a-uuid' }, longName])).toEqual([
-			valid,
-			longName,
-		])
+		deviceStorage.set(
+			deviceKeys.recentlyViewed,
+			JSON.stringify([valid, { productId: 'not-a-uuid' }, longName]),
+		)
+
+		// The store reads the device when its module first loads, so it is loaded only now.
+		const { useRecentlyViewed } = jest.requireActual<typeof RecentlyViewed>('../recentlyViewed')
+		const { result } = await renderHook(() => useRecentlyViewed())
+
+		expect(result.current).toEqual([valid, longName])
 	})
 })

@@ -1,21 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native'
 
-import { writeDeviceValue } from '@/lib/storage/deviceStore'
+import { deviceKeys } from '@/lib/storage/deviceStore'
+import { deviceStorage, deviceWrites } from '@/test-utils/kvStoreMock'
 
 import { clearBrowsingHistory } from '../browsingHistory'
 import { recordProductView, useRecentlyViewed } from '../recentlyViewed'
 import { recordSearch, useRecentSearches } from '../recentSearches'
-
-const mockStored = new Map<string, string>()
-
-jest.mock('@/lib/storage/deviceStore', () => ({
-	...jest.requireActual('@/lib/storage/deviceStore'),
-	readDeviceValue: jest.fn(() => null),
-	writeDeviceValue: jest.fn((key: string, value: unknown) =>
-		mockStored.set(key, JSON.stringify(value)),
-	),
-	removeDeviceValue: jest.fn((key: string) => mockStored.delete(key)),
-}))
 
 const PRODUCT_ID = '6f1c2b8e-4a5d-4c3e-9b7a-1d2e3f4a5b6c'
 
@@ -32,13 +22,13 @@ describe('clearBrowsingHistory', () => {
 
 		expect(searches.result.current).toEqual([])
 		expect(viewed.result.current).toEqual([])
-		expect(mockStored.get('catalog.recentSearches.v1')).toBe('[]')
-		expect(mockStored.has('catalog.recentlyViewed.v1')).toBe(false)
+		expect(deviceStorage.has(deviceKeys.recentSearches)).toBe(false)
+		expect(deviceStorage.has(deviceKeys.recentlyViewed)).toBe(false)
 	})
 
 	it('leaves the device untouched when there is nothing to clear', () => {
-		jest.mocked(writeDeviceValue).mockClear()
+		deviceWrites.length = 0
 		clearBrowsingHistory()
-		expect(writeDeviceValue).not.toHaveBeenCalled()
+		expect(deviceWrites).toEqual([])
 	})
 })

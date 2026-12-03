@@ -11,7 +11,8 @@ import { mergeCart } from '@/features/cart/services/cartService'
 import type { Cart } from '@/features/cart/types'
 import { AppError } from '@/lib/errors'
 import { queryKeys } from '@/lib/query/queryKeys'
-import { writeDeviceValue } from '@/lib/storage/deviceStore'
+import { deviceKeys } from '@/lib/storage/deviceStore'
+import { deviceWrites } from '@/test-utils/kvStoreMock'
 import { createTestQueryClient } from '@/test-utils/renderWithProviders'
 
 import { addGuestLine, clearGuestCart, getGuestCart } from '../guestCart'
@@ -23,12 +24,6 @@ jest.mock('@/features/auth/hooks/useCustomerId', () => ({ useCustomerId: () => m
 jest.mock('@/features/catalog/hooks/buyerCity', () => ({ useBuyerCityId: () => null }))
 jest.mock('@/features/cart/services/cartService', () => ({ mergeCart: jest.fn() }))
 jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn(), warn: jest.fn() } }))
-jest.mock('@/lib/storage/deviceStore', () => ({
-	...jest.requireActual('@/lib/storage/deviceStore'),
-	readDeviceValue: jest.fn(() => null),
-	writeDeviceValue: jest.fn(),
-	removeDeviceValue: jest.fn(),
-}))
 
 const mockMergeCart = jest.mocked(mergeCart)
 
@@ -87,7 +82,7 @@ describe('guest cart merge', () => {
 	it('moves the device cart into the account and refreshes what priced it', async () => {
 		addGuestLine('variant-2', 1)
 		mockMergeCart.mockResolvedValueOnce(merged)
-		jest.mocked(writeDeviceValue).mockClear()
+		deviceWrites.length = 0
 		queryClient = createTestQueryClient()
 		const invalidate = jest.spyOn(queryClient, 'invalidateQueries')
 		const { result } = await setupWith(queryClient)
@@ -101,7 +96,7 @@ describe('guest cart merge', () => {
 		)
 		expect(getGuestCart()).toEqual([])
 		// Both lines leave the device in one write.
-		expect(writeDeviceValue).toHaveBeenCalledTimes(1)
+		expect(deviceWrites).toEqual([deviceKeys.guestCart])
 		expect(queryClient.getQueryData(queryKeys.cart.own('user-a', null))).toEqual(merged)
 		expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.checkout.quotes })
 		expect(result.current).toMatchObject({ pending: false, failed: false, waitingCount: 0 })

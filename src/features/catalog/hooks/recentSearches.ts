@@ -23,7 +23,7 @@ const store = createDeviceStore<readonly string[]>(deviceKeys.recentSearches, st
 export function recordSearch(query: string): void {
 	const key = query.toLocaleLowerCase()
 	const searches = store.get()
-	if (searches[0]?.toLocaleLowerCase() === key && searches[0] === query) return
+	if (searches[0] === query) return
 	store.set(
 		[query, ...searches.filter((item) => item.toLocaleLowerCase() !== key)].slice(
 			0,
@@ -33,8 +33,7 @@ export function recordSearch(query: string): void {
 }
 
 export function clearRecentSearches(): void {
-	if (store.get().length === 0) return
-	store.set([])
+	if (store.get().length > 0) store.clear()
 }
 
 export function useRecentSearches(): readonly string[] {

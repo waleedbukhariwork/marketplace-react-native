@@ -1,5 +1,6 @@
 // LOCAL ONLY: seed images from image-credits.json photos (SHA-256 checked) or placeholders,
 // rendered with headless Chrome (CHROME_PATH). Never talks to a hosted project.
+import { Buffer } from 'node:buffer'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -13,8 +14,9 @@ const OUT_DIR = join(ASSETS, 'product-images/seed')
 const CACHE_DIR = join(ASSETS, 'download-cache')
 const CHROME =
 	process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-// Must match appConfig.images.renditionWidths in the app.
-const WIDTHS = [320, 640, 1280]
+const WIDTHS = JSON.parse(
+	readFileSync(join(ROOT, 'src/config/images.json'), 'utf8'),
+).renditionWidths
 const MAX_DOWNLOAD_BYTES = 15 * 1024 * 1024
 const ALLOWED_HOSTS = new Set(['images.unsplash.com', 'unsplash.com', 'images.pexels.com'])
 

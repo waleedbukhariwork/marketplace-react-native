@@ -22,13 +22,6 @@ jest.mock('@/lib/supabase/client', () => jest.requireActual('@/test-utils/supaba
 jest.mock('@/lib/supabase/secureSessionStorage', () =>
 	jest.requireActual('@/test-utils/secureStorageMock'),
 )
-// No SQLite in Jest: device stores start empty and keep their values in memory.
-jest.mock('@/lib/storage/deviceStore', () => ({
-	...jest.requireActual('@/lib/storage/deviceStore'),
-	readDeviceValue: () => null,
-	writeDeviceValue: () => undefined,
-	removeDeviceValue: () => undefined,
-}))
 jest.mock('@/features/catalog/hooks/browsingHistory', () => ({ clearBrowsingHistory: jest.fn() }))
 jest.mock('@/features/cart/hooks/guestCart', () => ({
 	...jest.requireActual('@/features/cart/hooks/guestCart'),
