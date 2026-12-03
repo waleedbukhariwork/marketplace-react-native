@@ -41,8 +41,7 @@ function RootNavigator() {
 	const { scheme, colors } = useTheme()
 	// Finishes actions guests started before signing in (allow-listed in accountIntent).
 	const saveToWishlist = useWishlistIntentHandler(alertWishlistError)
-	const intentHandlers = useMemo(() => ({ saveToWishlist }), [saveToWishlist])
-	useAccountIntentResume(route, intentHandlers)
+	useAccountIntentResume(route, { saveToWishlist })
 	useSessionEndResume(route, RESUME_AFTER_SESSION_END)
 	// A guest's device cart joins their account cart once they sign in.
 	useGuestCartMerge(route)

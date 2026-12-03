@@ -48,7 +48,7 @@ import { useProduct } from '../hooks/useCatalog'
 import { useCities, useDeliveryEstimate } from '../hooks/useDelivery'
 import { parseSlugParam } from '../schemas/catalogSchemas'
 import { galleryImages, parseVariantParam, resolveVariant } from '../schemas/variantSelection'
-import type { CategoryRef, ProductDetail } from '../types'
+import type { CategoryRef, ProductDetail, ProductVariant } from '../types'
 
 const t = copy.catalog.product
 
@@ -73,9 +73,10 @@ export function ProductScreen() {
 				</Screen>
 			)}
 		>
-			{(detail) =>
+			{(detail) => {
 				// A listed product always has an active variant; without one there is nothing to sell.
-				detail === null || detail.variants.length === 0 ? (
+				const variant = detail && resolveVariant(detail.variants, parseVariantParam(params.variant))
+				return detail === null || variant === null ? (
 					// Withdrawn while open, or a link to something no longer sold: the category it was
 					// last seen in is the closest useful place to send the buyer.
 					<ProductUnavailable
@@ -84,29 +85,24 @@ export function ProductScreen() {
 				) : (
 					<ProductDetailView
 						product={detail}
-						variantParam={params.variant}
+						variant={variant}
 						refreshError={product.isRefetchError ? product.error : null}
 						refetch={product.refetch}
 					/>
 				)
-			}
+			}}
 		</QueryStateView>
 	)
 }
 
 interface ProductDetailViewProps {
 	product: ProductDetail
-	variantParam: string | string[] | undefined
+	variant: ProductVariant
 	refreshError: unknown
 	refetch: () => Promise<unknown>
 }
 
-function ProductDetailView({
-	product,
-	variantParam,
-	refreshError,
-	refetch,
-}: ProductDetailViewProps) {
+function ProductDetailView({ product, variant, refreshError, refetch }: ProductDetailViewProps) {
 	const styles = useThemedStyles(createStyles)
 	const { colors } = useTheme()
 	const insets = useSafeAreaInsets()
@@ -116,7 +112,6 @@ function ProductDetailView({
 	const estimate = useDeliveryEstimate(cityId)
 	const [specsOpen, setSpecsOpen] = useState(false)
 
-	const variant = resolveVariant(product.variants, parseVariantParam(variantParam))
 	const leafCategory = product.categoryPath.at(-1) ?? null
 	const highlights = keySpecs(product.specGroups, appConfig.catalog.keySpecCount)
 	const specCount = product.specGroups.reduce((total, group) => total + group.specs.length, 0)
@@ -176,10 +171,10 @@ function ProductDetailView({
 
 				{/* Remounted per variant so the gallery opens on the newly selected variant's photo. */}
 				<ProductGallery
-					key={variant?.id}
+					key={variant.id}
 					productId={product.id}
 					title={product.title}
-					images={galleryImages(product.images, variant?.id ?? null)}
+					images={galleryImages(product.images, variant.id)}
 				/>
 
 				<View style={styles.section}>
@@ -193,14 +188,12 @@ function ProductDetailView({
 						{product.title}
 					</AppText>
 					<RatingSummary rating={product.rating} soldCount={product.soldCount} />
-					{variant ? (
-						<Price
-							amount={variant.price.amountMinor}
-							compareAt={variant.price.compareAtMinor}
-							currency={variant.price.currency}
-							size='large'
-						/>
-					) : null}
+					<Price
+						amount={variant.price.amountMinor}
+						compareAt={variant.price.compareAtMinor}
+						currency={variant.price.currency}
+						size='large'
+					/>
 					<AppText variant='caption' color='textSecondary'>
 						{t.taxNote}
 					</AppText>
@@ -247,10 +240,7 @@ function ProductDetailView({
 			</ScrollView>
 
 			<View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
-				<AddToCart
-					variantId={variant?.id ?? null}
-					available={variant?.availability !== 'out_of_stock'}
-				/>
+				<AddToCart variantId={variant.id} available={variant.availability !== 'out_of_stock'} />
 			</View>
 
 			{cityPickerOpen ? <BuyerCityPickerSheet onClose={() => setCityPickerOpen(false)} /> : null}
@@ -262,11 +252,10 @@ function ProductDetailView({
 }
 
 /** Adds one of the selected variant. Guests' carts live on the device, so this works offline. */
-function AddToCart({ variantId, available }: { variantId: string | null; available: boolean }) {
+function AddToCart({ variantId, available }: { variantId: string; available: boolean }) {
 	const styles = useThemedStyles(createStyles)
 	const { add, adding, addedVariantId, error } = useAddToCart()
 
-	if (variantId === null) return null
 	if (!available) return <Button label={copy.cart.outOfStock} disabled onPress={() => undefined} />
 
 	return (

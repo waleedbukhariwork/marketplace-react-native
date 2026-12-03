@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 
 import {
 	clearAccountIntent,
@@ -19,17 +19,13 @@ function perform(action: AccountAction, handlers: AccountActionHandlers): void {
 
 /** Finishes a guest's action once they are a customer; any other outcome discards it. */
 export function useAccountIntentResume(route: AppRoute, handlers: AccountActionHandlers): void {
-	// The latest handlers, without re-running the effect when their identity changes.
-	const handlersRef = useRef(handlers)
-	useEffect(() => {
-		handlersRef.current = handlers
-	}, [handlers])
+	const run = useEffectEvent((action: AccountAction) => perform(action, handlers))
 
 	useEffect(() => {
 		if (route === 'customer') {
 			const intent = takeAccountIntent(Date.now())
 			if (intent?.kind === 'open') router.push(intent.href)
-			if (intent?.kind === 'perform') perform(intent.action, handlersRef.current)
+			if (intent?.kind === 'perform') run(intent.action)
 			return
 		}
 		if (route === 'vendor' || route === 'recovery' || route === 'account_issue') {

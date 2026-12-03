@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 
 import { appConfig } from '@/config/app'
 import { queryKeys } from '@/lib/query/queryKeys'
@@ -26,12 +26,14 @@ export function useHomeFeed() {
 	})
 }
 
+const categoriesQuery = queryOptions({
+	queryKey: queryKeys.catalog.categories,
+	queryFn: ({ signal }) => listCategories(signal),
+	staleTime: appConfig.catalog.categoriesStaleTimeMs,
+})
+
 export function useCategories() {
-	return useQuery({
-		queryKey: queryKeys.catalog.categories,
-		queryFn: ({ signal }) => listCategories(signal),
-		staleTime: appConfig.catalog.categoriesStaleTimeMs,
-	})
+	return useQuery(categoriesQuery)
 }
 
 function findCategory(categories: readonly Category[], slug: string): Category | null {
@@ -46,9 +48,7 @@ function findCategory(categories: readonly Category[], slug: string): Category |
 /** A category from the cached tree; `null` once loaded if it does not exist (or is hidden). */
 export function useCategory(slug: string | null) {
 	return useQuery({
-		queryKey: queryKeys.catalog.categories,
-		queryFn: ({ signal }) => listCategories(signal),
-		staleTime: appConfig.catalog.categoriesStaleTimeMs,
+		...categoriesQuery,
 		select: (categories) => (slug === null ? null : findCategory(categories, slug)),
 	})
 }

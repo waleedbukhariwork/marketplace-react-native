@@ -1,12 +1,12 @@
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet } from 'react-native'
 
-import { AppText } from '@/components/ui'
+import { AppText, FieldFrame, useFieldBoxStyle } from '@/components/ui'
 import { CityPickerSheet } from '@/features/catalog/components/CityPickerSheet'
 import { useCities } from '@/features/catalog/hooks/useDelivery'
 import { copy, formatMessage } from '@/i18n'
-import { layout, motion, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { layout, motion, spacing, useTheme } from '@/theme'
 
 const t = copy.addresses.form
 
@@ -20,17 +20,14 @@ export interface CityFieldProps {
 
 /** A form field that opens the served-cities picker; delivery dates and fees follow the city. */
 export function CityField({ value, onChange, onBlur, error }: CityFieldProps) {
-	const styles = useThemedStyles(createStyles)
 	const { colors } = useTheme()
 	const [open, setOpen] = useState(false)
 	const cities = useCities({ enabled: open || value !== '' })
 	const city = cities.data?.find((candidate) => candidate.id === value) ?? null
+	const box = useFieldBoxStyle({ invalid: Boolean(error) })
 
 	return (
-		<View style={styles.container}>
-			<AppText variant='label' importantForAccessibility='no'>
-				{t.city}
-			</AppText>
+		<FieldFrame label={t.city} error={error}>
 			<Pressable
 				accessibilityRole='button'
 				accessibilityLabel={
@@ -38,11 +35,7 @@ export function CityField({ value, onChange, onBlur, error }: CityFieldProps) {
 				}
 				accessibilityHint={error}
 				onPress={() => setOpen(true)}
-				style={({ pressed }) => [
-					styles.field,
-					error ? styles.fieldError : null,
-					pressed && styles.pressed,
-				]}
+				style={({ pressed }) => [box, styles.field, pressed && styles.pressed]}
 			>
 				<AppText variant='body' color={city ? 'textPrimary' : 'textTertiary'} style={styles.value}>
 					{city ? city.name : t.chooseCity}
@@ -53,11 +46,6 @@ export function CityField({ value, onChange, onBlur, error }: CityFieldProps) {
 					tintColor={colors.textSecondary}
 				/>
 			</Pressable>
-			{error ? (
-				<AppText variant='caption' color='danger' accessibilityRole='alert'>
-					{error}
-				</AppText>
-			) : null}
 			{open ? (
 				<CityPickerSheet
 					selectedId={value === '' ? null : value}
@@ -71,25 +59,12 @@ export function CityField({ value, onChange, onBlur, error }: CityFieldProps) {
 					}}
 				/>
 			) : null}
-		</View>
+		</FieldFrame>
 	)
 }
 
-const createStyles = ({ colors }: Theme) =>
-	StyleSheet.create({
-		container: { gap: spacing.xs + spacing.xxs },
-		field: {
-			minHeight: layout.controlHeight,
-			flexDirection: 'row',
-			alignItems: 'center',
-			gap: spacing.sm,
-			paddingHorizontal: spacing.lg,
-			borderWidth: 1,
-			borderColor: colors.borderStrong,
-			borderRadius: radius.md,
-			backgroundColor: colors.surfaceElevated,
-		},
-		fieldError: { borderColor: colors.danger },
-		value: { flex: 1 },
-		pressed: { opacity: motion.pressedOpacity },
-	})
+const styles = StyleSheet.create({
+	field: { gap: spacing.sm, paddingEnd: spacing.lg },
+	value: { flex: 1 },
+	pressed: { opacity: motion.pressedOpacity },
+})
