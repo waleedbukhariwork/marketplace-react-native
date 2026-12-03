@@ -2,11 +2,11 @@ import { supabase } from '@/lib/supabase/client'
 import { unwrapAs } from '@/lib/supabase/result'
 import { productImageUrl } from '@/lib/supabase/storage'
 
-import { toCart as toCartWith } from '../schemas/cartMapping'
+import { toCart } from '../schemas/cartMapping'
 import { cartRowSchema, type CartRow } from '../schemas/cartSchemas'
 import type { Cart, GuestCartLine } from '../types'
 
-const toCart = (row: CartRow): Cart => toCartWith(row, productImageUrl)
+const priced = (row: CartRow): Cart => toCart(row, productImageUrl)
 
 const toLinesParam = (lines: readonly GuestCartLine[]) =>
 	lines.map((line) => ({ variant_id: line.variantId, quantity: line.quantity }))
@@ -23,7 +23,7 @@ export async function quoteCart(
 			.abortSignal(signal),
 		cartRowSchema,
 	)
-	return toCart(row)
+	return priced(row)
 }
 
 export async function getCart(cityId: string | null, signal: AbortSignal): Promise<Cart> {
@@ -31,7 +31,7 @@ export async function getCart(cityId: string | null, signal: AbortSignal): Promi
 		await supabase.rpc('get_cart', { p_city_id: cityId ?? undefined }).abortSignal(signal),
 		cartRowSchema,
 	)
-	return toCart(row)
+	return priced(row)
 }
 
 /** Adds to a line (creating it); the server caps the quantity. Returns the priced cart. */
@@ -40,7 +40,7 @@ export async function addToCart(
 	quantity: number,
 	cityId: string | null,
 ): Promise<Cart> {
-	return toCart(
+	return priced(
 		unwrapAs(
 			await supabase.rpc('cart_add', {
 				p_variant_id: variantId,
@@ -58,7 +58,7 @@ export async function setCartQuantity(
 	quantity: number,
 	cityId: string | null,
 ): Promise<Cart> {
-	return toCart(
+	return priced(
 		unwrapAs(
 			await supabase.rpc('cart_set_quantity', {
 				p_variant_id: variantId,
@@ -75,7 +75,7 @@ export async function mergeCart(
 	lines: readonly GuestCartLine[],
 	cityId: string | null,
 ): Promise<Cart> {
-	return toCart(
+	return priced(
 		unwrapAs(
 			await supabase.rpc('merge_cart', {
 				p_lines: toLinesParam(lines),

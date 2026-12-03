@@ -1,7 +1,10 @@
 import { z } from 'zod'
 
 import { productCardRowSchema } from '@/features/catalog/schemas/catalogSchemas'
+import { toProductCard, type ImageUrlBuilder } from '@/features/catalog/schemas/productMapping'
 import { minorUnitsSchema } from '@/lib/schemas/minorUnits'
+
+import type { WishlistItem } from '../types'
 
 export const wishlistItemRowSchema = z.object({
 	product_id: z.uuid(),
@@ -9,4 +12,15 @@ export const wishlistItemRowSchema = z.object({
 	saved_price_minor: minorUnitsSchema.positive(),
 	product: productCardRowSchema.nullable(),
 })
-export type WishlistItemRow = z.infer<typeof wishlistItemRowSchema>
+
+export function toWishlistItem(
+	row: z.infer<typeof wishlistItemRowSchema>,
+	imageUrl: ImageUrlBuilder,
+): WishlistItem {
+	return {
+		productId: row.product_id,
+		savedAt: row.saved_at,
+		savedPriceMinor: row.saved_price_minor,
+		product: row.product ? toProductCard(row.product, imageUrl) : null,
+	}
+}

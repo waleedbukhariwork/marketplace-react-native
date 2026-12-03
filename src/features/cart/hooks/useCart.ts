@@ -12,7 +12,7 @@ import { queryKeys } from '@/lib/query/queryKeys'
 import type { QueryState } from '@/lib/query/queryState'
 import { useRefetchOnFocus } from '@/lib/query/useRefetchOnFocus'
 
-import { addGuestLine, setGuestQuantity, useGuestCart } from './guestCart'
+import { addGuestLine, countGuestItems, setGuestQuantity, useGuestCart } from './guestCart'
 import { useGuestCartMergeState } from './guestCartMerge'
 import { addToCart, getCart, quoteCart, setCartQuantity } from '../services/cartService'
 import type { Cart } from '../types'
@@ -93,7 +93,7 @@ export function useCartCount(): number {
 	const guestLines = useGuestCart()
 	const merge = useGuestCartMergeState()
 	const cart = useCartQuery({ quoteGuest: false })
-	if (route === 'guest') return guestLines.reduce((total, line) => total + line.quantity, 0)
+	if (route === 'guest') return countGuestItems(guestLines)
 	return (cart.data?.itemCount ?? 0) + merge.waitingCount
 }
 

@@ -6,7 +6,7 @@ import type { CheckoutQuote } from '../types'
 
 const t = copy.checkout
 
-/** What to tell the buyer after a failed placement, and whether the quote must be fetched again. */
+/** What to tell the buyer after a failed placement. */
 export type PlaceFailure =
 	| { kind: 'priceChanged'; previous: CheckoutQuote }
 	| { kind: 'line'; variantId: string | null; message: string }

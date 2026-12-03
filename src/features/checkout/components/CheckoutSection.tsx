@@ -10,7 +10,6 @@ export interface CheckoutSectionProps {
 	children: ReactNode
 }
 
-/** One numbered step of the one-page checkout. */
 export function CheckoutSection({ title, action, children }: CheckoutSectionProps) {
 	const styles = useThemedStyles(createStyles)
 	return (

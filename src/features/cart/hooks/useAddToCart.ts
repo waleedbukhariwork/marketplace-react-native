@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { AccessibilityInfo } from 'react-native'
 
 import { copy } from '@/i18n'
-import { getErrorMessage } from '@/lib/errors'
+import { toAppError } from '@/lib/errors'
 import { useSingleFlight } from '@/lib/query/useSingleFlight'
 
 import { useCartActions } from './useCart'
@@ -38,7 +38,7 @@ export function useAddToCart(): AddToCartState {
 				setAddedVariantId(variantId)
 				AccessibilityInfo.announceForAccessibility(copy.cart.added)
 			} catch (reason) {
-				setError(getErrorMessage(reason) ?? copy.errors.generic)
+				setError(toAppError(reason).userMessage)
 			} finally {
 				setAdding(false)
 			}

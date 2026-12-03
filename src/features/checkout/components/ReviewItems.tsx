@@ -34,7 +34,10 @@ export function ReviewItems({
 }: ReviewItemsProps) {
 	const styles = useThemedStyles(createStyles)
 	const { cart } = quote
-	const needsAttention = cart.lines.filter((line) => line.status !== 'ok')
+	const needsAttention = cart.lines.flatMap((line) => {
+		const problem = lineStatusText(line)
+		return problem ? [{ line, problem }] : []
+	})
 	const ordered = cart.lines.filter(
 		(line) => line.purchasableQuantity > 0 || line.variantId === flaggedVariantId,
 	)
@@ -45,11 +48,11 @@ export function ReviewItems({
 				<Notice>
 					<View style={styles.attentionText} accessibilityRole='alert'>
 						<AppText variant='bodyStrong'>{t.attentionTitle}</AppText>
-						{needsAttention.map((line) => (
+						{needsAttention.map(({ line, problem }) => (
 							<AppText key={line.variantId} variant='callout'>
 								{formatMessage(t.lineProblem, {
 									title: line.product?.title ?? copy.cart.unavailableTitle,
-									message: lineStatusText(line) ?? '',
+									message: problem,
 								})}
 							</AppText>
 						))}

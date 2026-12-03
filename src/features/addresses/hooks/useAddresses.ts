@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 
 import { appConfig } from '@/config/app'
 import { useCustomerId } from '@/features/auth/hooks/useCustomerId'
@@ -28,12 +28,12 @@ export function useAddresses() {
 /** Addresses changed: lists and every checkout quote (delivery depends on the city) refresh. */
 function useAddressesChanged(): () => Promise<void> {
 	const queryClient = useQueryClient()
-	return useCallback(async () => {
+	return async () => {
 		await Promise.all([
 			queryClient.invalidateQueries({ queryKey: queryKeys.addresses.all }),
 			queryClient.invalidateQueries({ queryKey: queryKeys.checkout.quotes }),
 		])
-	}, [queryClient])
+	}
 }
 
 export interface SaveAddressVariables {

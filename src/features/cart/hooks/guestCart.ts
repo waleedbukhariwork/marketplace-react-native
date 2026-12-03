@@ -56,3 +56,7 @@ export function getGuestCart(): readonly GuestCartLine[] {
 export function useGuestCart(): readonly GuestCartLine[] {
 	return useStore(store)
 }
+
+export function countGuestItems(lines: readonly GuestCartLine[]): number {
+	return lines.reduce((total, line) => total + line.quantity, 0)
+}

@@ -8,7 +8,7 @@ import { logger } from '@/lib/logger'
 import { queryKeys } from '@/lib/query/queryKeys'
 import { createMemoryStore, useStore } from '@/lib/storage/createStore'
 
-import { getGuestCart, removeGuestLines, useGuestCart } from './guestCart'
+import { countGuestItems, getGuestCart, removeGuestLines, useGuestCart } from './guestCart'
 import { mergeCart } from '../services/cartService'
 
 // A store so checkout can wait for the merge. A failure retries on reconnect, foreground or
@@ -115,7 +115,7 @@ export function useGuestCartMergeState(): GuestCartMergeState {
 		// `idle` with lines waiting: the root merge effect starts in the same commit.
 		pending: waiting && status !== 'failed',
 		failed: waiting && status === 'failed',
-		waitingCount: waiting ? guestLines.reduce((total, line) => total + line.quantity, 0) : 0,
+		waitingCount: waiting ? countGuestItems(guestLines) : 0,
 		retry: retryGuestCartMerge,
 	}
 }

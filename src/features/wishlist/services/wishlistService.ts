@@ -1,10 +1,9 @@
-import { toProductCard } from '@/features/catalog/schemas/productMapping'
 import { pageSchema, type Page, type PageRequest } from '@/lib/query/page'
 import { supabase } from '@/lib/supabase/client'
 import { throwIfError, unwrap, unwrapAs } from '@/lib/supabase/result'
 import { productImageUrl } from '@/lib/supabase/storage'
 
-import { wishlistItemRowSchema } from '../schemas/wishlistSchemas'
+import { toWishlistItem, wishlistItemRowSchema } from '../schemas/wishlistSchemas'
 import type { WishlistItem } from '../types'
 
 const wishlistPageSchema = pageSchema(wishlistItemRowSchema)
@@ -29,12 +28,7 @@ export async function listWishlist({
 		wishlistPageSchema,
 	)
 	return {
-		items: page.items.map((row) => ({
-			productId: row.product_id,
-			savedAt: row.saved_at,
-			savedPriceMinor: row.saved_price_minor,
-			product: row.product ? toProductCard(row.product, productImageUrl) : null,
-		})),
+		items: page.items.map((row) => toWishlistItem(row, productImageUrl)),
 		nextCursor: page.nextCursor,
 	}
 }

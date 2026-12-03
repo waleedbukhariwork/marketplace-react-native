@@ -46,38 +46,38 @@ const Stub = (label: string) => {
 	return StubScreen
 }
 
+// Loaded with the test file rather than inside the first test, which would otherwise pay for it.
+/* eslint-disable @typescript-eslint/no-require-imports */
+const appRoutes = {
+	_layout: require('@/app/_layout'),
+	index: require('@/app/index'),
+	'(auth)/_layout': require('@/app/(auth)/_layout'),
+	'(auth)/sign-in': Stub('sign-in screen'),
+	'(auth)/sign-up': Stub('sign-up screen'),
+	'(auth)/verify-email': Stub('verify screen'),
+	'(auth)/forgot-password': Stub('forgot screen'),
+	'(auth)/reset-password': Stub('reset screen'),
+	'(recovery)/_layout': require('@/app/(recovery)/_layout'),
+	'(recovery)/new-password': Stub('new password screen'),
+	'shop/_layout': require('@/app/shop/_layout'),
+	'shop/(tabs)/_layout': () => <Slot />,
+	'shop/(tabs)/index': Stub('shop home'),
+	'shop/(tabs)/account': Stub('account tab'),
+	'shop/wishlist': Stub('wishlist screen'),
+	'shop/checkout': Stub('checkout screen'),
+	'shop/order-placed/[id]': Stub('order placed screen'),
+	'shop/addresses/index': Stub('addresses screen'),
+	'shop/addresses/new': Stub('new address screen'),
+	'shop/addresses/[id]': Stub('edit address screen'),
+	'vendor/_layout': require('@/app/vendor/_layout'),
+	'vendor/index': Stub('vendor home'),
+	'account-issue': Stub('account issue'),
+	'+not-found': Stub('not found'),
+}
+/* eslint-enable @typescript-eslint/no-require-imports */
+
 function renderApp(initialUrl = '/') {
-	/* eslint-disable @typescript-eslint/no-require-imports */
-	return renderRouter(
-		{
-			_layout: require('@/app/_layout'),
-			index: require('@/app/index'),
-			'(auth)/_layout': require('@/app/(auth)/_layout'),
-			'(auth)/sign-in': Stub('sign-in screen'),
-			'(auth)/sign-up': Stub('sign-up screen'),
-			'(auth)/verify-email': Stub('verify screen'),
-			'(auth)/forgot-password': Stub('forgot screen'),
-			'(auth)/reset-password': Stub('reset screen'),
-			'(recovery)/_layout': require('@/app/(recovery)/_layout'),
-			'(recovery)/new-password': Stub('new password screen'),
-			'shop/_layout': require('@/app/shop/_layout'),
-			'shop/(tabs)/_layout': () => <Slot />,
-			'shop/(tabs)/index': Stub('shop home'),
-			'shop/(tabs)/account': Stub('account tab'),
-			'shop/wishlist': Stub('wishlist screen'),
-			'shop/checkout': Stub('checkout screen'),
-			'shop/order-placed/[id]': Stub('order placed screen'),
-			'shop/addresses/index': Stub('addresses screen'),
-			'shop/addresses/new': Stub('new address screen'),
-			'shop/addresses/[id]': Stub('edit address screen'),
-			'vendor/_layout': require('@/app/vendor/_layout'),
-			'vendor/index': Stub('vendor home'),
-			'account-issue': Stub('account issue'),
-			'+not-found': Stub('not found'),
-		},
-		{ initialUrl },
-	)
-	/* eslint-enable @typescript-eslint/no-require-imports */
+	return renderRouter(appRoutes, { initialUrl })
 }
 
 beforeEach(() => resetSupabaseMock())
@@ -121,8 +121,8 @@ describe('protected navigation', () => {
 		expect(screen.getByText('vendor home')).toBeOnTheScreen()
 	})
 
-	it('keeps buyers and guests out of the vendor area', async () => {
-		setRoute('customer')
+	it.each(['customer', 'guest'] as const)('keeps a %s out of the vendor area', async (route) => {
+		setRoute(route)
 		await renderApp('/vendor')
 		expect(screen).toHavePathname('/shop')
 		expect(screen.queryByText('vendor home')).toBeNull()

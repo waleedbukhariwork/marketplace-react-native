@@ -11,6 +11,7 @@ import { addressLine } from '@/features/addresses/components/addressLabels'
 import { copy, formatDateRange, formatMessage, formatMoney } from '@/i18n'
 import { layout, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
+import { arrivalText } from '../components/checkoutLabels'
 import { usePlacedCheckout } from '../hooks/useCheckout'
 import type { PlacedCheckout } from '../types'
 
@@ -128,9 +129,7 @@ function Confirmation({ checkout }: { checkout: PlacedCheckout }) {
 									{formatMessage(t.packageTitle, { store: order.store.name, number: order.number })}
 								</AppText>
 								<AppText variant='callout'>
-									{formatMessage(copy.checkout.arrives, {
-										dates: formatDateRange(order.earliestDate, order.latestDate),
-									})}
+									{arrivalText(order.earliestDate, order.latestDate)}
 								</AppText>
 								{order.items.map((item) => (
 									<AmountRow

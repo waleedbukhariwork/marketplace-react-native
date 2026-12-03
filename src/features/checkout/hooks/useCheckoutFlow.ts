@@ -5,8 +5,7 @@ import { hrefs } from '@/config/routes'
 import { useAddresses, useOnAddressCreated } from '@/features/addresses/hooks/useAddresses'
 import { useGuestCartMergeState } from '@/features/cart/hooks/guestCartMerge'
 import { useCartActions } from '@/features/cart/hooks/useCart'
-import { copy } from '@/i18n'
-import { getErrorMessage } from '@/lib/errors'
+import { toAppError } from '@/lib/errors'
 import { useSingleFlight } from '@/lib/query/useSingleFlight'
 
 import { placeFailure, type PlaceFailure } from './placeFailure'
@@ -46,21 +45,20 @@ export function useCheckoutFlow() {
 	const openOrder = (checkout: PlacedCheckout) => router.replace(hrefs.orderPlaced(checkout.id))
 
 	const placeOrder = () => {
-		const attempted = current
-		const total = attempted?.cart.totalMinor ?? null
-		if (!attempted?.canPlace || total === null) return
+		const total = current?.cart.totalMinor ?? null
+		if (!current?.canPlace || total === null) return
 		setFailure(null)
 		runOnce(async () => {
 			try {
 				openOrder(
 					await place.place({
 						idempotencyKey,
-						addressId: attempted.address.id,
+						addressId: current.address.id,
 						expectedTotalMinor: total,
 					}),
 				)
 			} catch (error) {
-				const next = placeFailure(error, attempted)
+				const next = placeFailure(error, current)
 				setFailure(next)
 				// A refusal means the server saw a different cart or total. Otherwise the cart may
 				// already be ordered: keep the page as it was, so retrying stays possible.
@@ -97,7 +95,7 @@ export function useCheckoutFlow() {
 				}
 				setFailure(null)
 			} catch (error) {
-				setFailure({ kind: 'refused', message: getErrorMessage(error) ?? copy.errors.generic })
+				setFailure({ kind: 'refused', message: toAppError(error).userMessage })
 			} finally {
 				setUpdating(false)
 			}

@@ -10,7 +10,7 @@ import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { useRequireAccount } from '@/features/auth/hooks/useRequireAccount'
 import { BuyerCityPickerSheet } from '@/features/catalog/components/CityPickerSheet'
 import { copy, formatMessage, formatMoney } from '@/i18n'
-import { getErrorMessage } from '@/lib/errors'
+import { getErrorMessage, toAppError } from '@/lib/errors'
 import { useRefresh } from '@/lib/query/useRefresh'
 import { layout, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
@@ -43,7 +43,7 @@ export function CartScreen() {
 		setActionError(null)
 		actions
 			.setQuantity(variantId, quantity)
-			.catch((error: unknown) => setActionError(getErrorMessage(error) ?? copy.errors.generic))
+			.catch((error: unknown) => setActionError(toAppError(error).userMessage))
 	}
 
 	const cart = state.data
