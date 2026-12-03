@@ -563,6 +563,7 @@ export const en = {
 		orders: 'My orders',
 		profile: 'Profile',
 		security: 'Security',
+		notifications: 'Notifications',
 	},
 	profile: {
 		title: 'Profile',
@@ -610,13 +611,41 @@ export const en = {
 		warning: 'Deleting your account is permanent. It can’t be undone.',
 		deletedTitle: 'What we delete',
 		deleted:
-			'Your sign-in, your profile, your saved addresses, your cart and your wishlist. Your searches and recently viewed products are cleared from this device.',
+			'Your sign-in, your profile, your saved addresses, your cart, your wishlist and your notification settings. Your searches and recently viewed products are cleared from this device.',
 		keptTitle: 'What we keep',
 		kept: 'Your past orders, without your name, phone number or street address. We keep them for tax and dispute records.',
 		confirmWord: 'DELETE',
 		confirmLabel: 'Type {word} to confirm',
 		submit: 'Delete my account',
 		viewOrders: 'View my orders',
+	},
+	notifications: {
+		title: 'Notifications',
+		loadFailedTitle: 'Your notification settings didn’t load',
+		notSentYet:
+			'Electra doesn’t send notifications yet. Your choices are saved to your account and apply once it does.',
+		topics: {
+			orderUpdates: {
+				label: 'Order updates',
+				description: 'When an order is confirmed, shipped or delivered.',
+			},
+			priceDrops: {
+				label: 'Price drops',
+				description: 'When a product in your wishlist gets cheaper.',
+			},
+			offers: {
+				label: 'Offers and promotions',
+				description: 'Sales and deals we think you’ll like.',
+			},
+		},
+		ordersAlwaysShown:
+			'Updates on your orders always appear in My orders, whatever you choose here.',
+		phoneSettings: {
+			title: 'Phone settings',
+			description: 'Whether Electra may show notifications at all is set in your phone’s settings.',
+			action: 'Open phone settings',
+			failed: 'We couldn’t open your phone’s settings. Open them from your home screen.',
+		},
 	},
 	addresses: {
 		title: 'Addresses',

@@ -24,6 +24,7 @@ export default function ShopLayout() {
 				<Stack.Screen name='addresses/[id]' options={{ presentation: 'modal' }} />
 				<Stack.Screen name='account/profile' />
 				<Stack.Screen name='account/security' />
+				<Stack.Screen name='account/notifications' />
 				<Stack.Screen name='account/delete' />
 			</Stack.Protected>
 		</Stack>

@@ -21,6 +21,7 @@ export const routes = {
 	shopOrders: '/shop/orders',
 	shopProfile: '/shop/account/profile',
 	shopSecurity: '/shop/account/security',
+	shopNotifications: '/shop/account/notifications',
 	shopDeleteAccount: '/shop/account/delete',
 	vendorHome: '/vendor',
 } as const satisfies Record<string, Href>

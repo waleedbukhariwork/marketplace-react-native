@@ -34,6 +34,9 @@ export const queryKeys = {
 		ids: (userId: string) => ['wishlist', 'ids', userId] as const,
 		list: (userId: string) => ['wishlist', 'list', userId] as const,
 	},
+	notifications: {
+		preferences: (userId: string) => ['notifications', 'preferences', userId] as const,
+	},
 	// Public data: keys carry no user id, so guests and buyers share one cache.
 	catalog: {
 		home: ['catalog', 'home'] as const,

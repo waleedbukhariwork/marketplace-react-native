@@ -106,6 +106,11 @@ function SignedInAccount() {
 						variant='secondary'
 						onPress={() => router.push(routes.shopSecurity)}
 					/>
+					<Button
+						label={t.notifications}
+						variant='secondary'
+						onPress={() => router.push(routes.shopNotifications)}
+					/>
 				</Column>
 			</Column>
 		</Screen>

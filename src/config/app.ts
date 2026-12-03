@@ -66,6 +66,9 @@ export const appConfig = {
 		// Mirrors the server's limit, for the message shown when it is reached.
 		maxItems: 200,
 	},
+	notifications: {
+		preferencesStaleTimeMs: 5 * 60_000,
+	},
 	addresses: {
 		staleTimeMs: 5 * 60_000,
 		// Mirrors the server's limit so the screen can explain it before the buyer types anything.
