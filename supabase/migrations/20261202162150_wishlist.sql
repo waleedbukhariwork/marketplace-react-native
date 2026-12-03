@@ -154,7 +154,13 @@ begin
       'product_id', r.product_id,
       'saved_at', r.created_at,
       'saved_price_minor', r.saved_price_minor,
-      'product', (select private.product_card(p) from public.products p where p.id = r.product_id)
+      'product', (select private.product_card(p) from public.products p where p.id = r.product_id),
+      -- Lets the list add to cart in one tap; with several variants the buyer chooses on the page.
+      'single_variant_id', (
+        select case when count(*) = 1 then min(v.id::text)::uuid end
+        from public.product_variants v
+        where v.product_id = r.product_id and v.is_active
+      )
     ));
     v_last := r;
   end loop;

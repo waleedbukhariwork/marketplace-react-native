@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(23);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('d1010000-0000-0000-0000-000000000001', 'wish-a@test.local', '{"full_name": "Wish A", "account_type": "customer"}'),
@@ -86,6 +86,26 @@ select set_config('request.jwt.claims', '{"sub": "d1010000-0000-0000-0000-000000
 select is((select count(*)::integer from public.wishlist_items), 0, 'another buyer cannot read the items');
 select is(public.list_wishlist() -> 'items', '[]'::jsonb, '... nor list them');
 select is(pg_temp.affected($$ delete from public.wishlist_items $$), 0, '... nor delete them');
+
+reset role;
+insert into public.products (id, store_id, category_id, slug, title, option_names, status) values
+  ('d1070000-0000-0000-0000-000000000003', 'd1040000-0000-0000-0000-000000000001',
+    'd1050000-0000-0000-0000-000000000001', 'wish-options', 'Wish options', '{Colour}', 'active');
+insert into public.product_variants (product_id, sku, option_values, price_minor, stock_on_hand) values
+  ('d1070000-0000-0000-0000-000000000003', 'WISH-B', '{Black}', 50000, 1),
+  ('d1070000-0000-0000-0000-000000000003', 'WISH-W', '{White}', 50000, 1);
+insert into public.wishlist_items (user_id, product_id) values
+  ('d1010000-0000-0000-0000-000000000002', 'd1070000-0000-0000-0000-000000000001'),
+  ('d1010000-0000-0000-0000-000000000002', 'd1070000-0000-0000-0000-000000000003');
+set local role authenticated;
+select is(
+  (select pg_catalog.jsonb_object_agg(i ->> 'product_id', i -> 'single_variant_id')
+   from pg_catalog.jsonb_array_elements(public.list_wishlist() -> 'items') i),
+  pg_catalog.jsonb_build_object(
+    'd1070000-0000-0000-0000-000000000001',
+    (select v.id from public.product_variants v where v.product_id = 'd1070000-0000-0000-0000-000000000001'),
+    'd1070000-0000-0000-0000-000000000003', null),
+  'the list offers a one-tap add only for a product with a single variant');
 
 select set_config('request.jwt.claims', '{"sub": "d1010000-0000-0000-0000-000000000003", "role": "authenticated"}', true);
 select throws_ok(
