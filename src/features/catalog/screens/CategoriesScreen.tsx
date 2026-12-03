@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { Stack, router } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
@@ -22,10 +22,8 @@ export function CategoriesScreen() {
 	const [selectedId, setSelectedId] = useState<string | null>(null)
 
 	return (
-		<SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
-			<AppText variant='title' accessibilityRole='header' style={styles.title}>
-				{t.title}
-			</AppText>
+		<SafeAreaView style={styles.root} edges={['left', 'right']}>
+			<Stack.Screen options={{ title: t.title }} />
 			<QueryStateView
 				query={categories}
 				errorTitle={t.loadFailedTitle}
@@ -123,7 +121,6 @@ function CategoriesSkeleton() {
 const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
 		root: { flex: 1, backgroundColor: colors.background },
-		title: { paddingHorizontal: layout.screenPaddingHorizontal, paddingVertical: spacing.md },
 		panes: { flex: 1, flexDirection: 'row' },
 		rail: { flexGrow: 0, flexBasis: '32%', backgroundColor: colors.surface },
 		railItem: {

@@ -11,6 +11,7 @@ export const wishlistItemRowSchema = z.object({
 	saved_at: z.string().min(1),
 	saved_price_minor: minorUnitsSchema.positive(),
 	product: productCardRowSchema.nullable(),
+	single_variant_id: z.uuid().nullable(),
 })
 
 export function toWishlistItem(
@@ -22,5 +23,6 @@ export function toWishlistItem(
 		savedAt: row.saved_at,
 		savedPriceMinor: row.saved_price_minor,
 		product: row.product ? toProductCard(row.product, imageUrl) : null,
+		singleVariantId: row.single_variant_id,
 	}
 }

@@ -7,4 +7,6 @@ export interface WishlistItem {
 	savedPriceMinor: number
 	/** Null once the product is no longer listed: still shown, so the buyer can remove it. */
 	product: ProductCard | null
+	/** Set when the product has exactly one variant, so the list can add it to the cart. */
+	singleVariantId: string | null
 }

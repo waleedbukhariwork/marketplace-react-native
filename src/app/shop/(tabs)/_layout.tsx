@@ -15,12 +15,9 @@ export default function ShopTabsLayout() {
 				<NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md='home' />
 				<NativeTabs.Trigger.Label>{t.home}</NativeTabs.Trigger.Label>
 			</NativeTabs.Trigger>
-			<NativeTabs.Trigger name='categories'>
-				<NativeTabs.Trigger.Icon
-					sf={{ default: 'square.grid.2x2', selected: 'square.grid.2x2.fill' }}
-					md='grid_view'
-				/>
-				<NativeTabs.Trigger.Label>{t.categories}</NativeTabs.Trigger.Label>
+			<NativeTabs.Trigger name='wishlist'>
+				<NativeTabs.Trigger.Icon sf={{ default: 'heart', selected: 'heart.fill' }} md='favorite' />
+				<NativeTabs.Trigger.Label>{t.wishlist}</NativeTabs.Trigger.Label>
 			</NativeTabs.Trigger>
 			<NativeTabs.Trigger name='cart'>
 				<NativeTabs.Trigger.Icon

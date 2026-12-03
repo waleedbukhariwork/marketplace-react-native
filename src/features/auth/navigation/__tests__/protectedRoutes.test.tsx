@@ -63,7 +63,8 @@ const appRoutes = {
 	'shop/(tabs)/_layout': () => <Slot />,
 	'shop/(tabs)/index': Stub('shop home'),
 	'shop/(tabs)/account': Stub('account tab'),
-	'shop/wishlist': Stub('wishlist screen'),
+	'shop/(tabs)/wishlist': Stub('wishlist tab'),
+	'shop/categories': Stub('categories screen'),
 	'shop/checkout': Stub('checkout screen'),
 	'shop/order-placed/[id]': Stub('order placed screen'),
 	'shop/addresses/index': Stub('addresses screen'),
@@ -96,14 +97,25 @@ describe('protected navigation', () => {
 		expect(screen.getByText('shop home')).toBeOnTheScreen()
 	})
 
-	it.each(['/shop/checkout', '/shop/wishlist'])(
+	it.each(['/shop/checkout', '/shop/addresses'])(
 		'keeps guests out of the account-only screen %s',
 		async (path) => {
 			setRoute('guest')
 			await renderApp(path)
 			expect(screen).toHavePathname('/shop')
 			expect(screen.queryByText('checkout screen')).toBeNull()
-			expect(screen.queryByText('wishlist screen')).toBeNull()
+			expect(screen.queryByText('addresses screen')).toBeNull()
+		},
+	)
+
+	it.each(['guest', 'customer'] as const)(
+		'opens the wishlist tab and categories for a %s',
+		async (route) => {
+			setRoute(route)
+			await renderApp('/shop/wishlist')
+			expect(screen.getByText('wishlist tab')).toBeOnTheScreen()
+			await renderApp('/shop/categories')
+			expect(screen.getByText('categories screen')).toBeOnTheScreen()
 		},
 	)
 

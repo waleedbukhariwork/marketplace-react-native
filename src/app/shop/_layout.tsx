@@ -12,9 +12,9 @@ export default function ShopLayout() {
 	return (
 		<Stack screenOptions={screenOptions}>
 			<Stack.Screen name='(tabs)' options={{ headerShown: false }} />
+			<Stack.Screen name='categories' />
 			{/* Account-only screens. UX only: their data is RLS-protected. */}
 			<Stack.Protected guard={route === 'customer'}>
-				<Stack.Screen name='wishlist' />
 				<Stack.Screen name='checkout' />
 				<Stack.Screen name='order-placed/[id]' />
 				<Stack.Screen name='addresses/index' />

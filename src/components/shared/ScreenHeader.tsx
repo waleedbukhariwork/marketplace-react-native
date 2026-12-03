@@ -6,9 +6,10 @@ import { spacing } from '@/theme'
 export interface ScreenHeaderProps {
 	title: string
 	eyebrow?: string
+	subtitle?: string
 }
 
-export function ScreenHeader({ title, eyebrow }: ScreenHeaderProps) {
+export function ScreenHeader({ title, eyebrow, subtitle }: ScreenHeaderProps) {
 	return (
 		<Column gap='xs' style={styles.container}>
 			{eyebrow ? (
@@ -19,6 +20,11 @@ export function ScreenHeader({ title, eyebrow }: ScreenHeaderProps) {
 			<AppText variant='title' accessibilityRole='header'>
 				{title}
 			</AppText>
+			{subtitle ? (
+				<AppText variant='callout' color='textSecondary'>
+					{subtitle}
+				</AppText>
+			) : null}
 		</Column>
 	)
 }

@@ -216,7 +216,7 @@ export const en = {
 	shop: {
 		tabs: {
 			home: 'Home',
-			categories: 'Categories',
+			wishlist: 'Wishlist',
 			cart: 'Cart',
 			account: 'Account',
 		},
@@ -224,6 +224,8 @@ export const en = {
 	catalog: {
 		home: {
 			shopByCategory: 'Shop by category',
+			seeAllCategories: 'See all',
+			seeAllCategoriesLabel: 'See all categories',
 			deals: 'Deals',
 			popular: 'Popular right now',
 			newArrivals: 'New arrivals',
@@ -475,6 +477,18 @@ export const en = {
 		failedTitle: 'Wishlist not updated',
 		emptyTitle: 'Save items you like',
 		emptyDescription: 'Tap the heart on any product. We’ll show price drops here.',
+		guestTitle: 'Keep a list of what you like',
+		guestDescription:
+			'Sign in to save products, see when their price drops and add them to your cart in one tap.',
+		signIn: 'Sign in',
+		createAccount: 'Create account',
+		savedCount: '{count} saved',
+		savedCountOne: '1 saved',
+		chooseOptions: 'Choose options',
+		chooseOptionsLabel: 'Choose options for {title}',
+		addToCartLabel: 'Add {title} to cart',
+		outOfStock: 'Out of stock',
+		viewCart: 'View cart',
 		startShopping: 'Start shopping',
 		loadFailedTitle: 'Your wishlist didn’t load',
 		priceDropped: 'Price dropped {amount} since you saved it',

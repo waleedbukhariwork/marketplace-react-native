@@ -4,7 +4,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { QueryStateView } from '@/components/shared/QueryStateView'
-import { AppText, BrandMark, EmptyState, SearchField, Skeleton } from '@/components/ui'
+import { AppText, BrandMark, Button, EmptyState, SearchField, Skeleton } from '@/components/ui'
 import { routes } from '@/config/routes'
 import { copy } from '@/i18n'
 import { useRefresh } from '@/lib/query/useRefresh'
@@ -118,9 +118,18 @@ function CategoryRail({ categories }: { categories: readonly Category[] }) {
 	const styles = useThemedStyles(createStyles)
 	return (
 		<View style={styles.section}>
-			<AppText variant='headline' accessibilityRole='header' style={styles.sectionTitle}>
-				{t.shopByCategory}
-			</AppText>
+			<View style={[styles.sectionTitle, styles.sectionHeader]}>
+				<AppText variant='headline' accessibilityRole='header' style={styles.sectionHeading}>
+					{t.shopByCategory}
+				</AppText>
+				<Button
+					label={t.seeAllCategories}
+					accessibilityLabel={t.seeAllCategoriesLabel}
+					variant='ghost'
+					fullWidth={false}
+					onPress={() => router.push(routes.shopCategories)}
+				/>
+			</View>
 			<ScrollView
 				horizontal
 				showsHorizontalScrollIndicator={false}
@@ -177,6 +186,8 @@ const createStyles = ({ colors }: Theme) =>
 		trustLabel: { flexShrink: 1 },
 		section: { gap: spacing.md },
 		sectionTitle: { paddingHorizontal: layout.screenPaddingHorizontal },
+		sectionHeader: { flexDirection: 'row', alignItems: 'center' },
+		sectionHeading: { flex: 1 },
 		categoryRow: { gap: spacing.md, paddingHorizontal: layout.screenPaddingHorizontal },
 		pressed: { opacity: motion.pressedOpacity },
 		skeletonRow: {
