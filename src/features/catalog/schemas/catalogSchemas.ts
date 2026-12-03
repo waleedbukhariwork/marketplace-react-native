@@ -16,6 +16,7 @@ export const slugSchema = z
 
 export const productConditionSchema = z.enum(enums.product_condition)
 export const warrantyTypeSchema = z.enum(enums.warranty_type)
+const conditionGradeSchema = z.enum(['A', 'B', 'C'])
 const ptaStatusSchema = z.enum(enums.pta_status)
 const specDataTypeSchema = z.enum(enums.spec_data_type)
 const stockAvailabilitySchema = z.enum(enums.stock_availability)
@@ -80,7 +81,7 @@ export const productCardRowSchema = z.object({
 	rating_avg: z.number().min(0).max(5),
 	rating_count: z.number().int().nonnegative(),
 	condition: productConditionSchema,
-	condition_grade: z.enum(['A', 'B', 'C']).nullable(),
+	condition_grade: conditionGradeSchema.nullable(),
 	warranty_type: warrantyTypeSchema,
 	warranty_months: z.number().int().min(0).max(60),
 	pta_status: ptaStatusSchema,
@@ -134,7 +135,6 @@ export const productDetailRowSchema = z
 		slug: slugSchema,
 		title: z.string().min(1).max(200),
 		description: z.string().max(5000).nullable(),
-		currency: z.literal('PKR'),
 		brand: z.object({ slug: slugSchema, name: z.string().min(1) }).nullable(),
 		path: z.array(categoryRefRowSchema).max(3),
 		store: z.object({
@@ -156,7 +156,7 @@ export const productDetailRowSchema = z
 		rating_count: z.number().int().nonnegative(),
 		sold_count: z.number().int().nonnegative(),
 		condition: productConditionSchema,
-		condition_grade: z.enum(['A', 'B', 'C']).nullable(),
+		condition_grade: conditionGradeSchema.nullable(),
 		warranty_type: warrantyTypeSchema,
 		warranty_months: z.number().int().min(0).max(60),
 		pta_status: ptaStatusSchema,
@@ -289,15 +289,24 @@ export function emptyFilters(
 	}
 }
 
+/** A price range with its ends in order, whichever way round they were entered. */
+export function orderedPriceRange(
+	min: number | null,
+	max: number | null,
+): { minPriceMinor: number | null; maxPriceMinor: number | null } {
+	return min !== null && max !== null && min > max
+		? { minPriceMinor: max, maxPriceMinor: min }
+		: { minPriceMinor: min, maxPriceMinor: max }
+}
+
 export function filtersFromParams(
 	categorySlug: string | null,
 	params: RouteParams,
 ): ProductListFilters {
-	let minPriceMinor = rupeesToMinor(firstParam(params.min))
-	let maxPriceMinor = rupeesToMinor(firstParam(params.max))
-	if (minPriceMinor !== null && maxPriceMinor !== null && minPriceMinor > maxPriceMinor) {
-		;[minPriceMinor, maxPriceMinor] = [maxPriceMinor, minPriceMinor]
-	}
+	const { minPriceMinor, maxPriceMinor } = orderedPriceRange(
+		rupeesToMinor(firstParam(params.min)),
+		rupeesToMinor(firstParam(params.max)),
+	)
 
 	const query = normalizeSearchQuery(firstParam(params.q))
 	const requestedSort = productSortSchema.safeParse(firstParam(params.sort))

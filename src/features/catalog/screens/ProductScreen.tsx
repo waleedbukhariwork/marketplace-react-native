@@ -154,7 +154,7 @@ function ProductDetailView({ product, variant, refreshError, refetch }: ProductD
 				}}
 			/>
 			<ScrollView
-				contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl }]}
+				contentContainerStyle={styles.content}
 				refreshControl={
 					<RefreshControl
 						refreshing={refreshing}
@@ -262,7 +262,7 @@ function AddToCart({ variantId, available }: { variantId: string; available: boo
 		<View style={styles.addToCart}>
 			<InlineMessage message={error} />
 			{addedVariantId === variantId ? (
-				<View style={styles.added}>
+				<View style={styles.addToCart}>
 					<InlineMessage message={copy.cart.added} tone='success' live={false} />
 					<Button
 						label={copy.cart.viewCart}
@@ -344,8 +344,7 @@ const createStyles = ({ colors }: Theme) =>
 			backgroundColor: colors.background,
 		},
 		addToCart: { gap: spacing.sm },
-		added: { gap: spacing.sm },
-		content: { gap: spacing.xl, paddingTop: spacing.md },
+		content: { gap: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.xxl },
 		section: { gap: spacing.sm, paddingHorizontal: layout.screenPaddingHorizontal },
 		cards: { gap: spacing.md, paddingHorizontal: layout.screenPaddingHorizontal },
 		rating: {

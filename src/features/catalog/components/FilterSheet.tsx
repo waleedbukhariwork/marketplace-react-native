@@ -12,6 +12,7 @@ import {
 	RATING_FILTERS,
 	emptyFilters,
 	minorToRupees,
+	orderedPriceRange,
 	productConditionSchema,
 	rupeesToMinor,
 	sortsFor,
@@ -53,10 +54,7 @@ export function FilterSheet({ filters, facets, onApply, onClose }: FilterSheetPr
 
 	const apply = () => {
 		if (minInvalid || maxInvalid) return
-		let min = minText === '' ? null : rupeesToMinor(minText)
-		let max = maxText === '' ? null : rupeesToMinor(maxText)
-		if (min !== null && max !== null && min > max) [min, max] = [max, min]
-		onApply({ ...draft, minPriceMinor: min, maxPriceMinor: max })
+		onApply({ ...draft, ...orderedPriceRange(rupeesToMinor(minText), rupeesToMinor(maxText)) })
 	}
 
 	const reset = () => {
@@ -80,7 +78,7 @@ export function FilterSheet({ filters, facets, onApply, onClose }: FilterSheetPr
 					))}
 				</Section>
 
-				<View style={styles.section}>
+				<View style={sectionStyles.section}>
 					<AppText variant='label' accessibilityRole='header'>
 						{f.price}
 					</AppText>
@@ -155,7 +153,7 @@ export function FilterSheet({ filters, facets, onApply, onClose }: FilterSheetPr
 					</Section>
 				))}
 
-				<View style={styles.section}>
+				<View style={sectionStyles.section}>
 					<AppText variant='label' accessibilityRole='header'>
 						{f.trust}
 					</AppText>
@@ -282,7 +280,6 @@ const createStyles = ({ colors }: Theme) =>
 			paddingHorizontal: layout.screenPaddingHorizontal,
 			paddingVertical: spacing.xl,
 		},
-		section: { gap: spacing.md },
 		priceRow: { flexDirection: 'row', gap: spacing.md },
 		priceField: { flex: 1 },
 		footer: {

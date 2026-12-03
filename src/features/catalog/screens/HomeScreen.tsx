@@ -1,6 +1,5 @@
 import { router } from 'expo-router'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
-import { useMemo } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -34,7 +33,7 @@ export function HomeScreen() {
 	const home = useHomeFeed()
 	const categories = useCategories()
 	const recentlyViewed = useRecentlyViewed()
-	const recentIds = useMemo(() => recentlyViewed.map((entry) => entry.productId), [recentlyViewed])
+	const recentIds = recentlyViewed.map((entry) => entry.productId)
 	const recentCards = useProductCards(recentIds)
 	const { refreshing, refresh } = useRefresh(() =>
 		Promise.all([

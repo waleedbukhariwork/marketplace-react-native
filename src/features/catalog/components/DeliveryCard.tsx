@@ -30,11 +30,7 @@ export function DeliveryCard({ cityId, cities, estimate, onChooseCity }: Deliver
 				{t.title}
 			</AppText>
 			<Chip
-				label={
-					cityId !== null && cityName
-						? formatMessage(t.deliverTo, { city: cityName })
-						: t.chooseCity
-				}
+				label={cityName ? formatMessage(t.deliverTo, { city: cityName }) : t.chooseCity}
 				accessibilityHint={t.changeCityHint}
 				onPress={onChooseCity}
 			/>

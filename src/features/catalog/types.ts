@@ -9,13 +9,16 @@ export type PtaStatus = Enums['pta_status']
 export type SpecDataType = Enums['spec_data_type']
 export type StockAvailability = Enums['stock_availability']
 /** `relevance` exists only while searching. */
-export type ProductSort = 'relevance' | 'popular' | 'newest' | 'price_asc' | 'price_desc' | 'rating'
+export type ConditionGrade = 'A' | 'B' | 'C'
 
+// Mirrors `RemoteImageSource`: feature types sit below components, so they cannot import it.
 export interface ImageSource {
 	uri: string
 	width: number
 	height: number
 }
+
+export type ProductSort = 'relevance' | 'popular' | 'newest' | 'price_asc' | 'price_desc' | 'rating'
 
 export interface ProductImage {
 	/** One entry per pre-rendered width; the image view picks the best fit for its size. */
@@ -40,7 +43,7 @@ export interface ProductCard {
 	inStock: boolean
 	rating: { average: number; count: number }
 	condition: ProductCondition
-	conditionGrade: 'A' | 'B' | 'C' | null
+	conditionGrade: ConditionGrade | null
 	warranty: { type: WarrantyType; months: number }
 	ptaStatus: PtaStatus
 	image: ProductImage | null
@@ -160,7 +163,7 @@ export interface ProductDetail {
 	rating: { average: number; count: number }
 	soldCount: number
 	condition: ProductCondition
-	conditionGrade: 'A' | 'B' | 'C' | null
+	conditionGrade: ConditionGrade | null
 	warranty: { type: WarrantyType; months: number }
 	ptaStatus: PtaStatus
 	similar: ProductCard[]
