@@ -113,6 +113,13 @@ Sessions are stored with `expo-secure-store` (iOS Keychain, `WHEN_UNLOCKED`; And
 - **Snapshots.** Items keep title, options, image key (the ordered variant's image when it has one), warranty and unit price; orders keep the store name; checkouts keep the address. Order history never changes when a listing, store or address does.
 - Buyers read only their own checkouts, orders, items and events (RLS); `get_checkout` returns `null` for another buyer's id, indistinguishable from an unknown one.
 
+## Order history
+
+- Read-only (ADR-041). Buyers read their orders only through `list_orders`, `get_order` and `order_counts`, all `security invoker`: the owner-read policies apply and each function also filters on `auth.uid()`. Nothing in the app can change an order.
+- `anon` cannot execute them; another buyer and a vendor (including the seller of the order) get an empty list, zero counts and `null` from `get_order`, indistinguishable from an unknown id (`order_history.test.sql`). Vendor access to their orders comes with the vendor order work, through its own reviewed functions.
+- They return snapshots only (titles, image keys, prices, store name, the delivery address as placed), so the history never reveals later changes to listings or other people's data. The address snapshot is personal data and goes only to its buyer.
+- The app validates every payload with Zod, keys every query by user id, and treats a route id that is not a UUID as not found without calling the server.
+
 ## Storage security
 
 - `product-images` is public by URL with no `storage.objects` policies, so objects cannot be listed (an anonymous list request returns `[]`, verified locally) and nobody can upload. Limits: 5 MB, webp/jpeg/png.
