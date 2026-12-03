@@ -9,13 +9,13 @@ import { routes } from '@/config/routes'
 import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { ProductGridSkeleton } from '@/features/catalog/components/ProductGridSkeleton'
 import { ProductTile } from '@/features/catalog/components/ProductTile'
-import { copy, formatInteger, formatMessage } from '@/i18n'
+import { copy } from '@/i18n'
 import { layout, radius, spacing, useThemedStyles, type Theme } from '@/theme'
 
 import { WishlistButton } from '../components/WishlistButton'
 import { alertWishlistError } from '../components/wishlistFeedback'
 import { WishlistItemActions } from '../components/WishlistItemActions'
-import { priceDropText } from '../components/wishlistLabels'
+import { priceDropText, savedCountText } from '../components/wishlistLabels'
 import { useToggleWishlist, useWishlistIds, useWishlistPage } from '../hooks/useWishlist'
 import type { WishlistItem } from '../types'
 
@@ -78,16 +78,7 @@ function SavedItems() {
 			errorTitle={t.loadFailedTitle}
 			header={
 				<View style={styles.header}>
-					<ScreenHeader
-						title={t.title}
-						subtitle={
-							count === 0
-								? undefined
-								: count === 1
-									? t.savedCountOne
-									: formatMessage(t.savedCount, { count: formatInteger(count) })
-						}
-					/>
+					<ScreenHeader title={t.title} subtitle={savedCountText(count)} />
 				</View>
 			}
 			skeleton={<ProductGridSkeleton />}

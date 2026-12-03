@@ -2,6 +2,16 @@
 import images from './images.json'
 import otp from './otp.json'
 
+export type SupportLink = 'help' | 'terms' | 'privacy' | 'returns'
+
+// The owner publishes these pages; each row in Help & legal appears once its URL is set.
+const supportUrls: Record<SupportLink, string | null> = {
+	help: null,
+	terms: null,
+	privacy: null,
+	returns: null,
+}
+
 export const appConfig = {
 	auth: {
 		otpLength: otp.length,
@@ -86,6 +96,9 @@ export const appConfig = {
 	orders: {
 		// Sellers move orders along during the day; history itself never changes.
 		staleTimeMs: 60_000,
+	},
+	support: {
+		urls: supportUrls,
 	},
 	storage: {
 		// On-device preferences (recent searches, delivery city, recently viewed); never secrets.

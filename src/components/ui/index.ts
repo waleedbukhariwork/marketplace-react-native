@@ -20,6 +20,8 @@ export { RemoteImage, type RemoteImageProps, type RemoteImageSource } from './Re
 export { RowSkeletons, type RowSkeletonsProps } from './RowSkeletons'
 export { Screen, type ScreenProps } from './Screen'
 export { SearchField, type SearchFieldProps } from './SearchField'
+export { SettingsRow, type SettingsRowProps } from './SettingsRow'
+export { SettingsSection, type SettingsSectionProps } from './SettingsSection'
 export { Skeleton, type SkeletonProps } from './Skeleton'
 export { SwitchRow, type SwitchRowProps } from './SwitchRow'
 export { TextField, type TextFieldProps } from './TextField'
