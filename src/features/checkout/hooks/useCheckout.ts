@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { appConfig } from '@/config/app'
-import { useCustomerId } from '@/features/auth/hooks/useCustomerId'
+import { noSignedInCustomer, useCustomerId } from '@/features/auth/hooks/useCustomerId'
 import { useIsCurrentCustomer } from '@/features/auth/hooks/useIsCurrentCustomer'
-import { copy } from '@/i18n'
-import { AppError, toAppError } from '@/lib/errors'
+import { toAppError } from '@/lib/errors'
 import { queryKeys } from '@/lib/query/queryKeys'
 import { useIdempotencyKey } from '@/lib/query/useIdempotencyKey'
 import { useRefetchOnFocus } from '@/lib/query/useRefetchOnFocus'
@@ -75,14 +74,7 @@ export function usePlaceOrder() {
 	return {
 		/** Resolves with the placed checkout; rejects with an AppError (see `placeFailure`). */
 		place: (request: PlaceOrderRequest): Promise<PlacedCheckout> => {
-			if (userId === null) {
-				return Promise.reject(
-					new AppError('No signed-in customer', {
-						kind: 'authentication',
-						userMessage: copy.errors.sessionExpired,
-					}),
-				)
-			}
+			if (userId === null) return Promise.reject(noSignedInCustomer())
 			return mutation.mutateAsync({ ...request, userId })
 		},
 		isPending: mutation.isPending,
