@@ -4,11 +4,8 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(71);
+select plan(60);
 
--- ---------------------------------------------------------------------------
--- Fixtures (superuser)
--- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('d4010000-0000-0000-0000-000000000001', 'co-a@test.local', '{"full_name": "Checkout A", "account_type": "customer"}'),
   ('d4010000-0000-0000-0000-000000000002', 'co-b@test.local', '{"full_name": "Checkout B", "account_type": "customer"}'),
@@ -67,9 +64,6 @@ exception when others then
   return v_state || coalesce(':' || nullif(v_detail, ''), '');
 end $$;
 
--- ---------------------------------------------------------------------------
--- Quotes and refusals before any order
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d4010000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
 
@@ -81,8 +75,8 @@ select is(public.checkout_quote('d40b0000-0000-0000-0000-000000000001') ->> 'blo
 select is(pg_temp.place('d40c0000-0000-0000-0000-000000000001', 'd40b0000-0000-0000-0000-000000000001', 0),
   'EL011', 'an empty cart is EL011');
 
-select lives_ok($$ select public.cart_add('d4080000-0000-0000-0000-000000000001', 2) $$, 'two from store one');
-select lives_ok($$ select public.cart_add('d4080000-0000-0000-0000-000000000002', 1) $$, 'one from the padded store');
+do $$ begin perform public.cart_add('d4080000-0000-0000-0000-000000000001', 2); end $$;
+do $$ begin perform public.cart_add('d4080000-0000-0000-0000-000000000002', 1); end $$;
 
 select results_eq(
   $$ select (q ->> 'can_place')::boolean, jsonb_array_length(q -> 'packages'),
@@ -106,9 +100,6 @@ select is(pg_temp.place(null, 'd40b0000-0000-0000-0000-000000000001', 270000), '
 select is(pg_temp.place('d40c0000-0000-0000-0000-000000000001', 'd40b0000-0000-0000-0000-000000000001', -1),
   '22023', 'a negative total is refused');
 
--- ---------------------------------------------------------------------------
--- Placing, and repeating the request
--- ---------------------------------------------------------------------------
 select is(pg_temp.place('d40c0000-0000-0000-0000-000000000001', 'd40b0000-0000-0000-0000-000000000001', 270000),
   'placed', 'the confirmed total places the order');
 select results_eq(
@@ -143,11 +134,8 @@ select results_eq(
   $$ select stock_on_hand from public.product_variants where sku in ('CO-1', 'CO-2') order by sku $$,
   $$ values (8), (9) $$, 'stock was taken exactly once');
 
--- ---------------------------------------------------------------------------
--- A price change between quote and placement
--- ---------------------------------------------------------------------------
 set local role authenticated;
-select lives_ok($$ select public.cart_add('d4080000-0000-0000-0000-000000000001') $$, 'one more from store one');
+do $$ begin perform public.cart_add('d4080000-0000-0000-0000-000000000001'); end $$;
 select set_config('test.quoted_total', pg_temp.total('d40b0000-0000-0000-0000-000000000001')::text, true);
 reset role;
 update public.product_variants set price_minor = 100500 where id = 'd4080000-0000-0000-0000-000000000001';
@@ -155,15 +143,12 @@ set local role authenticated;
 select is(pg_temp.place('d40c0000-0000-0000-0000-000000000007', 'd40b0000-0000-0000-0000-000000000001',
     current_setting('test.quoted_total')::bigint),
   'EL001', 'a price that changed after the quote is EL001');
-select lives_ok($$ select public.cart_set_quantity('d4080000-0000-0000-0000-000000000001', 0) $$, 'remove it');
+do $$ begin perform public.cart_set_quantity('d4080000-0000-0000-0000-000000000001', 0); end $$;
 reset role;
 update public.product_variants set price_minor = 100000 where id = 'd4080000-0000-0000-0000-000000000001';
 
--- ---------------------------------------------------------------------------
--- Line refusals (each with the variant id in DETAIL)
--- ---------------------------------------------------------------------------
 set local role authenticated;
-select lives_ok($$ select public.cart_add('d4080000-0000-0000-0000-000000000002', 3) $$, 'three from the padded store');
+do $$ begin perform public.cart_add('d4080000-0000-0000-0000-000000000002', 3); end $$;
 reset role;
 
 update public.products set status = 'draft' where id = 'd4070000-0000-0000-0000-000000000002';
@@ -185,26 +170,23 @@ select is(pg_temp.place('d40c0000-0000-0000-0000-000000000002', 'd40b0000-0000-0
   'EL003:d4080000-0000-0000-0000-000000000002', 'a line over the per-order limit is EL003');
 select is(public.checkout_quote('d40b0000-0000-0000-0000-000000000001') ->> 'blocker', 'lines_need_attention',
   'the quote asks the buyer to fix the line');
-select lives_ok($$ select public.cart_set_quantity('d4080000-0000-0000-0000-000000000002', 0) $$, 'remove the line');
+do $$ begin perform public.cart_set_quantity('d4080000-0000-0000-0000-000000000002', 0); end $$;
 
--- ---------------------------------------------------------------------------
--- Cash-on-delivery limits
--- ---------------------------------------------------------------------------
-select lives_ok($$ select public.cart_add('d4080000-0000-0000-0000-000000000003') $$, 'a very expensive item');
+do $$ begin perform public.cart_add('d4080000-0000-0000-0000-000000000003'); end $$;
 select is(public.checkout_quote('d40b0000-0000-0000-0000-000000000001') ->> 'blocker', 'cod_total_limit',
   'a total above the cash-on-delivery limit blocks');
 select is(pg_temp.place('d40c0000-0000-0000-0000-000000000003', 'd40b0000-0000-0000-0000-000000000001',
     pg_temp.total('d40b0000-0000-0000-0000-000000000001')),
   'EL004:cod_total_limit', 'placing it is EL004');
-select lives_ok($$ select public.cart_set_quantity('d4080000-0000-0000-0000-000000000003', 0) $$, 'remove it');
+do $$ begin perform public.cart_set_quantity('d4080000-0000-0000-0000-000000000003', 0); end $$;
 
-select lives_ok($$ select public.cart_add('d4080000-0000-0000-0000-000000000001') $$, 'a second order');
+do $$ begin perform public.cart_add('d4080000-0000-0000-0000-000000000001'); end $$;
 select is(pg_temp.place('d40c0000-0000-0000-0000-000000000004', 'd40b0000-0000-0000-0000-000000000001',
   pg_temp.total('d40b0000-0000-0000-0000-000000000001')), 'placed', 'two open checkouts');
-select lives_ok($$ select public.cart_add('d4080000-0000-0000-0000-000000000001') $$, 'a third order');
+do $$ begin perform public.cart_add('d4080000-0000-0000-0000-000000000001'); end $$;
 select is(pg_temp.place('d40c0000-0000-0000-0000-000000000005', 'd40b0000-0000-0000-0000-000000000001',
   pg_temp.total('d40b0000-0000-0000-0000-000000000001')), 'placed', 'three open checkouts');
-select lives_ok($$ select public.cart_add('d4080000-0000-0000-0000-000000000001') $$, 'a fourth order');
+do $$ begin perform public.cart_add('d4080000-0000-0000-0000-000000000001'); end $$;
 select is(pg_temp.place('d40c0000-0000-0000-0000-000000000006', 'd40b0000-0000-0000-0000-000000000001',
     pg_temp.total('d40b0000-0000-0000-0000-000000000001')),
   'EL004:cod_open_limit', 'a fourth open checkout is EL004');
@@ -230,9 +212,6 @@ select throws_ok($$ update public.orders set status = 'delivered' $$, '42501', n
 select throws_ok($$ delete from public.checkouts $$, '42501', null, 'a buyer cannot delete checkouts');
 reset role;
 
--- ---------------------------------------------------------------------------
--- Other callers
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d4010000-0000-0000-0000-000000000002", "role": "authenticated"}', true);
 select results_eq(
@@ -252,9 +231,6 @@ select throws_ok($$ select public.place_order(gen_random_uuid(), gen_random_uuid
   'anon cannot place orders');
 reset role;
 
--- ---------------------------------------------------------------------------
--- History is immutable, also for trusted code
--- ---------------------------------------------------------------------------
 select throws_ok($$ update public.orders set subtotal_minor = subtotal_minor + 1 $$, '42501', null,
   'an order''s amounts cannot change');
 select lives_ok($$ update public.orders set status = 'confirmed' where store_name = 'Padded Store' $$,

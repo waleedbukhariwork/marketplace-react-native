@@ -6,9 +6,6 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(52);
 
--- ---------------------------------------------------------------------------
--- Fixtures (superuser)
--- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('d2010000-0000-0000-0000-000000000001', 'cart-a@test.local', '{"full_name": "Cart A", "account_type": "customer"}'),
   ('d2010000-0000-0000-0000-000000000002', 'cart-b@test.local', '{"full_name": "Cart B", "account_type": "customer"}'),
@@ -48,9 +45,6 @@ create function pg_temp.quantities(p_cart jsonb) returns text language sql as $$
   from jsonb_array_elements(p_cart -> 'lines') l
 $$;
 
--- ---------------------------------------------------------------------------
--- Guests: quote_cart
--- ---------------------------------------------------------------------------
 set local role anon;
 
 select is(
@@ -115,9 +109,6 @@ select throws_ok($$ select public.cart_add('d2080000-0000-0000-0000-00000000000a
 select throws_ok($$ select variant_id from public.cart_items $$, '42501', null, 'anon cannot read carts');
 reset role;
 
--- ---------------------------------------------------------------------------
--- Customer A
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d2010000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
 
@@ -184,9 +175,6 @@ select throws_ok($$ select public.merge_cart('[{"variant_id": "d2080000-0000-000
   '22023', null, 'merge validates lines like quote_cart');
 reset role;
 
--- ---------------------------------------------------------------------------
--- Other callers
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d2010000-0000-0000-0000-000000000002", "role": "authenticated"}', true);
 select is((select count(*)::integer from public.cart_items), 0, 'another buyer cannot read the lines');
@@ -199,9 +187,6 @@ select throws_ok($$ select public.cart_add('d2080000-0000-0000-0000-00000000000a
   'a vendor cannot use a cart');
 reset role;
 
--- ---------------------------------------------------------------------------
--- The 50-line limit (A has 2 lines)
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d2010000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
 

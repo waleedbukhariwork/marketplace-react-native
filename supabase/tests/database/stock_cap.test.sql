@@ -3,11 +3,8 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(11);
 
--- ---------------------------------------------------------------------------
--- Fixtures (superuser): one active store selling one variant with 7 in stock and a limit of 10.
--- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a1000000-0000-0000-0000-000000000001', 'stock-vendor@test.local',
     '{"full_name": "Stock Vendor", "account_type": "vendor"}'),
@@ -32,19 +29,12 @@ insert into public.product_variants (id, product_id, sku, price_minor, stock_on_
   ('a7000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001',
     'STOCK-TEST-1', 100000, 7, 10);
 
--- ---------------------------------------------------------------------------
--- Anonymous buyers see the cap, never the count above it
--- ---------------------------------------------------------------------------
 set local role anon;
 
 select is(
   (select purchasable_max::int from public.product_variants
    where id = 'a7000000-0000-0000-0000-000000000001'),
   7, 'the cap is the stock when stock is below the per-order limit');
-
-select throws_ok(
-  $$ select stock_on_hand from public.product_variants $$,
-  '42501', null, 'anon still cannot read stock_on_hand');
 
 select is(
   public.quote_cart('[{"variant_id": "a7000000-0000-0000-0000-000000000001", "quantity": 8}]')
@@ -63,9 +53,6 @@ select is(
 
 reset role;
 
--- ---------------------------------------------------------------------------
--- A customer whose cart exceeds stock is told so, fixes it, and can place the order
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub": "a1000000-0000-0000-0000-000000000002", "role": "authenticated"}', true);

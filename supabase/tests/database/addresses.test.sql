@@ -6,9 +6,6 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(30);
 
--- ---------------------------------------------------------------------------
--- Fixtures (superuser)
--- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('d3010000-0000-0000-0000-000000000001', 'addr-a@test.local', '{"full_name": "Addr A", "account_type": "customer"}'),
   ('d3010000-0000-0000-0000-000000000002', 'addr-b@test.local', '{"full_name": "Addr B", "account_type": "customer"}'),
@@ -34,9 +31,6 @@ create function pg_temp.defaults() returns text language sql as $$
   select coalesce(string_agg(recipient_name, ' ' order by recipient_name), '') from public.addresses where is_default
 $$;
 
--- ---------------------------------------------------------------------------
--- Customer A
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d3010000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
 
@@ -89,9 +83,6 @@ select lives_ok($$ delete from public.addresses where recipient_name = 'Home One
 select is(pg_temp.defaults(), 'Home Two', 'the most recently edited remaining address becomes the default');
 reset role;
 
--- ---------------------------------------------------------------------------
--- Other callers
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d3010000-0000-0000-0000-000000000002", "role": "authenticated"}', true);
 select is((select count(*)::integer from public.addresses), 0, 'another buyer cannot read the addresses');
@@ -106,18 +97,12 @@ set local role anon;
 select throws_ok($$ select phone_e164 from public.addresses $$, '42501', null, 'anon cannot read addresses');
 reset role;
 
--- ---------------------------------------------------------------------------
--- The 10-address limit (A has 2)
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d3010000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
 select lives_ok($$ select pg_temp.add('Fill ' || g) from generate_series(1, 8) g $$, 'up to 10 addresses');
 select throws_ok($$ select pg_temp.add('Eleventh') $$, 'EL010', null, 'the 11th address is refused');
 reset role;
 
--- ---------------------------------------------------------------------------
--- Writes nested in another trigger still get every rule except the default switch
--- ---------------------------------------------------------------------------
 create temporary table nested_write (kind text);
 create function pg_temp.nested_address_write() returns trigger language plpgsql as $$
 begin

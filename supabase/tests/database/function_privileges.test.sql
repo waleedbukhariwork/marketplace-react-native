@@ -1,6 +1,5 @@
--- pgTAP: pins every function client roles can execute (ADR-029). A new grant, or a new `public`
--- function left executable by Supabase's default privileges, fails here until it is reviewed
--- and added to the list.
+-- Pins every function client roles can execute (ADR-029): a new grant, or a `public` function
+-- left executable by Supabase's default privileges, fails here until it is reviewed and listed.
 begin;
 
 create extension if not exists pgtap with schema extensions;

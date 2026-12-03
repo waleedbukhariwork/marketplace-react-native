@@ -6,9 +6,6 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(58);
 
--- ---------------------------------------------------------------------------
--- Fixtures (superuser)
--- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('c0010000-0000-0000-0000-000000000001', 'read-vendor@test.local',
     '{"full_name": "Read Vendor", "account_type": "vendor"}'),
@@ -86,9 +83,6 @@ insert into public.product_specs (product_id, attribute_id, value_text) values
   ('c0070000-0000-0000-0000-000000000001', 'c00a0000-0000-0000-0000-000000000001', 'Readvalue'),
   ('c0070000-0000-0000-0000-000000000002', 'c00a0000-0000-0000-0000-000000000001', 'Readvalue');
 
--- ---------------------------------------------------------------------------
--- Derived columns (superuser writes, as trusted code will)
--- ---------------------------------------------------------------------------
 select results_eq(
   $$ select price_minor, in_stock, is_listed from public.products
      where id = 'c0070000-0000-0000-0000-000000000001' $$,
@@ -176,9 +170,6 @@ select results_eq(
   $$ values (true, 5242880::bigint, array['image/webp', 'image/jpeg', 'image/png']) $$,
   'the product image bucket has the declared settings');
 
--- ---------------------------------------------------------------------------
--- Anonymous reads
--- ---------------------------------------------------------------------------
 set local role anon;
 
 select results_eq(
@@ -233,9 +224,6 @@ select results_eq(
   $$ select name from public.cities where name like 'Read%' $$,
   $$ values ('Readtown') $$, 'anon reads active cities in active zones only');
 
--- ---------------------------------------------------------------------------
--- No client role writes the catalog
--- ---------------------------------------------------------------------------
 select throws_ok($$ insert into public.categories (slug, name) values ('read-x', 'X') $$,
   '42501', null, 'anon cannot insert categories');
 select throws_ok($$ update public.products set title = 'X' $$, '42501', null, 'anon cannot update products');
@@ -317,9 +305,6 @@ select throws_ok($$ select chain_active from public.categories $$, '42501', null
 
 reset role;
 
--- ---------------------------------------------------------------------------
--- Product columns are granted one by one, so a new column starts private
--- ---------------------------------------------------------------------------
 select ok(not has_table_privilege('anon', 'public.products', 'select'),
   'anon has no table-wide select on products');
 select is_empty(

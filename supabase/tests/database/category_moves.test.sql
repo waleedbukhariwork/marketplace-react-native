@@ -5,9 +5,6 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(9);
 
--- ---------------------------------------------------------------------------
--- Fixtures (superuser): a listed product in a leaf under an active root, plus two other roots.
--- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('b1000000-0000-0000-0000-000000000001', 'move-vendor@test.local',
     '{"full_name": "Move Vendor", "account_type": "vendor"}');
@@ -34,9 +31,6 @@ select is(
   (select is_listed from public.products where id = 'b6000000-0000-0000-0000-000000000001'),
   true, 'the product starts listed');
 
--- ---------------------------------------------------------------------------
--- Moving the leaf under an inactive root hides its products
--- ---------------------------------------------------------------------------
 update public.categories set parent_id = 'b5000000-0000-0000-0000-00000000000b'
 where id = 'b5000000-0000-0000-0000-0000000000f0';
 
@@ -61,9 +55,6 @@ select is(
 
 reset role;
 
--- ---------------------------------------------------------------------------
--- Moving it under an active root lists it again, searchable by the new parent's name
--- ---------------------------------------------------------------------------
 update public.categories set parent_id = 'b5000000-0000-0000-0000-00000000000c'
 where id = 'b5000000-0000-0000-0000-0000000000f0';
 

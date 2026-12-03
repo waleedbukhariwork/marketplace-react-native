@@ -5,9 +5,6 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(41);
 
--- ---------------------------------------------------------------------------
--- Fixtures (superuser)
--- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('c3010000-0000-0000-0000-000000000001', 'search-vendor@test.local',
     '{"full_name": "Search Vendor", "account_type": "vendor"}');
@@ -38,9 +35,6 @@ create function pg_temp.lexicon() returns text language sql as $$
   from private.search_words where word like 'zqw%'
 $$;
 
--- ---------------------------------------------------------------------------
--- Lexicon: the words of listed products, with exact document counts
--- ---------------------------------------------------------------------------
 select is(pg_temp.lexicon(), 'zqwalpha:2 zqwbeta:1 zqwgamma:1 zqwmatte:1 zqwshelf:2',
   'listed products contribute their words; the draft does not');
 
@@ -67,9 +61,6 @@ select is_empty(
      where w.doc_count is distinct from r.n $$,
   'the whole lexicon equals a recount of listed products');
 
--- ---------------------------------------------------------------------------
--- Inactive spec attributes are not searchable
--- ---------------------------------------------------------------------------
 update public.spec_attributes set is_active = false where id = 'c30a0000-0000-0000-0000-000000000001';
 select ok(
   (select not (search_document @@ to_tsquery('simple', 'zqwmatte'))
@@ -83,9 +74,6 @@ select ok(
    from public.products where id = 'c3070000-0000-0000-0000-000000000001'),
   'reactivating it indexes them again');
 
--- ---------------------------------------------------------------------------
--- Searching as anon
--- ---------------------------------------------------------------------------
 set local role anon;
 
 select throws_ok($$ select word from private.search_words $$, '42501', null, 'anon cannot read the lexicon');
@@ -134,9 +122,6 @@ select is(jsonb_array_length(public.search_suggestions('zqwalpha') -> 'products'
 
 reset role;
 
--- ---------------------------------------------------------------------------
--- Queries split like documents: decimals stay whole, hyphens separate words
--- ---------------------------------------------------------------------------
 insert into public.categories (id, parent_id, slug, name) values
   ('c3050000-0000-0000-0000-000000000002', null, 'zqx-shelf', 'Zqxshelf');
 insert into public.products (id, store_id, category_id, slug, title, status) values
@@ -170,9 +155,6 @@ select is(private.search_query_tokens($$'6.1':* | !zq & (a56-5g) \ c++$$, false)
 select is(private.search_tsquery(array['x'' | y', '6.1', 'a:*', 'ok']), $$'6.1' & 'ok':*$$::tsquery,
   'the tsquery is built from safe lexemes only, whoever passes the tokens');
 
--- ---------------------------------------------------------------------------
--- Statements that change many products keep the lexicon exact
--- ---------------------------------------------------------------------------
 create function pg_temp.zqx_lexicon() returns text language sql as $$
   select coalesce(string_agg(word || ':' || doc_count, ' ' order by word), '')
   from private.search_words where word like 'zqx%'

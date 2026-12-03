@@ -6,9 +6,6 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(69);
 
--- ---------------------------------------------------------------------------
--- Fixtures (superuser)
--- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('c2010000-0000-0000-0000-000000000001', 'fn-vendor@test.local',
     '{"full_name": "Fn Vendor", "account_type": "vendor"}');
@@ -88,9 +85,6 @@ $$;
 
 set local role anon;
 
--- ---------------------------------------------------------------------------
--- list_products: scope, sorts and filters
--- ---------------------------------------------------------------------------
 select is(pg_temp.slugs(public.list_products(p_category_slug => 'fn-leaf')),
   array['fn-alpha', 'fn-bravo', 'fn-charlie'], 'popular is the default sort; the draft is left out');
 select is(pg_temp.slugs(public.list_products(p_category_slug => 'fn-root')),
@@ -128,9 +122,6 @@ select is(pg_temp.slugs(public.list_products(p_category_slug => 'fn-leaf', p_spe
 select is(pg_temp.slugs(public.list_products(p_category_slug => 'fn-leaf', p_specs => '{"fn_ram": ["8"], "fn_other": ["x"]}')),
   '{}'::text[], 'every requested attribute must match');
 
--- ---------------------------------------------------------------------------
--- Paging and limits
--- ---------------------------------------------------------------------------
 select is(pg_temp.slugs(public.list_products(p_category_slug => 'fn-leaf', p_limit => 2)),
   array['fn-alpha', 'fn-bravo'], 'first page');
 select is(
@@ -146,9 +137,6 @@ select is(cardinality(pg_temp.slugs(public.list_products(p_category_slug => 'fn-
 select is(cardinality(pg_temp.slugs(public.list_products(p_category_slug => 'fn-many', p_limit => 1000))),
   50, 'the limit is clamped down to 50');
 
--- ---------------------------------------------------------------------------
--- Refusals
--- ---------------------------------------------------------------------------
 select throws_ok($$ select public.list_products(p_sort => 'bogus') $$,
   '22023', 'unknown sort', 'an unknown sort is refused without echoing it');
 select throws_ok($$ select public.list_products(p_sort => 'relevance') $$,
@@ -184,9 +172,6 @@ select throws_ok(
        p_cursor => public.list_products(p_category_slug => 'fn-leaf', p_limit => 1) ->> 'next_cursor') $$,
   'EL100', null, 'a cursor issued for another sort is EL100');
 
--- ---------------------------------------------------------------------------
--- Relevance pages by offset, capped at 400 rows
--- ---------------------------------------------------------------------------
 select is(
   cardinality(pg_temp.slugs(public.list_products(p_query => 'zqfmany', p_sort => 'relevance', p_limit => 50))),
   50, 'relevance returns a full page');
@@ -207,9 +192,6 @@ select throws_ok(
        p_cursor => private.encode_page_cursor('relevance', '401', gen_random_uuid())) $$,
   'EL100', null, 'an offset beyond the cap is EL100');
 
--- ---------------------------------------------------------------------------
--- catalog_home and catalog_facets
--- ---------------------------------------------------------------------------
 select is(
   (select array_agg(k order by k) from jsonb_object_keys(public.catalog_home()) k),
   array['deals', 'new_arrivals', 'popular'], 'catalog_home returns its three rails');
@@ -236,9 +218,6 @@ select is(public.catalog_facets() -> 'specs', '[]'::jsonb,
 select ok((public.catalog_facets() ->> 'product_count')::integer > 0 and public.catalog_facets() -> 'brands' <> '[]'::jsonb,
   '... but the count, price range and brands still come back');
 
--- ---------------------------------------------------------------------------
--- get_product and product_cards
--- ---------------------------------------------------------------------------
 select is(public.get_product('fn-alpha') ->> 'slug', 'fn-alpha', 'a listed product has a page');
 select is(public.get_product('fn-alpha') -> 'images', '[{"storage_key": "test/fn-a-0", "width": 10, "height": 10, "alt_text": "Front", "placeholder_color": null, "variant_id": null}]'::jsonb,
   'the page leaves out images of inactive variants');
@@ -262,9 +241,6 @@ select is(public.product_cards(null), '[]'::jsonb, 'no ids, no cards');
 select throws_ok($$ select public.product_cards(array(select gen_random_uuid() from generate_series(1, 51))) $$,
   '22023', null, 'more than 50 ids are refused');
 
--- ---------------------------------------------------------------------------
--- delivery_estimate
--- ---------------------------------------------------------------------------
 select is(
   (select array_agg(k order by k) from jsonb_object_keys(public.delivery_estimate('c2030000-0000-0000-0000-000000000001')) k),
   array['city', 'cod_available', 'currency', 'fee_minor', 'free_over_minor', 'max_date', 'min_date'],

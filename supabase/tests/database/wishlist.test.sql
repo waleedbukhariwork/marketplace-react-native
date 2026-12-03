@@ -5,9 +5,6 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(22);
 
--- ---------------------------------------------------------------------------
--- Fixtures (superuser)
--- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('d1010000-0000-0000-0000-000000000001', 'wish-a@test.local', '{"full_name": "Wish A", "account_type": "customer"}'),
   ('d1010000-0000-0000-0000-000000000002', 'wish-b@test.local', '{"full_name": "Wish B", "account_type": "customer"}'),
@@ -45,9 +42,6 @@ begin
   return array[v_pages, cardinality(v_ids), (select count(distinct x)::integer from unnest(v_ids) x)];
 end $$;
 
--- ---------------------------------------------------------------------------
--- Customer A
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d1010000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
 
@@ -86,9 +80,6 @@ select is(public.list_wishlist() #> '{items,0,product}', 'null'::jsonb,
 reset role;
 update public.products set status = 'active' where id = 'd1070000-0000-0000-0000-000000000001';
 
--- ---------------------------------------------------------------------------
--- Other callers
--- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d1010000-0000-0000-0000-000000000002", "role": "authenticated"}', true);
 
@@ -107,9 +98,6 @@ select throws_ok($$ select product_id from public.wishlist_items $$, '42501', nu
 select throws_ok($$ select public.list_wishlist() $$, '42501', null, 'anon cannot call list_wishlist');
 reset role;
 
--- ---------------------------------------------------------------------------
--- The 200-item limit and paging
--- ---------------------------------------------------------------------------
 insert into public.wishlist_items (user_id, product_id)
 select 'd1010000-0000-0000-0000-000000000001', id from public.products where slug like 'wish-fill-%' and slug <> 'wish-fill-200';
 
