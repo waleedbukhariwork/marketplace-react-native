@@ -36,19 +36,21 @@ export function ListingToolbar({
 		<View style={styles.container}>
 			<View style={styles.row}>
 				<Chip
+					icon={{
+						ios: 'line.3.horizontal.decrease',
+						android: 'filter_list',
+						web: 'filter_list',
+					}}
 					label={activeCount > 0 ? formatMessage(f.openCount, { count: activeCount }) : f.open}
 					selected={activeCount > 0}
-					accessibilityHint={
-						activeCount > 0 ? formatMessage(f.openWithCount, { count: activeCount }) : undefined
-					}
+					accessibilityHint={openHint(copy.catalog.sort[filters.sort], activeCount)}
 					onPress={onOpenFilters}
 				/>
-				<Chip
-					label={formatMessage(copy.catalog.sort.label, {
-						sort: copy.catalog.sort[filters.sort],
-					})}
-					onPress={onOpenFilters}
-				/>
+				{productCount !== null ? (
+					<AppText variant='caption' color='textSecondary' style={styles.count}>
+						{productCountText(productCount)}
+					</AppText>
+				) : null}
 			</View>
 			{applied.length > 0 ? (
 				<ScrollView
@@ -66,13 +68,15 @@ export function ListingToolbar({
 					))}
 					<Chip label={f.clearAll} onPress={onClearAll} />
 				</ScrollView>
-			) : productCount !== null ? (
-				<AppText variant='caption' color='textSecondary' style={styles.count}>
-					{productCountText(productCount)}
-				</AppText>
 			) : null}
 		</View>
 	)
+}
+
+function openHint(sort: string, count: number): string {
+	if (count === 0) return formatMessage(f.openHint, { sort })
+	if (count === 1) return formatMessage(f.openHintOne, { sort })
+	return formatMessage(f.openHintCount, { sort, count: formatInteger(count) })
 }
 
 function productCountText(count: number): string {
@@ -90,10 +94,10 @@ const styles = StyleSheet.create({
 	container: { gap: spacing.md, paddingVertical: spacing.md },
 	row: {
 		flexDirection: 'row',
-		flexWrap: 'wrap',
-		gap: spacing.sm,
+		alignItems: 'center',
+		gap: spacing.md,
 		paddingHorizontal: layout.screenPaddingHorizontal,
 	},
 	applied: { gap: spacing.sm, paddingHorizontal: layout.screenPaddingHorizontal },
-	count: { paddingHorizontal: layout.screenPaddingHorizontal },
+	count: { flexShrink: 1, marginStart: 'auto' },
 })

@@ -1,4 +1,4 @@
-import { SymbolView } from 'expo-symbols'
+import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import {
 	Pressable,
 	StyleSheet,
@@ -23,6 +23,8 @@ export interface ChipProps {
 	unavailable?: boolean
 	/** An applied filter: shows a remove mark and is announced as "Remove …". */
 	removable?: boolean
+	/** Leading icon for an action chip. */
+	icon?: SymbolViewProps['name']
 	accessibilityHint?: string
 	testID?: string
 }
@@ -40,6 +42,7 @@ export function Chip({
 	selection,
 	unavailable = false,
 	removable = false,
+	icon,
 	accessibilityHint,
 	testID,
 }: ChipProps) {
@@ -69,6 +72,13 @@ export function Chip({
 				pressed && styles.pressed,
 			]}
 		>
+			{icon ? (
+				<SymbolView
+					name={icon}
+					size={layout.iconSize.sm}
+					tintColor={isActive ? styles.activeIcon.color : styles.icon.color}
+				/>
+			) : null}
 			<AppText
 				variant='label'
 				color={isActive ? 'primary' : unavailable ? 'textSecondary' : 'textPrimary'}
@@ -105,4 +115,5 @@ const createStyles = ({ colors }: Theme) =>
 		unavailable: { borderStyle: 'dashed' },
 		pressed: { opacity: motion.pressedOpacity },
 		activeIcon: { color: colors.primary },
+		icon: { color: colors.textPrimary },
 	})
