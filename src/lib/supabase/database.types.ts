@@ -241,7 +241,7 @@ export type Database = {
 					payment_method: string
 					subtotal_minor: number
 					total_minor: number
-					user_id: string
+					user_id: string | null
 				}
 				ComputedFields: never
 				Insert: {
@@ -255,7 +255,7 @@ export type Database = {
 					payment_method?: string
 					subtotal_minor: number
 					total_minor: number
-					user_id: string
+					user_id?: string | null
 				}
 				Update: {
 					address_id?: string
@@ -268,7 +268,7 @@ export type Database = {
 					payment_method?: string
 					subtotal_minor?: number
 					total_minor?: number
-					user_id?: string
+					user_id?: string | null
 				}
 				Relationships: [
 					{
@@ -491,7 +491,7 @@ export type Database = {
 					store_name: string
 					subtotal_minor: number
 					updated_at: string
-					user_id: string
+					user_id: string | null
 				}
 				ComputedFields: never
 				Insert: {
@@ -509,7 +509,7 @@ export type Database = {
 					store_name: string
 					subtotal_minor: number
 					updated_at?: string
-					user_id: string
+					user_id?: string | null
 				}
 				Update: {
 					checkout_id?: string
@@ -526,7 +526,7 @@ export type Database = {
 					store_name?: string
 					subtotal_minor?: number
 					updated_at?: string
-					user_id?: string
+					user_id?: string | null
 				}
 				Relationships: [
 					{
@@ -1015,6 +1015,7 @@ export type Database = {
 			catalog_home: { Args: Record<PropertyKey, never>; Returns: Json }
 			checkout_quote: { Args: { p_address_id: string }; Returns: Json }
 			correct_search_query: { Args: { p_query: string }; Returns: string }
+			delete_account: { Args: Record<PropertyKey, never>; Returns: undefined }
 			delivery_estimate: { Args: { p_city_id: string }; Returns: Json }
 			get_cart: { Args: { p_city_id?: string }; Returns: Json }
 			get_checkout: { Args: { p_checkout_id: string }; Returns: Json }

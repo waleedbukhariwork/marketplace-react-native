@@ -48,6 +48,7 @@ select results_eq(
      where has_function_privilege('authenticated', oid, 'execute') order by signature $$,
   $$ values
     ('private.decode_page_cursor(text, text)'),
+    ('private.delete_account()'),
     ('private.encode_page_cursor(text, text, uuid)'),
     ('private.order_status_group(order_status)'),
     ('private.place_order(uuid, uuid, bigint)'),
@@ -62,6 +63,7 @@ select results_eq(
     ('public.catalog_home()'),
     ('public.checkout_quote(uuid)'),
     ('public.correct_search_query(text)'),
+    ('public.delete_account()'),
     ('public.delivery_estimate(uuid)'),
     ('public.get_cart(uuid)'),
     ('public.get_checkout(uuid)'),
