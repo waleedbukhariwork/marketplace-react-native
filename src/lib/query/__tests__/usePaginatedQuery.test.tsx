@@ -1,6 +1,7 @@
-import { focusManager, QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import { focusManager, type QueryClient } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
-import type { ReactNode } from 'react'
+
+import { queryClientWrapper } from '@/test-utils/queryClientWrapper'
 
 import { pageCursorSchema, type Page, type PageRequest } from '../page'
 import { createQueryClient } from '../queryClient'
@@ -19,7 +20,6 @@ function pageFor({ cursor }: PageRequest): Promise<Page<string>> {
 let queryClient: QueryClient
 
 afterEach(async () => {
-	queryClient.clear()
 	await act(async () => focusManager.setFocused(undefined))
 })
 
@@ -35,12 +35,9 @@ async function setup() {
 }
 
 function renderList(fetchPage: (request: PageRequest) => Promise<Page<string>>) {
-	const wrapper = ({ children }: { children: ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	)
 	return renderHook(
 		() => usePaginatedQuery({ queryKey: ['list'], fetchPage, getItemKey, staleTime: 0 }),
-		{ wrapper },
+		{ wrapper: queryClientWrapper(queryClient) },
 	)
 }
 

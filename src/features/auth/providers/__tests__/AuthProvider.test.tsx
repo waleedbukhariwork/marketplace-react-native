@@ -2,7 +2,8 @@ import { AuthApiError } from '@supabase/supabase-js'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 
 import { queryKeys } from '@/lib/query/queryKeys'
-import { TestProviders, createTestQueryClient } from '@/test-utils/renderWithProviders'
+import { createTestQueryClient } from '@/test-utils/queryClients'
+import { TestProviders } from '@/test-utils/renderWithProviders'
 import {
 	readSecureStorage,
 	resetSecureStorage,

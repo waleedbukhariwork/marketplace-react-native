@@ -1,12 +1,13 @@
-import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import { onlineManager, type QueryClient } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
-import type { ReactNode } from 'react'
 
 import { setCartQuantity } from '@/features/cart/services/cartService'
-import type { Cart, CartLine } from '@/features/cart/types'
+import type { Cart } from '@/features/cart/types'
 import { AppError } from '@/lib/errors'
 import { createQueryClient } from '@/lib/query/queryClient'
 import { queryKeys } from '@/lib/query/queryKeys'
+import { cartLine, cartOf } from '@/test-utils/cartFixtures'
+import { queryClientWrapper } from '@/test-utils/queryClientWrapper'
 
 import { useCartActions } from '../useCart'
 
@@ -26,28 +27,8 @@ jest.mock('@/features/cart/services/cartService', () => ({
 
 const mockSetCartQuantity = jest.mocked(setCartQuantity)
 
-const line: CartLine = {
-	variantId: 'variant-1',
-	quantity: 2,
-	purchasableQuantity: 2,
-	maxQuantity: 5,
-	status: 'ok',
-	unitPriceMinor: 100000,
-	compareAtMinor: null,
-	addedPriceMinor: 100000,
-	lineTotalMinor: 200000,
-	optionValues: [],
-	product: null,
-	store: null,
-}
-const accepted: Cart = {
-	lines: [line],
-	itemCount: 2,
-	subtotalMinor: 200000,
-	currency: 'PKR',
-	delivery: null,
-	totalMinor: null,
-}
+const line = cartLine('variant-1')
+const accepted = cartOf([line])
 const key = queryKeys.cart.own('user-1', null)
 
 let queryClient: QueryClient
@@ -56,18 +37,15 @@ async function setup() {
 	// The app's client: mutations fail at once offline instead of pausing.
 	queryClient = createQueryClient()
 	queryClient.setQueryData(key, accepted)
-	const wrapper = ({ children }: { children: ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	)
-	const { result, rerender } = await renderHook(() => useCartActions(), { wrapper })
+	const { result, rerender } = await renderHook(() => useCartActions(), {
+		wrapper: queryClientWrapper(queryClient),
+	})
 	return { queryClient, result, rerender }
 }
 
 const quantityIn = (cart: Cart | undefined) => cart?.lines[0]?.quantity
 
 afterEach(() => {
-	// Its caches keep garbage-collection timers that would hold Jest open.
-	queryClient.clear()
 	onlineManager.setOnline(true)
 	mockUserId = 'user-1'
 	jest.clearAllMocks()

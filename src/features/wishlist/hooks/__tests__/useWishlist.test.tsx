@@ -1,6 +1,5 @@
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
-import type { ReactNode } from 'react'
 
 import {
 	listWishlistIds,
@@ -9,7 +8,8 @@ import {
 } from '@/features/wishlist/services/wishlistService'
 import { AppError } from '@/lib/errors'
 import { queryKeys } from '@/lib/query/queryKeys'
-import { createTestQueryClient } from '@/test-utils/renderWithProviders'
+import { createTestQueryClient } from '@/test-utils/queryClients'
+import { queryClientWrapper } from '@/test-utils/queryClientWrapper'
 
 import { useToggleWishlist, useWishlistIds } from '../useWishlist'
 
@@ -32,14 +32,10 @@ const refused = () => new AppError('refused', { kind: 'validation', userMessage:
 
 let queryClient: QueryClient
 
-function wrapper({ children }: { children: ReactNode }) {
-	return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-}
-
 async function setup(saved: string[]) {
 	queryClient = createTestQueryClient()
 	queryClient.setQueryData(idsKey, saved)
-	return renderHook(() => useToggleWishlist(), { wrapper })
+	return renderHook(() => useToggleWishlist(), { wrapper: queryClientWrapper(queryClient) })
 }
 
 const savedIds = () => queryClient.getQueryData<string[]>(idsKey)
@@ -150,7 +146,9 @@ describe('useWishlistIds', () => {
 	it('keeps the same set across renders until the ids change', async () => {
 		jest.mocked(listWishlistIds).mockResolvedValue(['product-1'])
 		queryClient = createTestQueryClient()
-		const { result, rerender } = await renderHook(() => useWishlistIds(), { wrapper })
+		const { result, rerender } = await renderHook(() => useWishlistIds(), {
+			wrapper: queryClientWrapper(queryClient),
+		})
 		await waitFor(() => expect(result.current.data?.has('product-1')).toBe(true))
 		const first = result.current.data
 

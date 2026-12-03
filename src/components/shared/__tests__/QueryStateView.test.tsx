@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Text } from 'react-native'
 
 import { copy } from '@/i18n'
-import { createTestQueryClient } from '@/test-utils/renderWithProviders'
+import { createTestQueryClient } from '@/test-utils/queryClients'
 
 import { QueryStateView, type QueryStateViewProps } from '../QueryStateView'
 

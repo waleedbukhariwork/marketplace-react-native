@@ -3,9 +3,9 @@ import { fireEvent, screen } from '@testing-library/react-native'
 import { routes } from '@/config/routes'
 import { addGuestLine, clearGuestCart } from '@/features/cart/hooks/guestCart'
 import { quoteCart } from '@/features/cart/services/cartService'
-import type { Cart } from '@/features/cart/types'
 import { copy } from '@/i18n'
 import { AppError } from '@/lib/errors'
+import { cartLine, cartOf } from '@/test-utils/cartFixtures'
 import { renderWithQueryClient } from '@/test-utils/renderWithQueryClient'
 
 import { CartScreen } from '../CartScreen'
@@ -33,42 +33,30 @@ jest.mock('@/features/catalog/services/deliveryService', () => ({
 const t = copy.cart
 const VARIANT_ID = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d'
 
-const priced: Cart = {
-	lines: [
-		{
-			variantId: VARIANT_ID,
-			quantity: 1,
-			purchasableQuantity: 1,
-			maxQuantity: 5,
-			status: 'ok',
-			unitPriceMinor: 5_999_900,
-			compareAtMinor: null,
-			addedPriceMinor: null,
-			lineTotalMinor: 5_999_900,
-			optionValues: [],
-			product: {
-				id: '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e',
-				slug: 'redmi-note-14',
-				title: 'Redmi Note 14',
-				brand: 'Xiaomi',
-				price: { amountMinor: 5_999_900, compareAtMinor: null, currency: 'PKR' },
-				inStock: true,
-				rating: { average: 0, count: 0 },
-				condition: 'new',
-				conditionGrade: null,
-				warranty: { type: 'brand_official', months: 12 },
-				ptaStatus: 'approved',
-				image: null,
-			},
-			store: { id: '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f', name: 'Tech Hub' },
+const priced = cartOf([
+	cartLine(VARIANT_ID, {
+		quantity: 1,
+		purchasableQuantity: 1,
+		unitPriceMinor: 5_999_900,
+		addedPriceMinor: null,
+		lineTotalMinor: 5_999_900,
+		product: {
+			id: '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e',
+			slug: 'redmi-note-14',
+			title: 'Redmi Note 14',
+			brand: 'Xiaomi',
+			price: { amountMinor: 5_999_900, compareAtMinor: null, currency: 'PKR' },
+			inStock: true,
+			rating: { average: 0, count: 0 },
+			condition: 'new',
+			conditionGrade: null,
+			warranty: { type: 'brand_official', months: 12 },
+			ptaStatus: 'approved',
+			image: null,
 		},
-	],
-	itemCount: 1,
-	subtotalMinor: 5_999_900,
-	currency: 'PKR',
-	delivery: null,
-	totalMinor: null,
-}
+		store: { id: '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f', name: 'Tech Hub' },
+	}),
+])
 
 beforeEach(() => clearGuestCart())
 

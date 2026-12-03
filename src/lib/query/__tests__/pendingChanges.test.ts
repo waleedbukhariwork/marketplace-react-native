@@ -1,4 +1,4 @@
-import { createTestQueryClient } from '@/test-utils/renderWithProviders'
+import { createTestQueryClient } from '@/test-utils/queryClients'
 
 import { createPendingChanges } from '../pendingChanges'
 

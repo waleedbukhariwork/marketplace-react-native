@@ -1,18 +1,18 @@
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
-import type { ReactNode } from 'react'
 
 import { hrefs } from '@/config/routes'
 import { listAddresses } from '@/features/addresses/services/addressService'
 import type { Address } from '@/features/addresses/types'
 import type { GuestCartMergeState } from '@/features/cart/hooks/guestCartMerge'
 import { setCartQuantity } from '@/features/cart/services/cartService'
-import type { CartLine } from '@/features/cart/types'
 import { getCheckoutQuote, placeOrder } from '@/features/checkout/services/checkoutService'
 import type { CheckoutQuote, PlacedCheckout } from '@/features/checkout/types'
 import { AppError, type AppErrorKind } from '@/lib/errors'
-import { createTestQueryClient } from '@/test-utils/renderWithProviders'
+import { cartLine } from '@/test-utils/cartFixtures'
+import { createTestQueryClient } from '@/test-utils/queryClients'
+import { queryClientWrapper } from '@/test-utils/queryClientWrapper'
 
 import { forgetUnconfirmedOrder } from '../unconfirmedOrder'
 import { useCheckoutFlow } from '../useCheckoutFlow'
@@ -55,28 +55,12 @@ const addressFor = (id: string, isDefault: boolean): Address => ({
 	city,
 })
 
-const lineFor = (variantId: string, overrides: Partial<CartLine> = {}): CartLine => ({
-	variantId,
-	quantity: 2,
-	purchasableQuantity: 2,
-	maxQuantity: 5,
-	status: 'ok',
-	unitPriceMinor: 100000,
-	compareAtMinor: null,
-	addedPriceMinor: 100000,
-	lineTotalMinor: 200000,
-	optionValues: [],
-	product: null,
-	store: null,
-	...overrides,
-})
-
 function quoteFor(addressId: string, overrides: Partial<CheckoutQuote> = {}): CheckoutQuote {
 	const { isDefault: _isDefault, ...address } = addressFor(addressId, true)
 	return {
 		address,
 		cart: {
-			lines: [lineFor('variant-1')],
+			lines: [cartLine('variant-1')],
 			itemCount: 2,
 			subtotalMinor: 200000,
 			currency: 'PKR',
@@ -102,10 +86,9 @@ let queryClient: QueryClient
 
 async function setup() {
 	queryClient = createTestQueryClient()
-	const wrapper = ({ children }: { children: ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	)
-	const hook = await renderHook(() => useCheckoutFlow(), { wrapper })
+	const hook = await renderHook(() => useCheckoutFlow(), {
+		wrapper: queryClientWrapper(queryClient),
+	})
 	return hook.result
 }
 
@@ -222,9 +205,9 @@ describe('useCheckoutFlow cart changes', () => {
 				cart: {
 					...quoteFor(addressId).cart,
 					lines: [
-						lineFor('variant-ok'),
-						lineFor('variant-reduced', { status: 'quantity_reduced', purchasableQuantity: 1 }),
-						lineFor('variant-gone', { status: 'unavailable', purchasableQuantity: 0 }),
+						cartLine('variant-ok'),
+						cartLine('variant-reduced', { status: 'quantity_reduced', purchasableQuantity: 1 }),
+						cartLine('variant-gone', { status: 'unavailable', purchasableQuantity: 0 }),
 					],
 				},
 			}),

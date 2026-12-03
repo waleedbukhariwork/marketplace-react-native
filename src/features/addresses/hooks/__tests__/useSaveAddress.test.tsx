@@ -1,10 +1,9 @@
-import { QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
-import type { ReactNode } from 'react'
 
 import { createAddress, updateAddress } from '@/features/addresses/services/addressService'
 import type { Address, AddressInput } from '@/features/addresses/types'
-import { createTestQueryClient } from '@/test-utils/renderWithProviders'
+import { createTestQueryClient } from '@/test-utils/queryClients'
+import { queryClientWrapper } from '@/test-utils/queryClientWrapper'
 
 import { useOnAddressCreated, useSaveAddress } from '../useAddresses'
 
@@ -24,10 +23,6 @@ const queryClient = createTestQueryClient()
 
 afterEach(() => queryClient.clear())
 
-function wrapper({ children }: { children: ReactNode }) {
-	return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-}
-
 async function renderSave() {
 	const onCreated = jest.fn()
 	const { result } = await renderHook(
@@ -35,7 +30,7 @@ async function renderSave() {
 			useOnAddressCreated('checkout', onCreated)
 			return useSaveAddress()
 		},
-		{ wrapper },
+		{ wrapper: queryClientWrapper(queryClient) },
 	)
 	return { save: result, onCreated }
 }

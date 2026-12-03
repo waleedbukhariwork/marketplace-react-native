@@ -1,11 +1,5 @@
-import {
-	focusManager,
-	onlineManager,
-	QueryClientProvider,
-	type QueryClient,
-} from '@tanstack/react-query'
+import { focusManager, onlineManager, type QueryClient } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
-import type { ReactNode } from 'react'
 
 import { mergeCart } from '@/features/cart/services/cartService'
 import type { Cart } from '@/features/cart/types'
@@ -13,7 +7,8 @@ import { AppError } from '@/lib/errors'
 import { queryKeys } from '@/lib/query/queryKeys'
 import { deviceKeys } from '@/lib/storage/deviceStore'
 import { deviceWrites } from '@/test-utils/kvStoreMock'
-import { createTestQueryClient } from '@/test-utils/renderWithProviders'
+import { createTestQueryClient } from '@/test-utils/queryClients'
+import { queryClientWrapper } from '@/test-utils/queryClientWrapper'
 
 import { addGuestLine, clearGuestCart, getGuestCart } from '../guestCart'
 import { useGuestCartMerge, useGuestCartMergeState } from '../guestCartMerge'
@@ -52,15 +47,12 @@ async function setup() {
 
 async function setupWith(client: QueryClient) {
 	queryClient = client
-	const wrapper = ({ children }: { children: ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	)
 	return renderHook(
 		() => {
 			useGuestCartMerge('customer')
 			return useGuestCartMergeState()
 		},
-		{ wrapper },
+		{ wrapper: queryClientWrapper(queryClient) },
 	)
 }
 

@@ -6,8 +6,6 @@ import { AuthProvider } from '@/features/auth/providers/AuthProvider'
 
 import { createTestQueryClient } from './queryClients'
 
-export { createTestQueryClient }
-
 export function TestProviders({
 	children,
 	queryClient,
