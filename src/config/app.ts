@@ -56,7 +56,8 @@ export const appConfig = {
 		maxValuesPerSpec: 20,
 	},
 	search: {
-		suggestDebounceMs: 150,
+		// Longer than a typical gap between keystrokes on a phone, so a word sends one request.
+		suggestDebounceMs: 250,
 		// Mirrors the server: one character matches half the catalog, so suggestions start at two.
 		minSuggestLength: 2,
 		// The server reads the first 100 characters (and rejects more than 200).
