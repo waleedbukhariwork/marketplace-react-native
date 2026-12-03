@@ -8,9 +8,7 @@ import { AppText, Button, InlineMessage, Notice, RowSkeletons } from '@/componen
 import { routes } from '@/config/routes'
 import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { useRequireAccount } from '@/features/auth/hooks/useRequireAccount'
-import { CityPickerSheet } from '@/features/catalog/components/CityPickerSheet'
-import { setBuyerCityId, useBuyerCityId } from '@/features/catalog/hooks/buyerCity'
-import { useCities } from '@/features/catalog/hooks/useDelivery'
+import { BuyerCityPickerSheet } from '@/features/catalog/components/CityPickerSheet'
 import { copy, formatMessage, formatMoney } from '@/i18n'
 import { getErrorMessage } from '@/lib/errors'
 import { useRefresh } from '@/lib/query/useRefresh'
@@ -33,9 +31,7 @@ export function CartScreen() {
 	const state = useCart()
 	const actions = useCartActions()
 	const merge = useGuestCartMergeState()
-	const cityId = useBuyerCityId()
 	const [cityPickerOpen, setCityPickerOpen] = useState(false)
-	const cities = useCities({ enabled: cityPickerOpen })
 	const [actionError, setActionError] = useState<string | null>(null)
 	const requireAccount = useRequireAccount()
 	const { refreshing, refresh } = useRefresh(() => {
@@ -134,17 +130,7 @@ export function CartScreen() {
 					/>
 				</View>
 			) : null}
-			{cityPickerOpen ? (
-				<CityPickerSheet
-					cities={cities}
-					selectedId={cityId}
-					onClose={() => setCityPickerOpen(false)}
-					onSelect={(city) => {
-						setBuyerCityId(city.id)
-						setCityPickerOpen(false)
-					}}
-				/>
-			) : null}
+			{cityPickerOpen ? <BuyerCityPickerSheet onClose={() => setCityPickerOpen(false)} /> : null}
 		</SafeAreaView>
 	)
 }

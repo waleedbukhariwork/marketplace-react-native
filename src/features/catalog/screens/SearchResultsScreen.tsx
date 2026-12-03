@@ -2,23 +2,15 @@ import { Stack, router, useLocalSearchParams } from 'expo-router'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import {
-	AppText,
-	Button,
-	Chip,
-	EmptyState,
-	IconButton,
-	SearchField,
-	type EmptyStateProps,
-} from '@/components/ui'
+import { AppText, Button, EmptyState, type EmptyStateProps } from '@/components/ui'
 import { hrefs, routes } from '@/config/routes'
 import { WishlistButton } from '@/features/wishlist/components/WishlistButton'
 import { copy, formatMessage } from '@/i18n'
-import { flipInRtl, layout, motion, spacing, useThemedStyles, type Theme } from '@/theme'
+import { layout, motion, spacing, useThemedStyles, type Theme } from '@/theme'
 
 import type { AppliedFilter } from '../components/filterLabels'
 import { ProductListing } from '../components/ProductListing'
-import { leaveSearch } from '../components/searchNavigation'
+import { PopularSearches, SearchBar } from '../components/SearchBar'
 import { recordSearch } from '../hooks/recentSearches'
 import { useCategory } from '../hooks/useCatalog'
 import { useSearchCorrection } from '../hooks/useSearch'
@@ -57,20 +49,7 @@ export function SearchResultsScreen() {
 		update(emptyFilters(null, text))
 	}
 	const bar = (
-		<View style={styles.bar}>
-			<IconButton
-				icon={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-				accessibilityLabel={t.back}
-				onPress={leaveSearch}
-				style={flipInRtl}
-			/>
-			<SearchField
-				accessibilityLabel={t.fieldLabel}
-				placeholder={t.placeholder}
-				value={query ?? ''}
-				onPress={() => router.push(hrefs.search(query ?? undefined))}
-			/>
-		</View>
+		<SearchBar value={query ?? ''} onPress={() => router.push(hrefs.search(query ?? undefined))} />
 	)
 
 	if (query === null) {
@@ -111,11 +90,7 @@ export function SearchResultsScreen() {
 				<AppText variant='label' accessibilityRole='header'>
 					{t.tryInstead}
 				</AppText>
-				<View style={styles.chips}>
-					{t.popular.map((item) => (
-						<Chip key={item} label={item} onPress={() => searchFor(item)} />
-					))}
-				</View>
+				<PopularSearches onSearch={searchFor} />
 				<Button
 					label={t.browseCategories}
 					variant='secondary'
@@ -163,16 +138,6 @@ export function SearchResultsScreen() {
 const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
 		root: { flex: 1, backgroundColor: colors.background },
-		bar: {
-			flexDirection: 'row',
-			alignItems: 'center',
-			gap: spacing.xs,
-			paddingStart: spacing.xs,
-			paddingEnd: layout.screenPaddingHorizontal,
-			paddingVertical: spacing.sm,
-			borderBottomWidth: StyleSheet.hairlineWidth,
-			borderBottomColor: colors.border,
-		},
 		correction: {
 			gap: spacing.xs,
 			paddingHorizontal: layout.screenPaddingHorizontal,
@@ -180,6 +145,5 @@ const createStyles = ({ colors }: Theme) =>
 		},
 		link: { minHeight: layout.minTouchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
 		alternatives: { gap: spacing.md },
-		chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 		pressed: { opacity: motion.pressedOpacity },
 	})

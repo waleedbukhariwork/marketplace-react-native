@@ -26,7 +26,7 @@ import { useRefresh } from '@/lib/query/useRefresh'
 import { layout, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 import { CategoryTrail } from '../components/CategoryTrail'
-import { CityPickerSheet } from '../components/CityPickerSheet'
+import { BuyerCityPickerSheet } from '../components/CityPickerSheet'
 import { DeliveryCard } from '../components/DeliveryCard'
 import { ProductDetailSkeleton } from '../components/ProductDetailSkeleton'
 import { ProductGallery } from '../components/ProductGallery'
@@ -42,7 +42,7 @@ import { SpecsSheet } from '../components/SpecsSheet'
 import { SpecTable } from '../components/SpecTable'
 import { TrustCard } from '../components/TrustCard'
 import { VariantPicker } from '../components/VariantPicker'
-import { setBuyerCityId, useBuyerCityId } from '../hooks/buyerCity'
+import { useBuyerCityId } from '../hooks/buyerCity'
 import { recordProductView, useRecentlyViewed } from '../hooks/recentlyViewed'
 import { useProduct } from '../hooks/useCatalog'
 import { useCities, useDeliveryEstimate } from '../hooks/useDelivery'
@@ -113,7 +113,7 @@ function ProductDetailView({
 	const insets = useSafeAreaInsets()
 	const cityId = useBuyerCityId()
 	const [cityPickerOpen, setCityPickerOpen] = useState(false)
-	const cities = useCities({ enabled: cityId !== null || cityPickerOpen })
+	const cities = useCities({ enabled: cityId !== null })
 	const estimate = useDeliveryEstimate(cityId)
 	const [specsOpen, setSpecsOpen] = useState(false)
 
@@ -256,17 +256,7 @@ function ProductDetailView({
 				/>
 			</View>
 
-			{cityPickerOpen ? (
-				<CityPickerSheet
-					cities={cities}
-					selectedId={cityId}
-					onClose={() => setCityPickerOpen(false)}
-					onSelect={(city) => {
-						setBuyerCityId(city.id)
-						setCityPickerOpen(false)
-					}}
-				/>
-			) : null}
+			{cityPickerOpen ? <BuyerCityPickerSheet onClose={() => setCityPickerOpen(false)} /> : null}
 			{specsOpen ? (
 				<SpecsSheet groups={product.specGroups} onClose={() => setSpecsOpen(false)} />
 			) : null}

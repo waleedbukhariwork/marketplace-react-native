@@ -1,12 +1,5 @@
 import { useState } from 'react'
-import {
-	FlatList,
-	Modal,
-	StyleSheet,
-	View,
-	useWindowDimensions,
-	type ListViewToken,
-} from 'react-native'
+import { FlatList, Modal, StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -15,11 +8,11 @@ import { appConfig } from '@/config/app'
 import { copy, formatMessage } from '@/i18n'
 import { layout, spacing, useThemedStyles, type Theme } from '@/theme'
 
+import { usePhotoPager } from './usePhotoPager'
 import { ZoomableView } from './ZoomableView'
 import type { ProductImage } from '../types'
 
 const t = copy.catalog.product.photos
-const VIEWABILITY = { itemVisiblePercentThreshold: 60 }
 
 export interface ImageViewerProps {
 	images: readonly ProductImage[]
@@ -34,17 +27,9 @@ function largestSource(image: ProductImage) {
 /** Full-screen photos at the largest rendition, with pinch, pan and double-tap zoom. */
 export function ImageViewer({ images, startIndex, onClose }: ImageViewerProps) {
 	const styles = useThemedStyles(createStyles)
-	const { width } = useWindowDimensions()
-	const [index, setIndex] = useState(startIndex)
+	const { index, width, listProps } = usePhotoPager(startIndex)
 	// Paging pauses while a photo is zoomed, so a drag pans the photo instead.
 	const [zoomed, setZoomed] = useState(false)
-	const [onViewableItemsChanged] = useState(
-		() =>
-			({ viewableItems }: { viewableItems: ListViewToken[] }) => {
-				const first = viewableItems[0]
-				if (first?.index != null) setIndex(first.index)
-			},
-	)
 	const count = images.length
 
 	return (
@@ -70,20 +55,10 @@ export function ImageViewer({ images, startIndex, onClose }: ImageViewerProps) {
 						/>
 					</View>
 					<FlatList
-						horizontal
-						pagingEnabled
+						{...listProps}
 						data={images}
-						keyExtractor={(_, position) => String(position)}
 						initialScrollIndex={Math.min(startIndex, Math.max(count - 1, 0))}
-						getItemLayout={(_, position) => ({
-							length: width,
-							offset: width * position,
-							index: position,
-						})}
-						showsHorizontalScrollIndicator={false}
 						scrollEnabled={!zoomed}
-						onViewableItemsChanged={onViewableItemsChanged}
-						viewabilityConfig={VIEWABILITY}
 						renderItem={({ item, index: position }) => (
 							<View style={{ width }}>
 								<ZoomableView

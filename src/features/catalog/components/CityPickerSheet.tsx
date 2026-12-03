@@ -8,14 +8,14 @@ import { AppText, EmptyState, Skeleton, TextField } from '@/components/ui'
 import { copy, formatMessage } from '@/i18n'
 import { layout, motion, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-import type { useCities } from '../hooks/useDelivery'
+import { setBuyerCityId, useBuyerCityId } from '../hooks/buyerCity'
+import { useCities } from '../hooks/useDelivery'
 import type { City } from '../types'
 
 const t = copy.catalog.product.cityPicker
 const SKELETON_ROWS = 8
 
 export interface CityPickerSheetProps {
-	cities: ReturnType<typeof useCities>
 	selectedId: string | null
 	onSelect: (city: City) => void
 	onClose: () => void
@@ -32,7 +32,8 @@ function matchCities(cities: readonly City[], needle: string): readonly City[] {
 }
 
 /** Mount only while open, so each opening starts with an empty search. */
-export function CityPickerSheet({ cities, selectedId, onSelect, onClose }: CityPickerSheetProps) {
+export function CityPickerSheet({ selectedId, onSelect, onClose }: CityPickerSheetProps) {
+	const cities = useCities()
 	const styles = useThemedStyles(createStyles)
 	const { colors } = useTheme()
 	const [query, setQuery] = useState('')
@@ -109,6 +110,21 @@ export function CityPickerSheet({ cities, selectedId, onSelect, onClose }: CityP
 				)}
 			</QueryStateView>
 		</SheetModal>
+	)
+}
+
+/** Sets the buyer's delivery city (product page, cart) and closes. */
+export function BuyerCityPickerSheet({ onClose }: { onClose: () => void }) {
+	const cityId = useBuyerCityId()
+	return (
+		<CityPickerSheet
+			selectedId={cityId}
+			onClose={onClose}
+			onSelect={(city) => {
+				setBuyerCityId(city.id)
+				onClose()
+			}}
+		/>
 	)
 }
 

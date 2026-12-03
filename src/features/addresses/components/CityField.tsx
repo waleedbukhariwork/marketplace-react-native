@@ -60,7 +60,6 @@ export function CityField({ value, onChange, onBlur, error }: CityFieldProps) {
 			) : null}
 			{open ? (
 				<CityPickerSheet
-					cities={cities}
 					selectedId={value === '' ? null : value}
 					onClose={() => {
 						setOpen(false)

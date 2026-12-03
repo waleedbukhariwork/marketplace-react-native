@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { useMemo } from 'react'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { QueryStateView } from '@/components/shared/QueryStateView'
@@ -11,7 +11,7 @@ import { copy } from '@/i18n'
 import { useRefresh } from '@/lib/query/useRefresh'
 import { layout, motion, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-import { categoryIcon } from '../components/categoryIcons'
+import { CategoryTile } from '../components/CategoryTile'
 import { ProductRail } from '../components/ProductRail'
 import { useRecentlyViewed } from '../hooks/recentlyViewed'
 import { useCategories, useHomeFeed, useProductCards } from '../hooks/useCatalog'
@@ -131,7 +131,6 @@ export function HomeScreen() {
 
 function CategoryRail({ categories }: { categories: readonly Category[] }) {
 	const styles = useThemedStyles(createStyles)
-	const { colors } = useTheme()
 	return (
 		<View style={styles.section}>
 			<AppText variant='headline' accessibilityRole='header' style={styles.sectionTitle}>
@@ -143,24 +142,7 @@ function CategoryRail({ categories }: { categories: readonly Category[] }) {
 				contentContainerStyle={styles.categoryRow}
 			>
 				{categories.map((category) => (
-					<Pressable
-						key={category.id}
-						accessibilityRole='button'
-						accessibilityLabel={category.name}
-						onPress={() => router.push(hrefs.category(category.slug))}
-						style={({ pressed }) => [styles.category, pressed && styles.pressed]}
-					>
-						<View style={styles.categoryIcon}>
-							<SymbolView
-								name={categoryIcon(category.iconKey)}
-								size={layout.iconSize.lg}
-								tintColor={colors.primary}
-							/>
-						</View>
-						<AppText variant='captionStrong' align='center' numberOfLines={2}>
-							{category.name}
-						</AppText>
-					</Pressable>
+					<CategoryTile key={category.id} category={category} shape='round' />
 				))}
 			</ScrollView>
 		</View>
@@ -211,20 +193,6 @@ const createStyles = ({ colors }: Theme) =>
 		section: { gap: spacing.md },
 		sectionTitle: { paddingHorizontal: layout.screenPaddingHorizontal },
 		categoryRow: { gap: spacing.md, paddingHorizontal: layout.screenPaddingHorizontal },
-		category: {
-			width: layout.controlHeight + spacing.xl,
-			minHeight: layout.minTouchTarget,
-			alignItems: 'center',
-			gap: spacing.xs,
-		},
-		categoryIcon: {
-			width: layout.controlHeight + spacing.md,
-			height: layout.controlHeight + spacing.md,
-			borderRadius: radius.pill,
-			alignItems: 'center',
-			justifyContent: 'center',
-			backgroundColor: colors.primarySubtle,
-		},
 		pressed: { opacity: motion.pressedOpacity },
 		skeletonRow: {
 			flexDirection: 'row',

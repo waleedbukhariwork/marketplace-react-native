@@ -1,23 +1,15 @@
 import { useState } from 'react'
-import {
-	FlatList,
-	Pressable,
-	StyleSheet,
-	View,
-	useWindowDimensions,
-	type ListViewToken,
-} from 'react-native'
+import { FlatList, Pressable, StyleSheet, View } from 'react-native'
 
 import { Badge, RemoteImage } from '@/components/ui'
 import { copy, formatMessage } from '@/i18n'
 import { layout, radius, spacing, useThemedStyles, type Theme } from '@/theme'
 
 import { ImageViewer } from './ImageViewer'
+import { usePhotoPager } from './usePhotoPager'
 import type { ProductImage } from '../types'
 
 const t = copy.catalog.product.photos
-// Index changes once most of the next photo is on screen; logical, so it is right in RTL too.
-const VIEWABILITY = { itemVisiblePercentThreshold: 60 }
 
 export interface ProductGalleryProps {
 	productId: string
@@ -27,16 +19,8 @@ export interface ProductGalleryProps {
 
 export function ProductGallery({ productId, title, images }: ProductGalleryProps) {
 	const styles = useThemedStyles(createStyles)
-	const { width } = useWindowDimensions()
-	const [index, setIndex] = useState(0)
+	const { index, width, listProps } = usePhotoPager()
 	const [viewerIndex, setViewerIndex] = useState<number | null>(null)
-	const [onViewableItemsChanged] = useState(
-		() =>
-			({ viewableItems }: { viewableItems: ListViewToken[] }) => {
-				const first = viewableItems[0]
-				if (first?.index != null) setIndex(first.index)
-			},
-	)
 
 	const count = images.length
 	if (count === 0) {
@@ -53,19 +37,9 @@ export function ProductGallery({ productId, title, images }: ProductGalleryProps
 		<View>
 			<View>
 				<FlatList
-					horizontal
-					pagingEnabled
+					{...listProps}
 					data={images}
-					keyExtractor={(_, position) => String(position)}
-					getItemLayout={(_, position) => ({
-						length: width,
-						offset: width * position,
-						index: position,
-					})}
-					showsHorizontalScrollIndicator={false}
 					scrollEnabled={count > 1}
-					onViewableItemsChanged={onViewableItemsChanged}
-					viewabilityConfig={VIEWABILITY}
 					renderItem={({ item, index: position }) => (
 						<Pressable
 							style={[styles.page, { width }]}

@@ -8,18 +8,9 @@ import { QueryStateView } from '@/components/shared/QueryStateView'
 import { AppText, EmptyState, Skeleton } from '@/components/ui'
 import { hrefs } from '@/config/routes'
 import { copy, formatMessage } from '@/i18n'
-import {
-	flipInRtl,
-	layout,
-	motion,
-	radius,
-	spacing,
-	useTheme,
-	useThemedStyles,
-	type Theme,
-} from '@/theme'
+import { flipInRtl, layout, motion, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-import { categoryIcon } from '../components/categoryIcons'
+import { CategoryTile } from '../components/CategoryTile'
 import { useCategories } from '../hooks/useCatalog'
 import type { Category } from '../types'
 
@@ -104,24 +95,7 @@ function CategoryChildren({ category }: { category: Category }) {
 			</Pressable>
 			<View style={styles.grid}>
 				{category.children.map((child) => (
-					<Pressable
-						key={child.id}
-						accessibilityRole='button'
-						accessibilityLabel={child.name}
-						onPress={() => router.push(hrefs.category(child.slug))}
-						style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-					>
-						<View style={styles.tileIcon}>
-							<SymbolView
-								name={categoryIcon(child.iconKey)}
-								size={layout.iconSize.lg}
-								tintColor={colors.primary}
-							/>
-						</View>
-						<AppText variant='captionStrong' align='center' numberOfLines={2}>
-							{child.name}
-						</AppText>
-					</Pressable>
+					<CategoryTile key={child.id} category={child} shape='card' />
 				))}
 			</View>
 		</ScrollView>
@@ -170,15 +144,6 @@ const createStyles = ({ colors }: Theme) =>
 		},
 		shopAllLabel: { flex: 1 },
 		grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-		tile: { width: '47%', alignItems: 'center', gap: spacing.sm },
-		tileIcon: {
-			width: '100%',
-			aspectRatio: 1.4,
-			borderRadius: radius.md,
-			alignItems: 'center',
-			justifyContent: 'center',
-			backgroundColor: colors.primarySubtle,
-		},
 		pressed: { opacity: motion.pressedOpacity },
 		skeletonRail: { gap: spacing.lg, padding: spacing.md },
 		skeletonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, padding: spacing.lg },

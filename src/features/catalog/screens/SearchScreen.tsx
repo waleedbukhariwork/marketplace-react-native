@@ -4,15 +4,15 @@ import { useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { AppText, Button, Chip, IconButton, Price, RemoteImage, SearchField } from '@/components/ui'
+import { AppText, Button, Price, RemoteImage } from '@/components/ui'
 import { appConfig } from '@/config/app'
 import { hrefs } from '@/config/routes'
 import { copy, formatMessage } from '@/i18n'
 import { useDebouncedValue } from '@/lib/time/useDebouncedValue'
-import { flipInRtl, layout, motion, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { layout, motion, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
+import { PopularSearches, SearchBar } from '../components/SearchBar'
 import { suggestionParts } from '../components/searchLabels'
-import { leaveSearch } from '../components/searchNavigation'
 import { clearRecentSearches, recordSearch, useRecentSearches } from '../hooks/recentSearches'
 import { useSearchSuggestions } from '../hooks/useSearch'
 import { normalizeSearchQuery } from '../schemas/catalogSchemas'
@@ -43,24 +43,14 @@ export function SearchScreen() {
 	return (
 		<SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
 			<Stack.Screen options={{ headerShown: false }} />
-			<View style={styles.bar}>
-				<IconButton
-					icon={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-					accessibilityLabel={t.back}
-					onPress={leaveSearch}
-					style={flipInRtl}
-				/>
-				<SearchField
-					accessibilityLabel={t.fieldLabel}
-					placeholder={t.placeholder}
-					value={text}
-					onChangeText={setText}
-					onClear={() => setText('')}
-					onSubmitEditing={() => submit(text)}
-					maxLength={appConfig.search.maxQueryLength}
-					autoFocus
-				/>
-			</View>
+			<SearchBar
+				value={text}
+				onChangeText={setText}
+				onClear={() => setText('')}
+				onSubmitEditing={() => submit(text)}
+				maxLength={appConfig.search.maxQueryLength}
+				autoFocus
+			/>
 			<ScrollView
 				contentContainerStyle={styles.content}
 				keyboardShouldPersistTaps='handled'
@@ -106,11 +96,7 @@ export function SearchScreen() {
 							<AppText variant='headline' accessibilityRole='header'>
 								{t.popularTitle}
 							</AppText>
-							<View style={styles.chips}>
-								{t.popular.map((item) => (
-									<Chip key={item} label={item} onPress={() => submit(item)} />
-								))}
-							</View>
+							<PopularSearches onSearch={submit} />
 						</View>
 					</>
 				)}
@@ -245,16 +231,6 @@ function Row({ icon, accessibilityLabel, onPress, children }: RowProps) {
 const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
 		root: { flex: 1, backgroundColor: colors.background },
-		bar: {
-			flexDirection: 'row',
-			alignItems: 'center',
-			gap: spacing.xs,
-			paddingStart: spacing.xs,
-			paddingEnd: layout.screenPaddingHorizontal,
-			paddingVertical: spacing.sm,
-			borderBottomWidth: StyleSheet.hairlineWidth,
-			borderBottomColor: colors.border,
-		},
 		content: {
 			gap: spacing.xl,
 			paddingHorizontal: layout.screenPaddingHorizontal,
@@ -262,7 +238,6 @@ const createStyles = ({ colors }: Theme) =>
 		},
 		section: { gap: spacing.sm },
 		sectionHeader: { flexDirection: 'row', alignItems: 'center' },
-		chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 		row: {
 			minHeight: layout.minTouchTarget,
 			flexDirection: 'row',
