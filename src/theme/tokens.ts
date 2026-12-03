@@ -138,6 +138,12 @@ export const typography = {
 
 export type TypographyVariant = keyof typeof typography
 
+// No lineHeight: on iOS it pushes a single-line field's glyphs down and clips their descenders.
+export const inputTypography = {
+	fontSize: typography.body.fontSize,
+	fontWeight: typography.body.fontWeight,
+} as const
+
 export const layout = {
 	// Larger of iOS (44pt) and Material (48dp) minimum touch targets.
 	minTouchTarget: 48,

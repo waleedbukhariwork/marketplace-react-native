@@ -1,7 +1,7 @@
 import { useState, type ComponentRef, type ReactNode, type Ref } from 'react'
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 
-import { spacing, typography, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { inputTypography, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 import { FieldFrame, useFieldBoxStyle } from './FieldFrame'
 
@@ -62,7 +62,7 @@ const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
 		input: {
 			flex: 1,
-			...typography.body,
+			...inputTypography,
 			color: colors.textPrimary,
 			paddingVertical: spacing.md,
 			paddingEnd: spacing.lg,

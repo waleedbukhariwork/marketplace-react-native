@@ -4,11 +4,11 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'rea
 
 import { copy, formatMessage } from '@/i18n'
 import {
+	inputTypography,
 	layout,
 	motion,
 	radius,
 	spacing,
-	typography,
 	useTheme,
 	useThemedStyles,
 	type Theme,
@@ -123,7 +123,7 @@ const createStyles = ({ colors }: Theme) =>
 		text: { flex: 1 },
 		input: {
 			flex: 1,
-			...typography.body,
+			...inputTypography,
 			color: colors.textPrimary,
 			paddingVertical: spacing.sm,
 		},

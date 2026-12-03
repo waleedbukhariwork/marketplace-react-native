@@ -1,5 +1,6 @@
 export {
 	colors,
+	inputTypography,
 	layout,
 	motion,
 	radius,
