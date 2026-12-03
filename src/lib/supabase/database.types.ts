@@ -1018,7 +1018,12 @@ export type Database = {
 			delivery_estimate: { Args: { p_city_id: string }; Returns: Json }
 			get_cart: { Args: { p_city_id?: string }; Returns: Json }
 			get_checkout: { Args: { p_checkout_id: string }; Returns: Json }
+			get_order: { Args: { p_order_id: string }; Returns: Json }
 			get_product: { Args: { p_slug: string }; Returns: Json }
+			list_orders: {
+				Args: { p_cursor?: string; p_limit?: number; p_status_group?: string }
+				Returns: Json
+			}
 			list_products: {
 				Args: {
 					p_brand_slugs?: string[]
@@ -1041,6 +1046,7 @@ export type Database = {
 			}
 			list_wishlist: { Args: { p_cursor?: string; p_limit?: number }; Returns: Json }
 			merge_cart: { Args: { p_city_id?: string; p_lines: Json }; Returns: Json }
+			order_counts: { Args: Record<PropertyKey, never>; Returns: Json }
 			place_order: {
 				Args: { p_address_id: string; p_expected_total_minor: number; p_idempotency_key: string }
 				Returns: Json
