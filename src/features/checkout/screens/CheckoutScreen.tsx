@@ -8,15 +8,16 @@ import { QueryStateView } from '@/components/shared/QueryStateView'
 import {
 	AppText,
 	Button,
-	EmptyState,
 	ErrorState,
 	InlineMessage,
+	Notice,
+	RowSkeletons,
 	Screen,
-	Skeleton,
 } from '@/components/ui'
 import { hrefs, routes } from '@/config/routes'
 import { AddressPickerSheet } from '@/features/addresses/components/AddressPickerSheet'
 import { AddressSummary } from '@/features/addresses/components/AddressSummary'
+import { CartEmptyState } from '@/features/cart/components/CartEmptyState'
 import { copy, formatMessage, formatMoney } from '@/i18n'
 import { layout, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
@@ -84,17 +85,7 @@ export function CheckoutScreen() {
 			return (
 				<>
 					{notice}
-					<EmptyState
-						icon={{ ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' }}
-						title={copy.cart.emptyTitle}
-						description={copy.cart.emptyDescription}
-						action={
-							<Button
-								label={copy.cart.startShopping}
-								onPress={() => router.navigate(routes.shopHome)}
-							/>
-						}
-					/>
+					<CartEmptyState />
 				</>
 			)
 		}
@@ -207,14 +198,14 @@ function FailureNotice({
 	if (!failure) return null
 	if (failure.kind === 'priceChanged') {
 		return (
-			<View style={styles.notice} accessibilityRole='alert' accessibilityLiveRegion='assertive'>
+			<Notice style={styles.notice} accessibilityRole='alert' accessibilityLiveRegion='assertive'>
 				<AppText variant='bodyStrong'>{t.priceChangedTitle}</AppText>
 				{priceChangeLines.map((line) => (
 					<AppText key={line} variant='callout'>
 						{line}
 					</AppText>
 				))}
-			</View>
+			</Notice>
 		)
 	}
 	if (
@@ -223,7 +214,7 @@ function FailureNotice({
 		failure.kind === 'alreadyPlaced'
 	) {
 		return (
-			<View style={styles.notice}>
+			<Notice style={styles.notice}>
 				<View accessible accessibilityRole='alert' accessibilityLiveRegion='assertive'>
 					<AppText variant='bodyStrong'>{failure.title}</AppText>
 					<AppText variant='callout'>{failure.message}</AppText>
@@ -237,7 +228,7 @@ function FailureNotice({
 						onPress={onOpenOrder}
 					/>
 				) : null}
-			</View>
+			</Notice>
 		)
 	}
 	return <InlineMessage message={failure.message} />
@@ -266,25 +257,17 @@ function PaymentMethod() {
 function CheckoutSkeleton() {
 	return (
 		<View style={skeletonStyles.root}>
-			{Array.from({ length: SKELETON_BLOCKS }, (_, index) => (
-				<Skeleton key={index} height={layout.rowThumbSize} radius='md' />
-			))}
+			<RowSkeletons count={SKELETON_BLOCKS} />
 		</View>
 	)
 }
 
-const skeletonStyles = StyleSheet.create({ root: { gap: spacing.lg, paddingTop: spacing.lg } })
+const skeletonStyles = StyleSheet.create({ root: { paddingTop: spacing.lg } })
 
 const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
 		body: { paddingTop: spacing.sm },
-		notice: {
-			gap: spacing.xs,
-			padding: spacing.lg,
-			marginTop: spacing.md,
-			borderRadius: radius.md,
-			backgroundColor: colors.warningSubtle,
-		},
+		notice: { marginTop: spacing.md },
 		payment: {
 			flexDirection: 'row',
 			alignItems: 'center',

@@ -1,11 +1,10 @@
-import { router } from 'expo-router'
 import { useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { QueryStateView } from '@/components/shared/QueryStateView'
 import { ScreenHeader } from '@/components/shared/ScreenHeader'
-import { AppText, Button, EmptyState, InlineMessage, Skeleton } from '@/components/ui'
+import { AppText, Button, InlineMessage, Notice, RowSkeletons } from '@/components/ui'
 import { routes } from '@/config/routes'
 import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { useRequireAccount } from '@/features/auth/hooks/useRequireAccount'
@@ -15,8 +14,9 @@ import { useCities } from '@/features/catalog/hooks/useDelivery'
 import { copy, formatMessage, formatMoney } from '@/i18n'
 import { getErrorMessage } from '@/lib/errors'
 import { useRefresh } from '@/lib/query/useRefresh'
-import { layout, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { layout, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
+import { CartEmptyState } from '../components/CartEmptyState'
 import { groupByStore } from '../components/cartLabels'
 import { CartLineRow } from '../components/CartLineRow'
 import { CartSummary } from '../components/CartSummary'
@@ -70,28 +70,12 @@ export function CartScreen() {
 					query={state}
 					errorTitle={t.loadFailedTitle}
 					showRefreshError={false}
-					skeleton={
-						<View style={styles.section}>
-							{Array.from({ length: SKELETON_LINES }, (_, index) => (
-								<Skeleton key={index} height={layout.rowThumbSize} radius='md' />
-							))}
-						</View>
-					}
+					skeleton={<RowSkeletons count={SKELETON_LINES} />}
 				>
 					{(loaded) =>
 						loaded.lines.length === 0 ? (
 							merge.waitingCount > 0 ? null : (
-								<EmptyState
-									icon={{ ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' }}
-									title={t.emptyTitle}
-									description={t.emptyDescription}
-									action={
-										<Button
-											label={t.startShopping}
-											onPress={() => router.navigate(routes.shopHome)}
-										/>
-									}
-								/>
+								<CartEmptyState />
 							)
 						) : (
 							<>
@@ -170,7 +154,7 @@ function MergeNotice({ merge }: { merge: GuestCartMergeState }) {
 	const styles = useThemedStyles(createStyles)
 	if (merge.waitingCount === 0) return null
 	return (
-		<View style={styles.notice}>
+		<Notice style={styles.notice}>
 			<AppText
 				variant='callout'
 				accessibilityRole={merge.failed ? 'alert' : undefined}
@@ -186,7 +170,7 @@ function MergeNotice({ merge }: { merge: GuestCartMergeState }) {
 					onPress={merge.retry}
 				/>
 			) : null}
-		</View>
+		</Notice>
 	)
 }
 
@@ -199,13 +183,7 @@ const createStyles = ({ colors }: Theme) =>
 			paddingBottom: spacing.xxl,
 		},
 		section: { gap: spacing.md },
-		notice: {
-			gap: spacing.sm,
-			alignItems: 'flex-start',
-			padding: spacing.lg,
-			borderRadius: radius.md,
-			backgroundColor: colors.warningSubtle,
-		},
+		notice: { alignItems: 'flex-start' },
 		footer: {
 			paddingHorizontal: layout.screenPaddingHorizontal,
 			paddingVertical: spacing.md,

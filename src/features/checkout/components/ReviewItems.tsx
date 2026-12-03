@@ -1,12 +1,12 @@
 import { StyleSheet, View } from 'react-native'
 
-import { AppText, Button } from '@/components/ui'
+import { AppText, Button, Notice } from '@/components/ui'
 import { lineStatusText } from '@/features/cart/components/cartLabels'
 import { CartLineControls } from '@/features/cart/components/CartLineControls'
 import { CartTotals } from '@/features/cart/components/CartTotals'
 import type { Cart, CartLine } from '@/features/cart/types'
 import { copy, formatMessage, formatMoney } from '@/i18n'
-import { radius, spacing, useThemedStyles, type Theme } from '@/theme'
+import { spacing, useThemedStyles, type Theme } from '@/theme'
 
 import type { CheckoutQuote } from '../types'
 
@@ -42,7 +42,7 @@ export function ReviewItems({
 	return (
 		<View style={styles.root}>
 			{needsAttention.length > 0 ? (
-				<View style={styles.attention}>
+				<Notice>
 					<View style={styles.attentionText} accessibilityRole='alert'>
 						<AppText variant='bodyStrong'>{t.attentionTitle}</AppText>
 						{needsAttention.map((line) => (
@@ -63,7 +63,7 @@ export function ReviewItems({
 						disabled={busy}
 						onPress={onUpdateOrder}
 					/>
-				</View>
+				</Notice>
 			) : null}
 			{ordered.map((line) => (
 				<ItemRow
@@ -140,12 +140,6 @@ const itemStyles = StyleSheet.create({
 const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
 		root: { gap: spacing.sm },
-		attention: {
-			gap: spacing.sm,
-			padding: spacing.lg,
-			borderRadius: radius.md,
-			backgroundColor: colors.warningSubtle,
-		},
 		attentionText: { gap: spacing.sm },
 		totals: { paddingTop: spacing.sm },
 	})

@@ -8,15 +8,15 @@ import {
 	Column,
 	EmptyState,
 	InlineMessage,
+	RowSkeletons,
 	Screen,
-	Skeleton,
 } from '@/components/ui'
 import { appConfig } from '@/config/app'
 import { hrefs, routes } from '@/config/routes'
 import { copy, formatMessage } from '@/i18n'
 import { getErrorMessage } from '@/lib/errors'
 import { useSingleFlight } from '@/lib/query/useSingleFlight'
-import { layout, radius, spacing, useThemedStyles, type Theme } from '@/theme'
+import { radius, spacing, useThemedStyles, type Theme } from '@/theme'
 
 import { addressLine } from '../components/addressLabels'
 import { AddressSummary } from '../components/AddressSummary'
@@ -74,13 +74,7 @@ export function AddressesScreen() {
 			<QueryStateView
 				query={addresses}
 				errorTitle={t.loadFailedTitle}
-				skeleton={
-					<View style={styles.list}>
-						{Array.from({ length: SKELETON_CARDS }, (_, index) => (
-							<Skeleton key={index} height={layout.rowThumbSize} radius='md' />
-						))}
-					</View>
-				}
+				skeleton={<RowSkeletons count={SKELETON_CARDS} />}
 			>
 				{(loaded) =>
 					loaded.length === 0 ? (
