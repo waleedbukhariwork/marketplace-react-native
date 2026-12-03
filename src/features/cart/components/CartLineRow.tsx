@@ -1,13 +1,13 @@
 import { router } from 'expo-router'
 import { Pressable, StyleSheet, View } from 'react-native'
 
-import { AppText, Button, Price, QuantityStepper, RemoteImage } from '@/components/ui'
-import { appConfig } from '@/config/app'
+import { AppText, Price, RemoteImage } from '@/components/ui'
 import { hrefs } from '@/config/routes'
 import { copy, formatMessage } from '@/i18n'
 import { layout, motion, spacing } from '@/theme'
 
 import { lineStatusText, priceChangeText } from './cartLabels'
+import { CartLineControls, cartLineMax } from './CartLineControls'
 import type { Cart, CartLine } from '../types'
 
 const t = copy.cart
@@ -29,7 +29,7 @@ export function CartLineRow({
 	const status = lineStatusText(line)
 	const priceChange = priceChangeText(line, currency)
 	const title = product?.title ?? t.unavailableTitle
-	const max = line.maxQuantity ?? appConfig.cart.maxQuantity
+	const max = cartLineMax(line)
 
 	return (
 		<View style={styles.row}>
@@ -71,27 +71,12 @@ export function CartLineRow({
 						{status}
 					</AppText>
 				) : null}
-				<View style={styles.actions}>
-					{line.status === 'unavailable' ? null : (
-						<QuantityStepper
-							value={line.quantity}
-							max={max}
-							onChange={onChangeQuantity}
-							disabled={disabled}
-							accessibilityLabel={formatMessage(t.quantityValue, { quantity: line.quantity })}
-							decreaseLabel={formatMessage(t.decrease, { title })}
-							increaseLabel={formatMessage(t.increase, { title })}
-						/>
-					)}
-					<Button
-						label={t.removeShort}
-						accessibilityLabel={formatMessage(t.remove, { title })}
-						variant='ghost'
-						fullWidth={false}
-						disabled={disabled}
-						onPress={() => onChangeQuantity(0)}
-					/>
-				</View>
+				<CartLineControls
+					line={line}
+					title={title}
+					disabled={disabled}
+					onChangeQuantity={onChangeQuantity}
+				/>
 				{line.status !== 'unavailable' && line.quantity >= max ? (
 					<AppText variant='caption' color='textSecondary'>
 						{formatMessage(t.maxPerOrder, { count: max })}
@@ -106,6 +91,5 @@ const styles = StyleSheet.create({
 	row: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.md },
 	thumb: { width: layout.rowThumbSize },
 	body: { flex: 1, gap: spacing.xs },
-	actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
 	pressed: { opacity: motion.pressedOpacity },
 })

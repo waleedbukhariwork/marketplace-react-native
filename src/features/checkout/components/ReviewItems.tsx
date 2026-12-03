@@ -1,9 +1,10 @@
 import { StyleSheet, View } from 'react-native'
 
-import { AmountRow, AppText, Button, QuantityStepper } from '@/components/ui'
-import { appConfig } from '@/config/app'
+import { AppText, Button } from '@/components/ui'
 import { lineStatusText } from '@/features/cart/components/cartLabels'
-import type { CartLine } from '@/features/cart/types'
+import { CartLineControls } from '@/features/cart/components/CartLineControls'
+import { CartTotals } from '@/features/cart/components/CartTotals'
+import type { Cart, CartLine } from '@/features/cart/types'
 import { copy, formatMessage, formatMoney } from '@/i18n'
 import { radius, spacing, useThemedStyles, type Theme } from '@/theme'
 
@@ -33,12 +34,10 @@ export function ReviewItems({
 }: ReviewItemsProps) {
 	const styles = useThemedStyles(createStyles)
 	const { cart } = quote
-	const money = (minor: number) => formatMoney(minor, cart.currency)
 	const needsAttention = cart.lines.filter((line) => line.status !== 'ok')
 	const ordered = cart.lines.filter(
 		(line) => line.purchasableQuantity > 0 || line.variantId === flaggedVariantId,
 	)
-	const fee = cart.delivery?.chargedFeeMinor ?? null
 
 	return (
 		<View style={styles.root}>
@@ -70,25 +69,14 @@ export function ReviewItems({
 				<ItemRow
 					key={line.variantId}
 					line={line}
-					money={money}
+					currency={cart.currency}
 					flagged={line.variantId === flaggedVariantId}
 					busy={busy}
 					onChangeQuantity={(quantity) => onChangeQuantity(line.variantId, quantity)}
 				/>
 			))}
-			<View style={styles.totals} accessibilityLiveRegion='polite'>
-				<AmountRow
-					label={
-						cart.itemCount === 1 ? t.itemsOne : formatMessage(t.items, { count: cart.itemCount })
-					}
-					value={money(cart.subtotalMinor)}
-				/>
-				{fee !== null ? (
-					<AmountRow label={t.delivery} value={fee === 0 ? t.free : money(fee)} />
-				) : null}
-				{cart.totalMinor !== null ? (
-					<AmountRow label={t.total} value={money(cart.totalMinor)} strong />
-				) : null}
+			<View style={styles.totals}>
+				<CartTotals cart={cart} totalLabel={t.total} />
 			</View>
 			<AppText variant='caption' color='textSecondary'>
 				{t.terms}
@@ -99,13 +87,13 @@ export function ReviewItems({
 
 function ItemRow({
 	line,
-	money,
+	currency,
 	flagged,
 	busy,
 	onChangeQuantity,
 }: {
 	line: CartLine
-	money: (minor: number) => string
+	currency: Cart['currency']
 	flagged: boolean
 	busy: boolean
 	onChangeQuantity: (quantity: number) => void
@@ -130,31 +118,16 @@ function ItemRow({
 						<AppText variant='caption' color='danger'>
 							{t.shortLine}
 						</AppText>
-						<View style={itemStyles.actions}>
-							<QuantityStepper
-								value={line.quantity}
-								max={line.maxQuantity ?? appConfig.cart.maxQuantity}
-								onChange={onChangeQuantity}
-								disabled={busy}
-								accessibilityLabel={formatMessage(copy.cart.quantityValue, {
-									quantity: line.quantity,
-								})}
-								decreaseLabel={formatMessage(copy.cart.decrease, { title })}
-								increaseLabel={formatMessage(copy.cart.increase, { title })}
-							/>
-							<Button
-								label={copy.cart.removeShort}
-								accessibilityLabel={formatMessage(copy.cart.remove, { title })}
-								variant='ghost'
-								fullWidth={false}
-								disabled={busy}
-								onPress={() => onChangeQuantity(0)}
-							/>
-						</View>
+						<CartLineControls
+							line={line}
+							title={title}
+							disabled={busy}
+							onChangeQuantity={onChangeQuantity}
+						/>
 					</>
 				) : null}
 			</View>
-			<AppText variant='callout'>{money(line.lineTotalMinor)}</AppText>
+			<AppText variant='callout'>{formatMoney(line.lineTotalMinor, currency)}</AppText>
 		</View>
 	)
 }
@@ -162,7 +135,6 @@ function ItemRow({
 const itemStyles = StyleSheet.create({
 	row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, paddingVertical: spacing.xs },
 	text: { flex: 1, minWidth: '60%', gap: spacing.xxs },
-	actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
 })
 
 const createStyles = ({ colors }: Theme) =>
@@ -175,5 +147,5 @@ const createStyles = ({ colors }: Theme) =>
 			backgroundColor: colors.warningSubtle,
 		},
 		attentionText: { gap: spacing.sm },
-		totals: { gap: spacing.xs, paddingTop: spacing.sm },
+		totals: { paddingTop: spacing.sm },
 	})
