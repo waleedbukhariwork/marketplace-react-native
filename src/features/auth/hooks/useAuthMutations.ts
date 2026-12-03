@@ -68,3 +68,8 @@ export function useChangePassword() {
 export function useSignOutOtherSessions() {
 	return useMutation({ mutationFn: authService.signOutOtherSessions })
 }
+
+/** On success this device is signed out, so the route guards leave the account screens. */
+export function useDeleteAccount() {
+	return useMutation({ mutationFn: authService.deleteAccount })
+}

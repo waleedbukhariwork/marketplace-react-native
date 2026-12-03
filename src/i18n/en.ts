@@ -105,6 +105,8 @@ export const en = {
 		currentPasswordRequired: 'Enter your current password to change it.',
 		reauthenticationNeeded:
 			'For your security, sign out and sign in again, then change your password.',
+		accountHasOpenOrders:
+			'You have orders that are still on their way. You can delete your account once they are delivered or cancelled.',
 	},
 	validation: {
 		emailRequired: 'Enter your email address',
@@ -123,6 +125,7 @@ export const en = {
 		fullNameRequired: 'Enter your full name',
 		fullNameTooLong: 'Name must be {max} characters or fewer',
 		codeInvalid: 'Enter the {length}-digit code from your email',
+		deleteConfirmationMismatch: 'Type {word} exactly as shown',
 		passwordRuleLength: 'At least {min} characters',
 		passwordRuleLetter: 'At least one letter',
 		passwordRuleDigit: 'At least one number',
@@ -596,6 +599,24 @@ export const en = {
 				confirm: 'Sign out',
 			},
 		},
+		deleteAccount: {
+			title: 'Delete account',
+			description: 'Permanently delete your Electra account and your personal details.',
+			action: 'Delete account',
+		},
+	},
+	deleteAccount: {
+		title: 'Delete account',
+		warning: 'Deleting your account is permanent. It can’t be undone.',
+		deletedTitle: 'What we delete',
+		deleted:
+			'Your sign-in, your profile, your saved addresses, your cart and your wishlist. Your searches and recently viewed products are cleared from this device.',
+		keptTitle: 'What we keep',
+		kept: 'Your past orders, without your name, phone number or street address. We keep them for tax and dispute records.',
+		confirmWord: 'DELETE',
+		confirmLabel: 'Type {word} to confirm',
+		submit: 'Delete my account',
+		viewOrders: 'View my orders',
 	},
 	addresses: {
 		title: 'Addresses',

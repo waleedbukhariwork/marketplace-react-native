@@ -105,6 +105,12 @@ describe('SecurityScreen', () => {
 		})
 	})
 
+	it('opens account deletion from the bottom of the screen', async () => {
+		await renderWithProviders(<SecurityScreen />)
+		await fireEvent.press(screen.getByRole('button', { name: t.deleteAccount.action }))
+		expect(router.push).toHaveBeenCalledWith(routes.shopDeleteAccount)
+	})
+
 	describe('sign out other devices', () => {
 		function pressConfirm(): void {
 			const buttons = jest.mocked(Alert.alert).mock.calls[0]?.[2] as AlertButton[]

@@ -123,6 +123,18 @@ export const changePasswordFormSchema = z
 		message: v.passwordUnchanged,
 	})
 
+const DELETE_CONFIRMATION_WORD = copy.deleteAccount.confirmWord
+
+export function isDeleteConfirmation(value: string): boolean {
+	return value.trim() === DELETE_CONFIRMATION_WORD
+}
+
+export const deleteAccountFormSchema = z.object({
+	confirmation: z.string().refine(isDeleteConfirmation, {
+		message: formatMessage(v.deleteConfirmationMismatch, { word: DELETE_CONFIRMATION_WORD }),
+	}),
+})
+
 export type SignInValues = z.output<typeof signInSchema>
 export type SignUpValues = z.output<typeof signUpSchema>
 export type ForgotPasswordValues = z.output<typeof forgotPasswordSchema>
@@ -130,3 +142,4 @@ export type VerifyCodeValues = z.output<typeof verifyCodeSchema>
 export type NewPasswordValues = z.output<typeof newPasswordFormSchema>
 export type ProfileFormValues = z.output<typeof profileFormSchema>
 export type ChangePasswordValues = z.output<typeof changePasswordFormSchema>
+export type DeleteAccountValues = z.output<typeof deleteAccountFormSchema>

@@ -1,5 +1,6 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 
+import { toAppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { supabase } from '@/lib/supabase/client'
 import { throwIfError } from '@/lib/supabase/result'
@@ -129,4 +130,27 @@ export async function cancelRecovery(): Promise<void> {
 export async function signOut(): Promise<void> {
 	const { error } = await supabase.auth.signOut({ scope: 'local' })
 	throwIfError(error)
+}
+
+/**
+ * Deletes the caller's account (customers only; `EL013` while an order is open), then signs this
+ * device out, which clears what the device holds through the usual sign-out path (SIGNED_OUT).
+ */
+export async function deleteAccount(): Promise<void> {
+	const { error } = await supabase.rpc('delete_account')
+	throwIfError(error)
+	// The account is already gone, so a failed sign-out must not report the deletion as failed.
+	if ((await signOutLocally()) || (await signOutLocally())) return
+	logger.error('Could not sign out of a deleted account on this device')
+}
+
+async function signOutLocally(): Promise<boolean> {
+	try {
+		const { error } = await supabase.auth.signOut({ scope: 'local' })
+		if (error) logger.warn('Local sign-out failed', { code: error.code })
+		return error === null
+	} catch (error) {
+		logger.warn('Local sign-out failed', { code: toAppError(error).code })
+		return false
+	}
 }

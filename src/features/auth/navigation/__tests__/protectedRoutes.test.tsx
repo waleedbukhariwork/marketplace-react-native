@@ -75,6 +75,7 @@ const appRoutes = {
 	'shop/orders/[id]': Stub('order detail screen'),
 	'shop/account/profile': Stub('profile screen'),
 	'shop/account/security': Stub('security screen'),
+	'shop/account/delete': Stub('delete account screen'),
 	'vendor/_layout': require('@/app/vendor/_layout'),
 	'vendor/index': Stub('vendor home'),
 	'account-issue': Stub('account issue'),
@@ -109,6 +110,7 @@ describe('protected navigation', () => {
 		'/shop/orders/4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c',
 		'/shop/account/profile',
 		'/shop/account/security',
+		'/shop/account/delete',
 	])('keeps guests out of the account-only screen %s', async (path) => {
 		setRoute('guest')
 		await renderApp(path)
@@ -119,6 +121,7 @@ describe('protected navigation', () => {
 		expect(screen.queryByText('order detail screen')).toBeNull()
 		expect(screen.queryByText('profile screen')).toBeNull()
 		expect(screen.queryByText('security screen')).toBeNull()
+		expect(screen.queryByText('delete account screen')).toBeNull()
 	})
 
 	it.each(['guest', 'customer'] as const)(
@@ -138,6 +141,7 @@ describe('protected navigation', () => {
 		['/shop/orders/4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c', 'order detail screen'],
 		['/shop/account/profile', 'profile screen'],
 		['/shop/account/security', 'security screen'],
+		['/shop/account/delete', 'delete account screen'],
 	])('lets customers open the account-only screen %s', async (path, label) => {
 		setRoute('customer')
 		await renderApp(path)
@@ -297,6 +301,16 @@ describe('protected navigation', () => {
 				expect(screen.queryByText('new password screen')).toBeNull()
 			},
 		)
+	})
+
+	it('leaves account deletion for the shop once the session ends', async () => {
+		setRoute('customer')
+		await renderApp('/shop/account/delete')
+		expect(screen.getByText('delete account screen')).toBeOnTheScreen()
+
+		await act(async () => setRoute('guest'))
+		expect(screen).toHavePathname('/shop')
+		expect(screen.queryByText('delete account screen')).toBeNull()
 	})
 
 	it('clears browsing history and device cart lines when a signed-in session ends', async () => {

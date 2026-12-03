@@ -110,4 +110,13 @@ describe('toAppError', () => {
 			userMessage: copy.errors.orderAlreadyPlaced,
 		})
 	})
+
+	it('maps an account deletion refused for open orders (EL013) to a safe validation error', () => {
+		const result = toAppError({ code: 'EL013', message: 'open orders', details: null, hint: null })
+		expect(result).toMatchObject({
+			kind: 'validation',
+			code: 'EL013',
+			userMessage: copy.errors.accountHasOpenOrders,
+		})
+	})
 })

@@ -126,6 +126,20 @@ export function SecurityScreen() {
 						onPress={confirmSignOutOthers}
 					/>
 				</Column>
+				<Column gap='md'>
+					<AppText variant='headline' accessibilityRole='header'>
+						{t.deleteAccount.title}
+					</AppText>
+					<AppText variant='callout' color='textSecondary'>
+						{t.deleteAccount.description}
+					</AppText>
+					<Button
+						label={t.deleteAccount.action}
+						variant='danger'
+						disabled={busy}
+						onPress={() => router.push(routes.shopDeleteAccount)}
+					/>
+				</Column>
 			</Column>
 		</Screen>
 	)

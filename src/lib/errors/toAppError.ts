@@ -71,6 +71,7 @@ const POSTGREST_ERRORS: Record<string, MappedError> = {
 	EL011: { kind: 'validation', userMessage: copy.errors.cartEmpty },
 	// The idempotency key already placed an order with another address or total.
 	EL012: { kind: 'validation', userMessage: copy.errors.orderAlreadyPlaced },
+	EL013: { kind: 'validation', userMessage: copy.errors.accountHasOpenOrders },
 	// `.single()` found no row: deleted, or never the caller's (RLS).
 	PGRST116: { kind: 'not_found', userMessage: copy.errors.notFound },
 	PGRST301: { kind: 'authentication', userMessage: copy.errors.sessionExpired },
