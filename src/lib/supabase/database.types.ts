@@ -362,6 +362,39 @@ export type Database = {
 				}
 				Relationships: []
 			}
+			notification_preferences: {
+				Row: {
+					offers: boolean
+					order_updates: boolean
+					price_drops: boolean
+					updated_at: string
+					user_id: string
+				}
+				ComputedFields: never
+				Insert: {
+					offers?: boolean
+					order_updates?: boolean
+					price_drops?: boolean
+					updated_at?: string
+					user_id?: string
+				}
+				Update: {
+					offers?: boolean
+					order_updates?: boolean
+					price_drops?: boolean
+					updated_at?: string
+					user_id?: string
+				}
+				Relationships: [
+					{
+						foreignKeyName: 'notification_preferences_user_id_fkey'
+						columns: ['user_id']
+						isOneToOne: true
+						referencedRelation: 'profiles'
+						referencedColumns: ['id']
+					},
+				]
+			}
 			order_items: {
 				Row: {
 					brand: string | null
