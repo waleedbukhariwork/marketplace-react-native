@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(69);
+select plan(80);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('c2010000-0000-0000-0000-000000000001', 'fn-vendor@test.local',
@@ -211,12 +211,37 @@ select is(public.catalog_facets('fn-leaf') -> 'brands',
   'facets count brands');
 select is(public.catalog_facets('fn-leaf') #> '{specs,0,values}',
   '[{"value": "8", "count": 2}, {"value": "12", "count": 1}]'::jsonb, 'facets count spec values in numeric order');
+select is(public.catalog_facets('fn-leaf') -> 'in_stock_count', '2'::jsonb, 'facets count in-stock matches');
+select is(public.catalog_facets('fn-leaf') -> 'pta_approved_count', '1'::jsonb, 'facets count PTA-approved matches');
+select is(public.catalog_facets('fn-many') -> 'pta_approved_count', '0'::jsonb,
+  'a scope of products that need no PTA has no PTA-approved matches');
+select ok(public.catalog_facets('fn-leaf') -> 'conditions'
+    @> '[{"value": "new", "count": 1}, {"value": "refurbished", "count": 1}, {"value": "used", "count": 1}]'::jsonb
+  and jsonb_array_length(public.catalog_facets('fn-leaf') -> 'conditions') = 3,
+  'facets count only the conditions present');
+select ok(public.catalog_facets('fn-leaf') -> 'warranties'
+    @> '[{"value": "none", "count": 1}, {"value": "seller", "count": 1}, {"value": "brand_official", "count": 1}]'::jsonb
+  and jsonb_array_length(public.catalog_facets('fn-leaf') -> 'warranties') = 3,
+  'facets count only the warranty types present');
+select is(public.catalog_facets('fn-leaf') -> 'ratings',
+  '[{"min": 4, "count": 2}, {"min": 3, "count": 3}, {"min": 2, "count": 3}, {"min": 1, "count": 3}]'::jsonb,
+  'facets count matches rated at least each whole star');
 select is(public.catalog_facets('fn-many', 'zqfmany item 7') -> 'product_count', '1'::jsonb,
   'facets follow the query');
 select is(public.catalog_facets() -> 'specs', '[]'::jsonb,
   'without a category or a query there are no spec facets');
 select ok((public.catalog_facets() ->> 'product_count')::integer > 0 and public.catalog_facets() -> 'brands' <> '[]'::jsonb,
   '... but the count, price range and brands still come back');
+
+select is(public.count_products('fn-leaf'), 3, 'the count covers the listed products in scope');
+select is(public.count_products('fn-leaf', p_in_stock_only => true),
+  jsonb_array_length(public.list_products(p_category_slug => 'fn-leaf', p_in_stock_only => true) -> 'items'),
+  'the count follows a filter exactly as the list does');
+select is(public.count_products('fn-leaf', p_pta_approved_only => true, p_conditions => '{new}'), 1,
+  'the count applies every filter together');
+select is(public.count_products('fn-no-such-category'), 0, 'an unknown category counts nothing');
+select throws_ok($$ select public.count_products(p_min_rating => 6) $$, '22023', 'invalid filter',
+  'the count refuses what the list refuses');
 
 select is(public.get_product('fn-alpha') ->> 'slug', 'fn-alpha', 'a listed product has a page');
 select is(public.get_product('fn-alpha') -> 'images', '[{"storage_key": "test/fn-a-0", "width": 10, "height": 10, "alt_text": "Front", "placeholder_color": null, "variant_id": null}]'::jsonb,

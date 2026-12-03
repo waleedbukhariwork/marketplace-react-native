@@ -1048,6 +1048,23 @@ export type Database = {
 			catalog_home: { Args: Record<PropertyKey, never>; Returns: Json }
 			checkout_quote: { Args: { p_address_id: string }; Returns: Json }
 			correct_search_query: { Args: { p_query: string }; Returns: string }
+			count_products: {
+				Args: {
+					p_brand_slugs?: string[]
+					p_category_slug?: string
+					p_conditions?: Database['public']['Enums']['product_condition'][]
+					p_correct?: boolean
+					p_in_stock_only?: boolean
+					p_max_price_minor?: number
+					p_min_price_minor?: number
+					p_min_rating?: number
+					p_pta_approved_only?: boolean
+					p_query?: string
+					p_specs?: Json
+					p_warranty_types?: Database['public']['Enums']['warranty_type'][]
+				}
+				Returns: number
+			}
 			delete_account: { Args: Record<PropertyKey, never>; Returns: undefined }
 			delivery_estimate: { Args: { p_city_id: string }; Returns: Json }
 			get_cart: { Args: { p_city_id?: string }; Returns: Json }
