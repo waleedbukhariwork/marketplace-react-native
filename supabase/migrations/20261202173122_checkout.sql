@@ -489,6 +489,7 @@ begin
 
   -- The quote the buyer saw, recomputed under the locks.
   v_quote := public.checkout_quote(p_address_id);
+  -- Fails closed: the address checks above make a null quote unreachable.
   if v_quote is null then
     raise exception 'address is not deliverable' using errcode = 'EL005';
   end if;
@@ -500,7 +501,7 @@ begin
   elsif v_blocker = 'empty_cart' then
     raise exception 'cart is empty' using errcode = 'EL011';
   elsif v_blocker is not null then
-    -- Every line passed the checks above; a mismatch here means stock moved under us.
+    -- Fails closed: under the row locks, the line checks above leave no other blocker.
     raise exception 'cart changed' using errcode = 'EL002';
   end if;
 

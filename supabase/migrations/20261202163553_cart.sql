@@ -315,7 +315,7 @@ begin
   insert into public.cart_items (variant_id, quantity)
   values (p_variant_id, p_quantity)
   on conflict (user_id, variant_id)
-  do update set quantity = least(public.cart_items.quantity + excluded.quantity, 10);
+  do update set quantity = public.cart_items.quantity + excluded.quantity;
   return public.get_cart(p_city_id);
 end;
 $$;
