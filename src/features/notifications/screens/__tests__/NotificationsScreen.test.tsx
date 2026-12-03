@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Linking } from 'react-native'
 
 import {
@@ -55,7 +55,8 @@ describe('NotificationsScreen', () => {
 		)
 
 		expect(mockSet).toHaveBeenCalledWith({ topic: 'offers', enabled: true })
-		expect(toggle(t.topics.offers.label)).toBeChecked()
+		// Query updates reach the screen through TanStack's notifier, a tick after the press.
+		await waitFor(() => expect(toggle(t.topics.offers.label)).toBeChecked())
 		expect(screen.queryByRole('alert')).toBeNull()
 	})
 
