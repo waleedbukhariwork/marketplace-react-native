@@ -227,15 +227,7 @@ begin
     return null;
   end if;
 
-  v_cart := private.price_cart(coalesce((
-    select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
-      'variant_id', ci.variant_id,
-      'quantity', ci.quantity,
-      'added_price_minor', ci.added_price_minor
-    ) order by ci.added_at, ci.variant_id)
-    from public.cart_items ci
-    where ci.user_id = v_uid
-  ), '[]'::jsonb), v_address.city_id);
+  v_cart := public.get_cart(v_address.city_id);
   v_delivery := v_cart -> 'delivery';
   v_fee := coalesce((v_delivery ->> 'charged_fee_minor')::bigint, 0);
 
@@ -432,7 +424,7 @@ begin
   end if;
 
   -- The cart's lock: one placement per buyer at a time, and no cart change while it runs.
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cart:' || v_uid::text, 0));
+  perform private.lock_buyer('cart', v_uid);
 
   -- The same key with another address or total is a different request (EL012).
   select ch.id, ch.address_id, ch.total_minor into v_previous

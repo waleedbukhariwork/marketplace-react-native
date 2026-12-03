@@ -29,7 +29,7 @@ declare
   v_max smallint;
 begin
   -- One buyer's cart writes are serialised, so the line count cannot be raced past the limit.
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cart:' || new.user_id::text, 0));
+  perform private.lock_buyer('cart', new.user_id);
 
   select v.price_minor, v.max_per_order into v_price, v_max
   from public.product_variants v
@@ -73,7 +73,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cart:' || old.user_id::text, 0));
+  perform private.lock_buyer('cart', old.user_id);
   return old;
 end;
 $$;

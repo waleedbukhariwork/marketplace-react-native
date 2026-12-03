@@ -20,6 +20,21 @@ create index wishlist_items_user_created_idx
   on public.wishlist_items (user_id, created_at desc, product_id desc);
 create index wishlist_items_product_idx on public.wishlist_items (product_id);
 
+-- One buyer's writes to one area (wishlist, cart, addresses) run one at a time per transaction.
+-- `place_order` takes the cart's lock too, so the key must stay the same everywhere.
+create function private.lock_buyer(p_scope text, p_user_id uuid)
+returns void
+language sql
+volatile
+set search_path = ''
+as $$
+  select pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_scope || ':' || p_user_id::text, 0)
+  );
+$$;
+
+revoke all on function private.lock_buyer(text, uuid) from public, anon, authenticated;
+
 create function private.wishlist_items_before_insert()
 returns trigger
 language plpgsql
@@ -30,7 +45,7 @@ declare
   v_price bigint;
 begin
   -- One buyer's saves are serialised, so the count below cannot be raced past the limit.
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('wishlist:' || new.user_id::text, 0));
+  perform private.lock_buyer('wishlist', new.user_id);
 
   if exists (
     select 1 from public.wishlist_items w where w.user_id = new.user_id and w.product_id = new.product_id

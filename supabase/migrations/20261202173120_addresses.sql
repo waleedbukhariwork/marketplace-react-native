@@ -41,7 +41,7 @@ set search_path = ''
 as $$
 begin
   if auth.uid() is not null then
-    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('addresses:' || auth.uid()::text, 0));
+    perform private.lock_buyer('addresses', auth.uid());
   end if;
   return null;
 end;
@@ -64,7 +64,7 @@ begin
   end if;
 
   -- Writes without a JWT (trusted code) were not locked by the statement trigger.
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('addresses:' || new.user_id::text, 0));
+  perform private.lock_buyer('addresses', new.user_id);
 
   if tg_op = 'INSERT' then
     if (select count(*) from public.addresses a where a.user_id = new.user_id) >= 10 then

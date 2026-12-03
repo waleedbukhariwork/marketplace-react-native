@@ -54,7 +54,6 @@ create table public.brands (
   slug text not null unique
     check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) between 2 and 60),
   name text not null check (name = btrim(name) and char_length(name) between 1 and 60),
-  logo_key text check (logo_key is null or logo_key ~ '^[a-z0-9][a-z0-9/_.-]{2,200}$'),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -175,7 +174,6 @@ create table public.spec_attributes (
   unit text check (unit is null or char_length(unit) between 1 and 12),
   group_key text not null default 'general' check (group_key ~ '^[a-z][a-z_]{0,31}$'),
   is_filterable boolean not null default false,
-  is_comparable boolean not null default true,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -185,7 +183,6 @@ create table public.category_spec_attributes (
   category_id uuid not null references public.categories (id) on delete restrict,
   attribute_id uuid not null references public.spec_attributes (id) on delete restrict,
   position smallint not null default 0 check (position >= 0),
-  is_required boolean not null default false,
   primary key (category_id, attribute_id)
 );
 
@@ -425,14 +422,18 @@ create trigger product_variants_after_write
   for each row execute function private.product_variants_after_write();
 
 -- A change upstream re-derives `is_listed` on the affected products (the before trigger does it).
-create function private.relist_products_after_store_change()
+-- Re-derives `is_listed` on the products of a changed store, brand or category; the column that
+-- points at the changed row is the trigger argument.
+create function private.relist_products()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
 begin
-  update public.products set is_listed = is_listed where store_id = new.id;
+  execute pg_catalog.format(
+    'update public.products set is_listed = is_listed where %I = $1', tg_argv[0]
+  ) using new.id;
   return null;
 end;
 $$;
@@ -440,43 +441,19 @@ $$;
 create trigger stores_relist_products
   after update of status on public.stores
   for each row when (old.status is distinct from new.status)
-  execute function private.relist_products_after_store_change();
-
-create function private.relist_products_after_brand_change()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  update public.products set is_listed = is_listed where brand_id = new.id;
-  return null;
-end;
-$$;
+  execute function private.relist_products('store_id');
 
 create trigger brands_relist_products
   after update of is_active on public.brands
   for each row when (old.is_active is distinct from new.is_active)
-  execute function private.relist_products_after_brand_change();
-
-create function private.relist_products_after_category_change()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  update public.products set is_listed = is_listed where category_id = new.id;
-  return null;
-end;
-$$;
+  execute function private.relist_products('brand_id');
 
 -- Direct products only: descendants are reached through categories_propagate_chain. No column
 -- list: `update of` misses the changes categories_before_write makes.
 create trigger categories_relist_products
   after update on public.categories
   for each row when (old.chain_active is distinct from new.chain_active or old.path is distinct from new.path)
-  execute function private.relist_products_after_category_change();
+  execute function private.relist_products('category_id');
 
 create function private.product_specs_before_write()
 returns trigger
@@ -509,9 +486,7 @@ revoke all on function
   private.refresh_product_offer(uuid),
   private.product_variants_before_write(),
   private.product_variants_after_write(),
-  private.relist_products_after_store_change(),
-  private.relist_products_after_brand_change(),
-  private.relist_products_after_category_change(),
+  private.relist_products(),
   private.product_specs_before_write()
 from public, anon, authenticated;
 
@@ -532,7 +507,7 @@ from anon, authenticated;
 
 grant select (id, parent_id, slug, name, icon_key, position, depth, path)
   on table public.categories to anon, authenticated;
-grant select (id, slug, name, logo_key)
+grant select (id, slug, name)
   on table public.brands to anon, authenticated;
 -- Every product column is public once a row is listed. The list is explicit, so a column added later
 -- stays private until granted (whole-row reads in the catalog functions then fail instead of leaking).
@@ -549,9 +524,9 @@ grant select (
 ) on table public.product_variants to anon, authenticated;
 grant select (id, product_id, variant_id, storage_key, position, width, height, alt_text, placeholder_color)
   on table public.product_images to anon, authenticated;
-grant select (id, key, label, data_type, unit, group_key, is_filterable, is_comparable)
+grant select (id, key, label, data_type, unit, group_key, is_filterable)
   on table public.spec_attributes to anon, authenticated;
-grant select (category_id, attribute_id, position, is_required)
+grant select (category_id, attribute_id, position)
   on table public.category_spec_attributes to anon, authenticated;
 grant select (id, product_id, attribute_id, value_text, value_number, value_bool, position)
   on table public.product_specs to anon, authenticated;

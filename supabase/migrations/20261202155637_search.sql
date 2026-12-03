@@ -273,6 +273,11 @@ declare
   v_match text;
   v_count integer;
 begin
+  -- The one bound on query text for every search function; only the first 100 characters count.
+  if pg_catalog.char_length(p_query) > 200 then
+    raise exception 'query too long' using errcode = '22023';
+  end if;
+
   -- The documents' parser, so "6.1" or "a56" is one token on both sides. Its other token kinds
   -- (emails, URLs, words outside ASCII) are dropped rather than split differently.
   select coalesce(array_agg(s.token order by s.ord), '{}')
@@ -396,7 +401,6 @@ begin
     or (p_min_price_minor is not null and p_min_price_minor < 0)
     or (p_max_price_minor is not null and p_max_price_minor < 0)
     or (p_min_rating is not null and (p_min_rating < 0 or p_min_rating > 5))
-    or char_length(p_query) > 200
   then
     raise exception 'invalid filter' using errcode = '22023';
   end if;
@@ -572,7 +576,7 @@ as $$
     select c.id from public.categories c where c.slug = p_category_slug
   ),
   search as (
-    select private.search_tsquery(private.search_query_tokens(pg_catalog.left(p_query, 200), p_correct)) as q
+    select private.search_tsquery(private.search_query_tokens(p_query, p_correct)) as q
     where p_query is not null
   ),
   listed as (
@@ -647,8 +651,8 @@ as $$
   select case when corrected is distinct from original then pg_catalog.array_to_string(corrected, ' ') end
   from (
     select
-      private.search_query_tokens(pg_catalog.left(p_query, 200), false) as original,
-      private.search_query_tokens(pg_catalog.left(p_query, 200), true) as corrected
+      private.search_query_tokens(p_query, false) as original,
+      private.search_query_tokens(p_query, true) as corrected
   ) t;
 $$;
 
@@ -666,7 +670,7 @@ declare
   v_tokens text[];
   v_tsquery tsquery;
 begin
-  if p_query is null or char_length(p_query) > 200 then
+  if p_query is null then
     return c_none;
   end if;
   v_tokens := private.search_query_tokens(p_query, true);

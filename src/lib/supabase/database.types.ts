@@ -75,7 +75,6 @@ export type Database = {
 					created_at: string
 					id: string
 					is_active: boolean
-					logo_key: string | null
 					name: string
 					slug: string
 					updated_at: string
@@ -85,7 +84,6 @@ export type Database = {
 					created_at?: string
 					id?: string
 					is_active?: boolean
-					logo_key?: string | null
 					name: string
 					slug: string
 					updated_at?: string
@@ -94,7 +92,6 @@ export type Database = {
 					created_at?: string
 					id?: string
 					is_active?: boolean
-					logo_key?: string | null
 					name?: string
 					slug?: string
 					updated_at?: string
@@ -202,20 +199,17 @@ export type Database = {
 				Row: {
 					attribute_id: string
 					category_id: string
-					is_required: boolean
 					position: number
 				}
 				ComputedFields: never
 				Insert: {
 					attribute_id: string
 					category_id: string
-					is_required?: boolean
 					position?: number
 				}
 				Update: {
 					attribute_id?: string
 					category_id?: string
-					is_required?: boolean
 					position?: number
 				}
 				Relationships: [
@@ -876,7 +870,6 @@ export type Database = {
 					group_key: string
 					id: string
 					is_active: boolean
-					is_comparable: boolean
 					is_filterable: boolean
 					key: string
 					label: string
@@ -890,7 +883,6 @@ export type Database = {
 					group_key?: string
 					id?: string
 					is_active?: boolean
-					is_comparable?: boolean
 					is_filterable?: boolean
 					key: string
 					label: string
@@ -903,7 +895,6 @@ export type Database = {
 					group_key?: string
 					id?: string
 					is_active?: boolean
-					is_comparable?: boolean
 					is_filterable?: boolean
 					key?: string
 					label?: string

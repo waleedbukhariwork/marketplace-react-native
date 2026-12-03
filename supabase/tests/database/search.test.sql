@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(39);
+select plan(41);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (superuser)
@@ -119,8 +119,12 @@ select is(public.correct_search_query(null), null, 'no query, no correction');
 
 select is(public.search_suggestions('z'),
   '{"queries": [], "category": null, "products": []}'::jsonb, 'one character gets no suggestions');
-select is(public.search_suggestions(repeat('z', 201)),
-  '{"queries": [], "category": null, "products": []}'::jsonb, 'over 200 characters gets no suggestions');
+select throws_ok($$ select public.search_suggestions(repeat('z', 201)) $$, '22023', null,
+  'suggestions refuse a query over 200 characters');
+select throws_ok($$ select public.correct_search_query(repeat('z', 201)) $$, '22023', null,
+  'correction refuses a query over 200 characters');
+select throws_ok($$ select public.catalog_facets(null, repeat('z', 201), true) $$, '22023', null,
+  'facets refuse a query over 200 characters');
 select is(public.search_suggestions('zqwalpha zqwd') -> 'queries', '["Zqwalpha Zqwdelta"]'::jsonb,
   'suggestions complete titles');
 select is(public.search_suggestions('zqwalpha') -> 'category', '{"slug": "zqw-shelf", "name": "Zqwshelf"}'::jsonb,
