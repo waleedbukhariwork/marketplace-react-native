@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { ScrollView, StyleSheet, Switch, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { SheetModal } from '@/components/shared/SheetModal'
-import { AppText, Button, Chip, TextField } from '@/components/ui'
+import { AppText, Button, Chip, SwitchRow, TextField } from '@/components/ui'
 import { copy, formatInteger, formatMessage } from '@/i18n'
 import { layout, spacing, useThemedStyles, type Theme } from '@/theme'
 
@@ -157,15 +157,15 @@ export function FilterSheet({ filters, facets, onApply, onClose }: FilterSheetPr
 					<AppText variant='label' accessibilityRole='header'>
 						{f.trust}
 					</AppText>
-					<ToggleRow
+					<SwitchRow
 						label={f.inStockOnly}
 						value={draft.inStockOnly}
-						onChange={(inStockOnly) => setDraft({ ...draft, inStockOnly })}
+						onValueChange={(inStockOnly) => setDraft({ ...draft, inStockOnly })}
 					/>
-					<ToggleRow
+					<SwitchRow
 						label={f.ptaApprovedOnly}
 						value={draft.ptaApprovedOnly}
-						onChange={(ptaApprovedOnly) => setDraft({ ...draft, ptaApprovedOnly })}
+						onValueChange={(ptaApprovedOnly) => setDraft({ ...draft, ptaApprovedOnly })}
 					/>
 				</View>
 
@@ -242,35 +242,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 	)
 }
 
-function ToggleRow({
-	label,
-	value,
-	onChange,
-}: {
-	label: string
-	value: boolean
-	onChange: (next: boolean) => void
-}) {
-	return (
-		<View style={sectionStyles.toggle}>
-			<AppText variant='body' style={sectionStyles.toggleLabel}>
-				{label}
-			</AppText>
-			<Switch value={value} onValueChange={onChange} accessibilityLabel={label} />
-		</View>
-	)
-}
-
 const sectionStyles = StyleSheet.create({
 	section: { gap: spacing.md },
 	chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-	toggle: {
-		minHeight: layout.minTouchTarget,
-		flexDirection: 'row',
-		alignItems: 'center',
-		gap: spacing.md,
-	},
-	toggleLabel: { flex: 1 },
 })
 
 const createStyles = ({ colors }: Theme) =>
