@@ -21,9 +21,6 @@ export interface PageRequest {
 	signal: AbortSignal
 }
 
-/** SQLSTATE every paginated function raises for a cursor it can no longer honour. */
-export const INVALID_CURSOR_CODE = 'EL100'
-
 /**
  * Validates the envelope every paginated endpoint returns, `{ items, next_cursor }`, and maps it
  * to `Page<T>`. Services parse with this so a malformed page fails as one typed error.

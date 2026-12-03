@@ -1,5 +1,6 @@
 export {
 	AppError,
+	INVALID_CURSOR_CODE,
 	INVALID_RESPONSE_CODE,
 	isAppError,
 	type AppErrorKind,

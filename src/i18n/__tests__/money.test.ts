@@ -4,6 +4,11 @@ describe('formatMoney', () => {
 	it('drops the fraction from whole amounts and groups thousands', () => {
 		expect(formatMoney(12499900, 'PKR')).toBe('Rs\u00a0124,999')
 	})
+
+	it('keeps paisa when there are any, and signs refunds', () => {
+		expect(formatMoney(12345, 'PKR')).toBe('Rs\u00a0123.45')
+		expect(formatMoney(-100050, 'PKR')).toBe('Rs\u00a0-1,000.50')
+	})
 })
 
 describe('discountPercent', () => {

@@ -26,6 +26,8 @@ export const en = {
 	money: {
 		// The no-break space keeps the symbol and amount on one line.
 		currencies: { PKR: 'Rs {amount}' },
+	},
+	numbers: {
 		groupSeparator: ',',
 		decimalSeparator: '.',
 		minusSign: '-',
@@ -61,7 +63,7 @@ export const en = {
 		removeChip: 'Remove {label}',
 		clearSearch: 'Clear search text',
 		searchWithText: '{label}, {text}',
-		badgeOverflow: '99+',
+		badgeOverflow: '{max}+',
 	},
 	errors: {
 		generic: 'Something went wrong. Please try again.',

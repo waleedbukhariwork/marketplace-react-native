@@ -14,6 +14,9 @@ export type AppErrorKind =
 /** A response arrived but did not match the expected shape: what the server did is unknown. */
 export const INVALID_RESPONSE_CODE = 'invalid_response'
 
+/** SQLSTATE every paginated function raises for a cursor it can no longer honour (ADR-030). */
+export const INVALID_CURSOR_CODE = 'EL100'
+
 export interface AppErrorOptions {
 	kind: AppErrorKind
 	/** Safe to show to users. `message` and `cause` are for logs only. */

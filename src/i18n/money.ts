@@ -1,5 +1,5 @@
 import { copy, formatMessage } from './catalog'
-import { formatInteger } from './numbers'
+import { joinNumber } from './numbers'
 
 export type CurrencyCode = 'PKR'
 
@@ -13,14 +13,9 @@ function formatAmount(minor: number, currency: CurrencyCode): string {
 	const digits = MINOR_DIGITS[currency]
 	const factor = 10 ** digits
 	const absolute = Math.abs(minor)
-	const major = formatInteger(Math.floor(absolute / factor))
 	const fraction = absolute % factor
 	// Whole amounts drop the fraction, as local retail prices are shown ("Rs 124,999").
-	const amount =
-		fraction === 0
-			? major
-			: `${major}${copy.money.decimalSeparator}${String(fraction).padStart(digits, '0')}`
-	return minor < 0 ? `${copy.money.minusSign}${amount}` : amount
+	return joinNumber(minor < 0, Math.floor(absolute / factor), fraction, fraction === 0 ? 0 : digits)
 }
 
 /**
@@ -36,7 +31,7 @@ export function discountPercent(
 	price: number,
 	compareAt: number | null | undefined,
 ): number | null {
-	if (compareAt == null || compareAt <= price || compareAt <= 0) return null
+	if (compareAt == null || compareAt <= price) return null
 	// Rounded down so a saving is never overstated.
 	const percent = Math.floor(((compareAt - price) / compareAt) * 100)
 	return percent >= 1 ? percent : null

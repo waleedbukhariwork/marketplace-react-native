@@ -3,7 +3,7 @@ import { isAuthApiError, isAuthError, isAuthRetryableFetchError } from '@supabas
 import { appConfig } from '@/config/app'
 import { copy, formatMessage } from '@/i18n'
 
-import { AppError, type AppErrorKind } from './AppError'
+import { AppError, INVALID_CURSOR_CODE, type AppErrorKind } from './AppError'
 
 interface MappedError {
 	kind: AppErrorKind
@@ -32,8 +32,8 @@ const AUTH_ERRORS: Record<string, MappedError> = {
 
 const POSTGREST_ERRORS: Record<string, MappedError> = {
 	'42501': { kind: 'authorization', userMessage: copy.errors.forbidden },
-	// Stale pagination cursor (ADR-030): expected after a server change; lists restart silently.
-	EL100: { kind: 'validation', userMessage: copy.errors.listChanged },
+	// Expected after a server change; lists restart silently.
+	[INVALID_CURSOR_CODE]: { kind: 'validation', userMessage: copy.errors.listChanged },
 	EL001: { kind: 'validation', userMessage: copy.errors.priceChanged },
 	EL002: { kind: 'validation', userMessage: copy.errors.outOfStock },
 	EL003: { kind: 'validation', userMessage: copy.errors.quantityLimit },

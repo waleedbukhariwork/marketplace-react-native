@@ -9,9 +9,9 @@ import {
 import { useEffect, useEffectEvent, useMemo } from 'react'
 
 import { appConfig } from '@/config/app'
-import { toAppError } from '@/lib/errors'
+import { INVALID_CURSOR_CODE, toAppError } from '@/lib/errors'
 
-import { INVALID_CURSOR_CODE, type Page, type PageCursor, type PageRequest } from './page'
+import type { Page, PageCursor, PageRequest } from './page'
 import { useRefresh } from './useRefresh'
 
 /** `loading` includes waiting for connectivity; `ready` means at least one page, maybe empty. */
