@@ -2,6 +2,7 @@ import {
 	orderCountsRowSchema,
 	orderDetailRowSchema,
 	orderPageSchema,
+	parseStatusGroupParam,
 	toOrderDetail,
 	toOrderSummary,
 } from '../orderSchemas'
@@ -108,5 +109,19 @@ describe('order schemas', () => {
 		expect(
 			orderCountsRowSchema.safeParse({ processing: 1, on_the_way: 0, delivered: 2 }).success,
 		).toBe(false)
+	})
+})
+
+describe('parseStatusGroupParam', () => {
+	it('accepts each status group', () => {
+		for (const group of ['processing', 'on_the_way', 'delivered', 'cancelled'] as const) {
+			expect(parseStatusGroupParam(group)).toBe(group)
+		}
+	})
+
+	it('shows every order for a missing, unknown or repeated param', () => {
+		expect(parseStatusGroupParam(undefined)).toBeNull()
+		expect(parseStatusGroupParam('shipped')).toBeNull()
+		expect(parseStatusGroupParam(['processing', 'delivered'])).toBeNull()
 	})
 })

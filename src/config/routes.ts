@@ -42,6 +42,11 @@ export const hrefs = {
 		params: { purpose },
 	}),
 	editAddress: (id: string): Href => ({ pathname: '/shop/addresses/[id]', params: { id } }),
+	/** Order history filtered to one status group; the screen treats an unknown group as all. */
+	orders: (statusGroup?: string): Href =>
+		statusGroup
+			? { pathname: routes.shopOrders, params: { status: statusGroup } }
+			: routes.shopOrders,
 	order: (id: string): Href => ({ pathname: '/shop/orders/[id]', params: { id } }),
 	/** The confirmation for a placed checkout (its id, not an order number). */
 	orderPlaced: (checkoutId: string): Href => ({

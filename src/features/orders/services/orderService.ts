@@ -45,3 +45,18 @@ export async function getOrder(orderId: string, signal: AbortSignal): Promise<Or
 export async function getOrderCounts(signal: AbortSignal): Promise<OrderCounts> {
 	return unwrapAs(await supabase.rpc('order_counts').abortSignal(signal), orderCountsRowSchema)
 }
+
+/** The newest order still being prepared or on its way; null when there is none. */
+export async function getLatestActiveOrder(signal: AbortSignal): Promise<OrderSummary | null> {
+	const [onTheWay, processing] = await Promise.all(
+		(['on_the_way', 'processing'] as const).map((group) =>
+			listOrders(group, { cursor: null, limit: 1, signal }),
+		),
+	)
+	const newest = [onTheWay?.items[0], processing?.items[0]].filter((order) => order !== undefined)
+	// `placedOn` is a day: on a tie, the order already on its way wins.
+	return newest.reduce<OrderSummary | null>(
+		(latest, order) => (latest === null || order.placedOn > latest.placedOn ? order : latest),
+		null,
+	)
+}

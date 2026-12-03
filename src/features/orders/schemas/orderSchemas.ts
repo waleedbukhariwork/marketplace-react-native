@@ -23,6 +23,12 @@ const orderStatusSchema = z.enum(Constants.public.Enums.order_status)
 const statusGroupSchema = z.enum(ORDER_STATUS_GROUPS)
 const isoDateSchema = z.iso.date()
 
+/** The `status` route param of the order history; anything else shows every order. */
+export function parseStatusGroupParam(value: unknown): OrderStatusGroup | null {
+	const parsed = statusGroupSchema.safeParse(value)
+	return parsed.success ? parsed.data : null
+}
+
 // Snapshots keep only the storage key, so thumbnails are drawn square.
 const SNAPSHOT_ASPECT_RATIO = 1
 const snapshotSources = (key: string | null, imageUrl: ImageUrlBuilder) =>

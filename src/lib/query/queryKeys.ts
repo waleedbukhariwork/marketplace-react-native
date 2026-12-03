@@ -29,6 +29,7 @@ export const queryKeys = {
 		list: (userId: string, group: string | null) => ['orders', userId, 'list', group] as const,
 		detail: (userId: string, orderId: string) => ['orders', userId, 'detail', orderId] as const,
 		counts: (userId: string) => ['orders', userId, 'counts'] as const,
+		latestActive: (userId: string) => ['orders', userId, 'latest-active'] as const,
 	},
 	wishlist: {
 		ids: (userId: string) => ['wishlist', 'ids', userId] as const,

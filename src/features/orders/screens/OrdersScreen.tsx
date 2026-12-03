@@ -1,5 +1,4 @@
-import { Stack, router } from 'expo-router'
-import { useState } from 'react'
+import { Stack, router, useLocalSearchParams } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -12,16 +11,21 @@ import { layout, spacing, useThemedStyles, type Theme } from '@/theme'
 import { groupLabel } from '../components/orderLabels'
 import { OrderRow } from '../components/OrderRow'
 import { useOrderCounts, useOrdersPage } from '../hooks/useOrders'
-import { ORDER_STATUS_GROUPS } from '../schemas/orderSchemas'
+import { ORDER_STATUS_GROUPS, parseStatusGroupParam } from '../schemas/orderSchemas'
 import type { OrderCounts, OrderStatusGroup } from '../types'
 
 const t = copy.orders
 const SKELETON_ROWS = 4
 
+// In the URL, so a link (the Account tab's shortcuts) can open one group.
+const selectGroup = (group: OrderStatusGroup | null) =>
+	router.setParams({ status: group ?? undefined })
+
 /** Account-only (guarded in the shop layout); `list_orders` returns the caller's orders only. */
 export function OrdersScreen() {
 	const styles = useThemedStyles(createStyles)
-	const [group, setGroup] = useState<OrderStatusGroup | null>(null)
+	const { status } = useLocalSearchParams<{ status?: string }>()
+	const group = parseStatusGroupParam(status)
 	const orders = useOrdersPage(group)
 	const counts = useOrderCounts()
 	const empty = t.empty[group ?? 'all']
@@ -32,7 +36,7 @@ export function OrdersScreen() {
 			<PaginatedList
 				query={orders}
 				errorTitle={t.loadFailedTitle}
-				header={<GroupFilter selected={group} counts={counts.data} onSelect={setGroup} />}
+				header={<GroupFilter selected={group} counts={counts.data} onSelect={selectGroup} />}
 				skeleton={<RowSkeletons count={SKELETON_ROWS} />}
 				empty={{
 					icon: { ios: 'shippingbox', android: 'inventory_2', web: 'inventory_2' },

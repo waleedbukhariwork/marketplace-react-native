@@ -2,7 +2,7 @@ import { INVALID_RESPONSE_CODE } from '@/lib/errors'
 import type { PageCursor } from '@/lib/query/page'
 import { supabase } from '@/test-utils/supabaseMock'
 
-import { getOrder, getOrderCounts, listOrders } from '../orderService'
+import { getLatestActiveOrder, getOrder, getOrderCounts, listOrders } from '../orderService'
 
 jest.mock('@/lib/supabase/client', () => jest.requireActual('@/test-utils/supabaseMock'))
 
@@ -74,5 +74,67 @@ describe('orderService', () => {
 	it('fails with one typed error when the server sends an unexpected shape', async () => {
 		mockRpc({ data: { processing: 'many' }, error: null })
 		await expect(getOrderCounts(signal)).rejects.toMatchObject({ code: INVALID_RESPONSE_CODE })
+	})
+
+	it('finds the newest order still in progress, preferring one on its way on the same day', async () => {
+		const page = (overrides: Partial<typeof row>) => ({
+			data: { items: [{ ...row, ...overrides }], next_cursor: null },
+			error: null,
+		})
+		const onTheWay = {
+			id: '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e',
+			status: 'shipped',
+			status_group: 'on_the_way',
+		}
+		const processing = { status: 'packed', status_group: 'processing' }
+		supabase.rpc.mockImplementation((_name: string, args: { p_status_group: string }) => ({
+			abortSignal: () =>
+				Promise.resolve(
+					args.p_status_group === 'on_the_way'
+						? page({ ...onTheWay, placed_on: '2026-12-01' })
+						: page({ ...processing, placed_on: '2026-12-01' }),
+				),
+		}))
+
+		await expect(getLatestActiveOrder(signal)).resolves.toMatchObject({ id: onTheWay.id })
+		expect(supabase.rpc).toHaveBeenCalledWith('list_orders', {
+			p_status_group: 'processing',
+			p_cursor: undefined,
+			p_limit: 1,
+		})
+	})
+
+	it('picks the later day across groups, and null when nothing is in progress', async () => {
+		supabase.rpc.mockImplementation((_name: string, args: { p_status_group: string }) => ({
+			abortSignal: () =>
+				Promise.resolve({
+					data: {
+						items:
+							args.p_status_group === 'processing'
+								? [
+										{
+											...row,
+											status: 'placed',
+											status_group: 'processing',
+											placed_on: '2026-12-02',
+										},
+									]
+								: [
+										{
+											...row,
+											id: '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e',
+											status: 'shipped',
+											status_group: 'on_the_way',
+										},
+									],
+						next_cursor: null,
+					},
+					error: null,
+				}),
+		}))
+		await expect(getLatestActiveOrder(signal)).resolves.toMatchObject({ id: row.id })
+
+		mockRpc({ data: { items: [], next_cursor: null }, error: null })
+		await expect(getLatestActiveOrder(signal)).resolves.toBeNull()
 	})
 })

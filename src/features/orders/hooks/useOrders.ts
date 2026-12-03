@@ -7,7 +7,12 @@ import { queryKeys } from '@/lib/query/queryKeys'
 import { usePaginatedQuery } from '@/lib/query/usePaginatedQuery'
 import { useRefetchOnFocus } from '@/lib/query/useRefetchOnFocus'
 
-import { getOrder, getOrderCounts, listOrders } from '../services/orderService'
+import {
+	getLatestActiveOrder,
+	getOrder,
+	getOrderCounts,
+	listOrders,
+} from '../services/orderService'
 import type { OrderStatusGroup, OrderSummary } from '../types'
 
 const orderKey = (order: OrderSummary) => order.id
@@ -40,10 +45,30 @@ export function useOrder(orderId: string | null) {
 
 export function useOrderCounts() {
 	const userId = useCustomerId()
+	const enabled = userId !== null
+	const queryKey = queryKeys.orders.counts(userId ?? '')
+	useRefetchOnFocus(queryKey, { enabled })
 	return useQuery({
-		queryKey: queryKeys.orders.counts(userId ?? ''),
+		queryKey,
 		queryFn: ({ signal }) => getOrderCounts(signal),
 		staleTime: appConfig.orders.staleTimeMs,
-		enabled: userId !== null,
+		enabled,
 	})
+}
+
+/** The newest order still in progress, or null; asked for only while the counts show one. */
+export function useLatestActiveOrder(): OrderSummary | null {
+	const userId = useCustomerId()
+	const { data: counts } = useOrderCounts()
+	const active = counts !== undefined && counts.processing + counts.on_the_way > 0
+	const enabled = userId !== null && active
+	const queryKey = queryKeys.orders.latestActive(userId ?? '')
+	useRefetchOnFocus(queryKey, { enabled })
+	const { data } = useQuery({
+		queryKey,
+		queryFn: ({ signal }) => getLatestActiveOrder(signal),
+		staleTime: appConfig.orders.staleTimeMs,
+		enabled,
+	})
+	return active ? (data ?? null) : null
 }

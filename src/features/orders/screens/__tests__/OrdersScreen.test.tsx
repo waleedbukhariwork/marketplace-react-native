@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { router } from 'expo-router'
+import { fireEvent, screen } from '@testing-library/react-native'
+import { router, useLocalSearchParams } from 'expo-router'
 
 import { hrefs } from '@/config/routes'
 import { getOrderCounts, listOrders } from '@/features/orders/services/orderService'
@@ -11,8 +11,9 @@ import { OrdersScreen } from '../OrdersScreen'
 
 jest.mock('expo-router', () => ({
 	Stack: { Screen: () => null },
-	router: { push: jest.fn(), navigate: jest.fn() },
+	router: { push: jest.fn(), navigate: jest.fn(), setParams: jest.fn() },
 	useFocusEffect: jest.fn(),
+	useLocalSearchParams: jest.fn(() => ({})),
 }))
 jest.mock('@/features/auth/hooks/useCustomerId', () => ({ useCustomerId: () => 'user-1' }))
 jest.mock('@/features/orders/services/orderService', () => ({
@@ -47,7 +48,10 @@ beforeEach(() => {
 	})
 })
 
-afterEach(() => jest.clearAllMocks())
+afterEach(() => {
+	jest.clearAllMocks()
+	jest.mocked(useLocalSearchParams).mockReturnValue({})
+})
 
 describe('OrdersScreen', () => {
 	it('lists the buyer’s orders and opens one', async () => {
@@ -60,29 +64,47 @@ describe('OrdersScreen', () => {
 		expect(router.push).toHaveBeenCalledWith(hrefs.order(order.id))
 	})
 
-	it('asks for the chosen group and shows its counts', async () => {
+	it('shows the counts and puts the chosen group in the URL', async () => {
 		jest.mocked(listOrders).mockResolvedValue({ items: [order], nextCursor: null })
 		await renderWithQueryClient(<OrdersScreen />)
 
 		const onTheWay = formatMessage(t.groupWithCount, { label: t.groups.on_the_way, count: '1' })
 		await fireEvent.press(await screen.findByRole('radio', { name: onTheWay }))
+		expect(router.setParams).toHaveBeenCalledWith({ status: 'on_the_way' })
 
-		await waitFor(() =>
-			expect(listOrders).toHaveBeenCalledWith(
-				'on_the_way',
-				expect.objectContaining({ cursor: null }),
-			),
-		)
+		await fireEvent.press(screen.getByRole('radio', { name: t.all }))
+		expect(router.setParams).toHaveBeenLastCalledWith({ status: undefined })
 		expect(listOrders).toHaveBeenCalledWith(null, expect.anything())
-		expect(screen.getByRole('radio', { name: onTheWay })).toBeChecked()
+	})
+
+	it('lists the group named in the URL', async () => {
+		jest.mocked(useLocalSearchParams).mockReturnValue({ status: 'on_the_way' })
+		jest.mocked(listOrders).mockResolvedValue({ items: [order], nextCursor: null })
+		await renderWithQueryClient(<OrdersScreen />)
+
+		const onTheWay = formatMessage(t.groupWithCount, { label: t.groups.on_the_way, count: '1' })
+		expect(await screen.findByRole('radio', { name: onTheWay })).toBeChecked()
+		expect(listOrders).toHaveBeenCalledWith('on_the_way', expect.objectContaining({ cursor: null }))
+		expect(listOrders).not.toHaveBeenCalledWith(null, expect.anything())
+	})
+
+	it('shows every order for an unknown group in the URL', async () => {
+		jest.mocked(useLocalSearchParams).mockReturnValue({ status: 'lost' })
+		jest.mocked(listOrders).mockResolvedValue({ items: [order], nextCursor: null })
+		await renderWithQueryClient(<OrdersScreen />)
+
+		expect(await screen.findByRole('radio', { name: t.all })).toBeChecked()
+		expect(listOrders).toHaveBeenCalledWith(null, expect.anything())
 	})
 
 	it('explains an empty group', async () => {
 		jest.mocked(listOrders).mockResolvedValue({ items: [], nextCursor: null })
 		await renderWithQueryClient(<OrdersScreen />)
 		expect(await screen.findByText(t.empty.all.title)).toBeOnTheScreen()
+		await screen.unmount()
 
-		await fireEvent.press(screen.getByRole('radio', { name: /^Cancelled & returns/ }))
+		jest.mocked(useLocalSearchParams).mockReturnValue({ status: 'cancelled' })
+		await renderWithQueryClient(<OrdersScreen />)
 
 		expect(await screen.findByText(t.empty.cancelled.title)).toBeOnTheScreen()
 		expect(screen.queryByRole('button', { name: t.startShopping })).toBeNull()
