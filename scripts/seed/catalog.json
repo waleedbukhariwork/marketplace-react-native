@@ -1,5 +1,5 @@
 {
-  "$comment": "Local development catalog. Prices are illustrative PKR in whole rupees. Real brand and model names, no real seller names. Expanded by build-catalog.mjs. Delivery zones and cities: fee and free-delivery threshold in whole rupees, days are business days; COD availability is illustrative.",
+  "$comment": "Demo catalog for local and staging databases, never production. Real brand and model names, fictional sellers. Prices are whole PKR, the official or typical new price checked in December 2026 on PriceOye, WhatMobile, Mega.pk, qeemat.com.pk and Japan Electronics (appliances: mid-2026 listings, off-season); stores vary them a few per cent. Some specs and colours of models launched in 2026 come from a single retailer listing. Expanded by build-catalog.mjs. Delivery zones: fee and free-delivery threshold in whole rupees, business days in line with TCS and Leopards (1-3 days between major cities); COD availability is illustrative.",
   "deliveryZones": [
     { "key": "major", "fee": 199, "freeOver": 5000, "minDays": 2, "maxDays": 4 },
     { "key": "standard", "fee": 299, "freeOver": 5000, "minDays": 4, "maxDays": 7 }
@@ -53,50 +53,64 @@
       "slug": "clifton-tech-store",
       "name": "Clifton Tech Store",
       "city": "Karachi",
-      "status": "active"
+      "status": "active",
+      "description": "Phones, laptops and accessories from our Clifton shop in Karachi. Official warranty on new stock; refurbished units are tested before dispatch."
     },
-    { "slug": "gulberg-gadgets", "name": "Gulberg Gadgets", "city": "Lahore", "status": "active" },
+    {
+      "slug": "gulberg-gadgets",
+      "name": "Gulberg Gadgets",
+      "city": "Lahore",
+      "status": "active",
+      "description": "Smartphones, tablets and audio in Gulberg, Lahore. Same-week dispatch across Punjab and nationwide delivery by courier."
+    },
     {
       "slug": "blue-area-electronics",
       "name": "Blue Area Electronics",
       "city": "Islamabad",
-      "status": "active"
+      "status": "active",
+      "description": "Laptops, monitors and home appliances in Blue Area, Islamabad. Brand warranty on all new products."
     },
     {
       "slug": "saddar-mobile-hub",
       "name": "Saddar Mobile Hub",
       "city": "Rawalpindi",
-      "status": "active"
+      "status": "active",
+      "description": "Mobile phones and accessories in Saddar, Rawalpindi. PTA status shown on every listing."
     },
     {
       "slug": "qissa-khwani-digital",
       "name": "Qissa Khwani Digital",
       "city": "Peshawar",
-      "status": "active"
+      "status": "active",
+      "description": "Phones, wearables and chargers from Peshawar. Cash on delivery across Khyber Pakhtunkhwa."
     },
     {
       "slug": "clock-tower-electronics",
       "name": "Clock Tower Electronics",
       "city": "Faisalabad",
-      "status": "active"
+      "status": "active",
+      "description": "Electronics and home appliances near the Clock Tower in Faisalabad. Installation can be arranged for air conditioners."
     },
     {
       "slug": "multan-home-appliances",
       "name": "Multan Home Appliances",
       "city": "Multan",
-      "status": "active"
+      "status": "active",
+      "description": "Air conditioners, refrigerators, washing machines and TVs in Multan. Brand warranty and delivery to your door."
     },
     {
       "slug": "hyderabad-gadget-house",
       "name": "Hyderabad Gadget House",
       "city": "Hyderabad",
-      "status": "active"
+      "status": "active",
+      "description": "Phones, audio and gaming in Hyderabad, Sindh. Genuine products with warranty."
     },
     {
       "slug": "quetta-tech-point",
       "name": "Quetta Tech Point",
       "city": "Quetta",
-      "status": "pending"
+      "status": "pending",
+      "description": "Phones and accessories in Quetta. Store under review."
     }
   ],
   "brands": [
@@ -109,6 +123,7 @@
     ["oppo", "OPPO"],
     ["realme", "realme"],
     ["nokia", "Nokia"],
+    ["hmd", "HMD"],
     ["itel", "itel"],
     ["lenovo", "Lenovo"],
     ["hp", "HP"],
@@ -351,54 +366,51 @@
     "smartphones": [
       {
         "b": "samsung",
-        "n": "Galaxy A56 5G",
-        "p": 114999,
+        "n": "Galaxy A57 5G",
+        "p": 174999,
         "mem": [
-          [8, 128, 0],
-          [8, 256, 10000],
-          [12, 256, 20000]
+          [8, 256, 0],
+          [12, 256, 20000],
+          [12, 512, 60000]
         ],
-        "c": ["Awesome Graphite", "Awesome Light Gray", "Awesome Pink"],
+        "c": ["Awesome Navy", "Awesome Gray", "Awesome Icyblue", "Awesome Lilac"],
         "s": {
-          "processor": "Exynos 1580",
+          "processor": "Exynos 1680",
           "display_in": 6.7,
           "refresh_hz": 120,
           "battery_mah": 5000,
           "charging_w": 45,
           "main_camera_mp": 50,
           "network_5g": true,
-          "os": "Android 15"
+          "os": "Android 16"
         }
       },
       {
         "b": "samsung",
-        "n": "Galaxy A36 5G",
-        "p": 89999,
-        "mem": [
-          [8, 128, 0],
-          [8, 256, 10000]
-        ],
-        "c": ["Awesome Black", "Awesome Lavender"],
+        "n": "Galaxy A37 5G",
+        "p": 154999,
+        "mem": [[8, 256, 0]],
+        "c": ["Awesome Charcoal", "Awesome Graygreen", "Awesome Lavender", "Awesome White"],
         "s": {
-          "processor": "Snapdragon 6 Gen 3",
+          "processor": "Exynos 1480",
           "display_in": 6.7,
           "refresh_hz": 120,
           "battery_mah": 5000,
           "charging_w": 45,
           "main_camera_mp": 50,
           "network_5g": true,
-          "os": "Android 15"
+          "os": "Android 16"
         }
       },
       {
         "b": "samsung",
-        "n": "Galaxy A16",
-        "p": 44999,
+        "n": "Galaxy A17",
+        "p": 76999,
         "mem": [
-          [4, 128, 0],
-          [6, 128, 5000]
+          [6, 128, 0],
+          [8, 256, 8000]
         ],
-        "c": ["Black", "Light Green"],
+        "c": ["Black", "Gray", "Light Blue"],
         "s": {
           "processor": "Helio G99",
           "display_in": 6.7,
@@ -407,38 +419,79 @@
           "charging_w": 25,
           "main_camera_mp": 50,
           "network_5g": false,
-          "os": "Android 14"
+          "os": "Android 15"
         }
       },
       {
         "b": "samsung",
-        "n": "Galaxy S25 Ultra",
-        "p": 419999,
+        "n": "Galaxy S26 Ultra",
+        "p": 449999,
         "mem": [
           [12, 256, 0],
-          [12, 512, 40000]
+          [12, 512, 70000]
         ],
-        "c": ["Titanium Silverblue", "Titanium Black"],
+        "c": ["Cobalt Violet", "Sky Blue", "Black", "White"],
         "s": {
-          "processor": "Snapdragon 8 Elite",
+          "processor": "Snapdragon 8 Elite Gen 5 for Galaxy",
           "display_in": 6.9,
           "refresh_hz": 120,
           "battery_mah": 5000,
-          "charging_w": 45,
+          "charging_w": 60,
           "main_camera_mp": 200,
           "network_5g": true,
-          "os": "Android 15"
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "apple",
+        "n": "iPhone 17",
+        "p": 398999,
+        "mem": [
+          [8, 256, 0],
+          [8, 512, 83500]
+        ],
+        "c": ["Black", "White", "Mist Blue", "Sage", "Lavender"],
+        "s": {
+          "processor": "A19",
+          "display_in": 6.3,
+          "refresh_hz": 120,
+          "battery_mah": 3692,
+          "charging_w": 40,
+          "main_camera_mp": 48,
+          "network_5g": true,
+          "os": "iOS 26"
+        }
+      },
+      {
+        "b": "apple",
+        "n": "iPhone 17 Pro Max",
+        "p": 564999,
+        "mem": [
+          [12, 256, 0],
+          [12, 512, 83500],
+          [12, 1024, 167000]
+        ],
+        "c": ["Silver", "Cosmic Orange", "Deep Blue"],
+        "s": {
+          "processor": "A19 Pro",
+          "display_in": 6.9,
+          "refresh_hz": 120,
+          "battery_mah": 4823,
+          "charging_w": 40,
+          "main_camera_mp": 48,
+          "network_5g": true,
+          "os": "iOS 26"
         }
       },
       {
         "b": "apple",
         "n": "iPhone 16",
-        "p": 329999,
+        "p": 322999,
         "mem": [
           [8, 128, 0],
-          [8, 256, 35000]
+          [8, 256, 38000]
         ],
-        "c": ["Black", "Ultramarine", "White"],
+        "c": ["Black", "White", "Pink", "Teal", "Ultramarine"],
         "s": {
           "processor": "A18",
           "display_in": 6.1,
@@ -451,402 +504,341 @@
         }
       },
       {
-        "b": "apple",
-        "n": "iPhone 16 Pro Max",
-        "p": 529999,
-        "mem": [
-          [8, 256, 0],
-          [8, 512, 60000]
-        ],
-        "c": ["Desert Titanium", "Natural Titanium"],
-        "s": {
-          "processor": "A18 Pro",
-          "display_in": 6.9,
-          "refresh_hz": 120,
-          "battery_mah": 4685,
-          "charging_w": 30,
-          "main_camera_mp": 48,
-          "network_5g": true,
-          "os": "iOS 18"
-        }
-      },
-      {
-        "b": "apple",
-        "n": "iPhone 15",
-        "p": 269999,
-        "mem": [
-          [6, 128, 0],
-          [6, 256, 30000]
-        ],
-        "c": ["Black", "Blue"],
-        "s": {
-          "processor": "A16 Bionic",
-          "display_in": 6.1,
-          "refresh_hz": 60,
-          "battery_mah": 3349,
-          "charging_w": 20,
-          "main_camera_mp": 48,
-          "network_5g": true,
-          "os": "iOS 17"
-        }
-      },
-      {
         "b": "xiaomi",
-        "n": "Redmi Note 14",
-        "p": 54999,
+        "n": "Redmi Note 15",
+        "p": 75999,
         "mem": [
-          [6, 128, 0],
-          [8, 256, 6000]
+          [8, 128, 0],
+          [8, 256, 5000]
         ],
-        "c": ["Midnight Black", "Mist Purple"],
+        "c": ["Midnight Black", "Glacier Blue", "Forest Green"],
         "s": {
-          "processor": "Helio G99-Ultra",
-          "display_in": 6.67,
+          "processor": "Helio G100-Ultra",
+          "display_in": 6.77,
           "refresh_hz": 120,
-          "battery_mah": 5500,
+          "battery_mah": 6000,
           "charging_w": 33,
           "main_camera_mp": 108,
           "network_5g": false,
-          "os": "Android 14"
+          "os": "Android 15"
         }
       },
       {
         "b": "xiaomi",
-        "n": "Redmi Note 14 Pro",
-        "p": 79999,
+        "n": "Redmi Note 15 Pro",
+        "p": 100999,
         "mem": [
           [8, 256, 0],
-          [12, 512, 15000]
+          [12, 512, 14000]
         ],
-        "c": ["Midnight Black", "Ocean Blue"],
+        "c": ["Midnight Black", "Glacier Blue", "Titanium"],
         "s": {
-          "processor": "Helio G100-Ultra",
-          "display_in": 6.67,
+          "processor": "Helio G200-Ultra",
+          "display_in": 6.77,
           "refresh_hz": 120,
-          "battery_mah": 5500,
+          "battery_mah": 6500,
           "charging_w": 45,
           "main_camera_mp": 200,
           "network_5g": false,
-          "os": "Android 14"
+          "os": "Android 15"
         }
       },
       {
         "b": "xiaomi",
-        "n": "Redmi 14C",
-        "p": 32999,
+        "n": "Redmi 15C",
+        "p": 46999,
         "mem": [
           [4, 128, 0],
           [6, 128, 3000]
         ],
-        "c": ["Midnight Black", "Sage Green"],
+        "c": ["Moonlight Blue", "Midnight Black", "Mint Green", "Twilight Orange"],
         "s": {
           "processor": "Helio G81-Ultra",
-          "display_in": 6.88,
+          "display_in": 6.9,
           "refresh_hz": 120,
-          "battery_mah": 5160,
-          "charging_w": 18,
+          "battery_mah": 6000,
+          "charging_w": 33,
           "main_camera_mp": 50,
           "network_5g": false,
-          "os": "Android 14"
+          "os": "Android 15"
         }
       },
       {
         "b": "xiaomi",
-        "n": "Xiaomi 14T",
-        "p": 159999,
-        "mem": [
-          [12, 256, 0],
-          [12, 512, 15000]
-        ],
-        "c": ["Titan Black", "Titan Blue"],
+        "n": "Xiaomi 17T",
+        "p": 239999,
+        "mem": [[12, 512, 0]],
+        "c": ["Black", "Opal White", "Violet", "Blue"],
         "s": {
-          "processor": "Dimensity 8300-Ultra",
-          "display_in": 6.67,
-          "refresh_hz": 144,
-          "battery_mah": 5000,
+          "processor": "Dimensity 8500-Ultra",
+          "display_in": 6.59,
+          "refresh_hz": 120,
+          "battery_mah": 6500,
           "charging_w": 67,
           "main_camera_mp": 50,
           "network_5g": true,
-          "os": "Android 14"
+          "os": "Android 16"
         }
       },
       {
         "b": "infinix",
-        "n": "Hot 50",
-        "p": 37999,
-        "mem": [
-          [8, 128, 0],
-          [8, 256, 4000]
-        ],
-        "c": ["Sleek Black", "Dreamy Purple"],
+        "n": "Hot 70",
+        "p": 64999,
+        "mem": [[6, 128, 0]],
+        "c": ["Silver Dancer", "Night Pulse", "Dive Blue", "Quiet Violet", "Thermo Orange"],
         "s": {
-          "processor": "Helio G100",
+          "processor": "Helio G100 Ultimate",
           "display_in": 6.78,
           "refresh_hz": 120,
-          "battery_mah": 5000,
-          "charging_w": 33,
+          "battery_mah": 6000,
+          "charging_w": 45,
           "main_camera_mp": 50,
           "network_5g": false,
-          "os": "Android 14"
+          "os": "Android 16"
         }
       },
       {
         "b": "infinix",
-        "n": "Note 40 Pro",
-        "p": 69999,
+        "n": "Note 60 Pro",
+        "p": 140999,
         "mem": [[8, 256, 0]],
-        "c": ["Vintage Green", "Racing Grey"],
+        "c": ["Ocean Blue", "Solar Orange", "Titanium Mist", "Torino Black"],
         "s": {
-          "processor": "Helio G99 Ultimate",
+          "processor": "Snapdragon 7s Gen 4",
           "display_in": 6.78,
-          "refresh_hz": 120,
-          "battery_mah": 5000,
-          "charging_w": 45,
-          "main_camera_mp": 108,
-          "network_5g": false,
-          "os": "Android 14"
+          "refresh_hz": 144,
+          "battery_mah": 6500,
+          "charging_w": 90,
+          "main_camera_mp": 50,
+          "network_5g": true,
+          "os": "Android 16"
         }
       },
       {
         "b": "infinix",
-        "n": "Smart 9",
-        "p": 23999,
+        "n": "Smart 20",
+        "p": 37999,
         "mem": [
           [4, 64, 0],
-          [4, 128, 2000]
+          [4, 128, 7000]
         ],
-        "c": ["Metallic Black", "Mint Green"],
+        "c": ["Shadow Black", "Cloudline Blue", "Polaris Titanium", "Sunlike Orange"],
         "s": {
-          "processor": "Helio G81",
-          "display_in": 6.7,
-          "refresh_hz": 90,
-          "battery_mah": 5000,
+          "processor": "Helio G81 Ultimate",
+          "display_in": 6.78,
+          "refresh_hz": 120,
+          "battery_mah": 5200,
           "charging_w": 15,
+          "main_camera_mp": 8,
+          "network_5g": false,
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "infinix",
+        "n": "GT 50 Pro",
+        "p": 189999,
+        "mem": [[12, 256, 0]],
+        "c": ["Red Blaze", "Black Abyss", "Silver Glacier"],
+        "s": {
+          "processor": "Dimensity 8400 Ultimate",
+          "display_in": 6.78,
+          "refresh_hz": 144,
+          "battery_mah": 6500,
+          "charging_w": 45,
+          "main_camera_mp": 50,
+          "network_5g": true,
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "tecno",
+        "n": "Spark 50 Pro",
+        "p": 74999,
+        "mem": [[8, 128, 0]],
+        "c": ["Ink Black", "Titanium Grey", "Midnight Blue", "Dynamic Orange", "Cloud White"],
+        "s": {
+          "processor": "Helio G100 Ultimate",
+          "display_in": 6.78,
+          "refresh_hz": 120,
+          "battery_mah": 6000,
+          "charging_w": 60,
+          "main_camera_mp": 50,
+          "network_5g": false,
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "tecno",
+        "n": "Camon 50",
+        "p": 99999,
+        "mem": [[8, 256, 0]],
+        "c": ["Moonshadow Black", "Malachite Green", "Nebula Titanium"],
+        "s": {
+          "processor": "Helio G200 Ultimate",
+          "display_in": 6.78,
+          "refresh_hz": 144,
+          "battery_mah": 6150,
+          "charging_w": 45,
+          "main_camera_mp": 50,
+          "network_5g": false,
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "tecno",
+        "n": "Pova Curve 2 5G",
+        "p": 99999,
+        "mem": [[8, 256, 0]],
+        "c": ["Melting Silver", "Mystic Purple", "Storm Titanium"],
+        "s": {
+          "processor": "Dimensity 7100",
+          "display_in": 6.78,
+          "refresh_hz": 144,
+          "battery_mah": 8000,
+          "charging_w": 45,
+          "main_camera_mp": 50,
+          "network_5g": true,
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "vivo",
+        "n": "Y31d",
+        "p": 82999,
+        "mem": [[6, 128, 0]],
+        "c": ["Glow White", "Starlight Gray"],
+        "s": {
+          "processor": "Snapdragon 6s 4G Gen 2",
+          "display_in": 6.75,
+          "refresh_hz": 120,
+          "battery_mah": 7200,
+          "charging_w": 44,
+          "main_camera_mp": 50,
+          "network_5g": false,
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "vivo",
+        "n": "V80 Lite 5G",
+        "p": 124999,
+        "mem": [
+          [8, 128, 0],
+          [8, 256, 25000]
+        ],
+        "c": ["Sapphire Blue", "Silk White"],
+        "s": {
+          "processor": "Dimensity 7360 Turbo",
+          "display_in": 6.83,
+          "refresh_hz": 120,
+          "battery_mah": 7050,
+          "charging_w": 45,
+          "main_camera_mp": 50,
+          "network_5g": true,
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "oppo",
+        "n": "A6c",
+        "p": 46999,
+        "mem": [[4, 64, 0]],
+        "c": ["Stone Brown", "Feather Purple", "Feather White"],
+        "s": {
+          "processor": "Unisoc T7250",
+          "display_in": 6.75,
+          "refresh_hz": 120,
+          "battery_mah": 7000,
+          "charging_w": 15,
+          "main_camera_mp": 13,
+          "network_5g": false,
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "oppo",
+        "n": "Reno 15 F",
+        "p": 134999,
+        "mem": [[8, 256, 0]],
+        "c": ["Twilight Blue", "Aurora Blue"],
+        "s": {
+          "processor": "Snapdragon 6 Gen 1",
+          "display_in": 6.57,
+          "refresh_hz": 120,
+          "battery_mah": 7000,
+          "charging_w": 80,
+          "main_camera_mp": 50,
+          "network_5g": true,
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "realme",
+        "n": "C100i",
+        "p": 44999,
+        "mem": [[4, 64, 0]],
+        "c": ["Dawn Purple", "Dusk Gray"],
+        "s": {
+          "processor": "Unisoc T7250",
+          "display_in": 6.8,
+          "refresh_hz": 120,
+          "battery_mah": 7000,
+          "charging_w": 15,
+          "main_camera_mp": 8,
+          "network_5g": false,
+          "os": "Android 16"
+        }
+      },
+      {
+        "b": "realme",
+        "n": "Note 80",
+        "p": 42999,
+        "mem": [[4, 64, 0]],
+        "c": ["Glacier Blue", "Storm Black"],
+        "s": {
+          "processor": "Unisoc T7250",
+          "display_in": 6.74,
+          "refresh_hz": 90,
+          "battery_mah": 6300,
+          "charging_w": 15,
+          "main_camera_mp": 8,
+          "network_5g": false,
+          "os": "Android 15"
+        }
+      },
+      {
+        "b": "hmd",
+        "n": "Aura 2",
+        "p": 29999,
+        "mem": [[4, 256, 0]],
+        "c": ["Midnight Black", "Icy Blue"],
+        "s": {
+          "processor": "Unisoc SC9863A",
+          "display_in": 6.52,
+          "refresh_hz": 60,
+          "battery_mah": 5000,
+          "charging_w": 10,
           "main_camera_mp": 13,
           "network_5g": false,
           "os": "Android 14 Go"
         }
       },
       {
-        "b": "infinix",
-        "n": "Zero 40 5G",
-        "p": 109999,
-        "mem": [
-          [12, 256, 0],
-          [12, 512, 12000]
-        ],
-        "c": ["Moving Titanium", "Rock Black"],
+        "b": "itel",
+        "n": "Super 26 Ultra",
+        "p": 51999,
+        "mem": [[8, 256, 0]],
+        "c": ["Sapphire", "Black", "Blue"],
         "s": {
-          "processor": "Dimensity 8200 Ultimate",
+          "processor": "Unisoc T7300",
           "display_in": 6.78,
           "refresh_hz": 144,
-          "battery_mah": 5000,
-          "charging_w": 45,
-          "main_camera_mp": 108,
-          "network_5g": true,
-          "os": "Android 14"
-        }
-      },
-      {
-        "b": "tecno",
-        "n": "Spark 30 Pro",
-        "p": 44999,
-        "mem": [
-          [8, 128, 0],
-          [8, 256, 4000]
-        ],
-        "c": ["Obsidian Edge", "Arctic Glow"],
-        "s": {
-          "processor": "Helio G100",
-          "display_in": 6.78,
-          "refresh_hz": 120,
-          "battery_mah": 5000,
-          "charging_w": 33,
-          "main_camera_mp": 108,
-          "network_5g": false,
-          "os": "Android 14"
-        }
-      },
-      {
-        "b": "tecno",
-        "n": "Camon 30",
-        "p": 64999,
-        "mem": [[8, 256, 0]],
-        "c": ["Basaltic Dark", "Uyuni Salt White"],
-        "s": {
-          "processor": "Helio G99 Ultimate",
-          "display_in": 6.78,
-          "refresh_hz": 120,
-          "battery_mah": 5000,
-          "charging_w": 70,
-          "main_camera_mp": 50,
-          "network_5g": false,
-          "os": "Android 14"
-        }
-      },
-      {
-        "b": "tecno",
-        "n": "Pova 6 Pro 5G",
-        "p": 74999,
-        "mem": [[12, 256, 0]],
-        "c": ["Meteorite Grey", "Comet Green"],
-        "s": {
-          "processor": "Dimensity 6080",
-          "display_in": 6.78,
-          "refresh_hz": 120,
           "battery_mah": 6000,
-          "charging_w": 70,
-          "main_camera_mp": 108,
-          "network_5g": true,
-          "os": "Android 14"
-        }
-      },
-      {
-        "b": "vivo",
-        "n": "Y29",
-        "p": 49999,
-        "mem": [
-          [6, 128, 0],
-          [8, 256, 6000]
-        ],
-        "c": ["Titanium Gold", "Glacier Blue"],
-        "s": {
-          "processor": "Helio G85",
-          "display_in": 6.68,
-          "refresh_hz": 90,
-          "battery_mah": 6500,
-          "charging_w": 44,
-          "main_camera_mp": 50,
-          "network_5g": false,
-          "os": "Android 14"
-        }
-      },
-      {
-        "b": "vivo",
-        "n": "V40e",
-        "p": 99999,
-        "mem": [[8, 256, 0]],
-        "c": ["Mint Green", "Royal Bronze"],
-        "s": {
-          "processor": "Dimensity 7300",
-          "display_in": 6.77,
-          "refresh_hz": 120,
-          "battery_mah": 5500,
-          "charging_w": 80,
-          "main_camera_mp": 50,
-          "network_5g": true,
-          "os": "Android 14"
-        }
-      },
-      {
-        "b": "oppo",
-        "n": "A3x",
-        "p": 34999,
-        "mem": [
-          [4, 64, 0],
-          [4, 128, 3000]
-        ],
-        "c": ["Starry Purple", "Ocean Blue"],
-        "s": {
-          "processor": "Snapdragon 6s Gen 1",
-          "display_in": 6.67,
-          "refresh_hz": 90,
-          "battery_mah": 5100,
-          "charging_w": 45,
-          "main_camera_mp": 8,
-          "network_5g": false,
-          "os": "Android 14"
-        }
-      },
-      {
-        "b": "oppo",
-        "n": "Reno 12 F",
-        "p": 89999,
-        "mem": [[8, 256, 0]],
-        "c": ["Matte Grey", "Olive Green"],
-        "s": {
-          "processor": "Dimensity 6300",
-          "display_in": 6.67,
-          "refresh_hz": 120,
-          "battery_mah": 5000,
-          "charging_w": 45,
-          "main_camera_mp": 50,
-          "network_5g": true,
-          "os": "Android 14"
-        }
-      },
-      {
-        "b": "realme",
-        "n": "C75",
-        "p": 42999,
-        "mem": [
-          [8, 128, 0],
-          [8, 256, 5000]
-        ],
-        "c": ["Lightning Gold", "Storm Gray"],
-        "s": {
-          "processor": "Helio G92 Max",
-          "display_in": 6.72,
-          "refresh_hz": 90,
-          "battery_mah": 6000,
-          "charging_w": 45,
-          "main_camera_mp": 50,
-          "network_5g": false,
-          "os": "Android 14"
-        }
-      },
-      {
-        "b": "realme",
-        "n": "Note 60",
-        "p": 27999,
-        "mem": [
-          [4, 64, 0],
-          [4, 128, 2000]
-        ],
-        "c": ["Marble Black", "Voyage Blue"],
-        "s": {
-          "processor": "Unisoc T612",
-          "display_in": 6.74,
-          "refresh_hz": 90,
-          "battery_mah": 5000,
-          "charging_w": 10,
-          "main_camera_mp": 32,
-          "network_5g": false,
-          "os": "Android 14"
-        }
-      },
-      {
-        "b": "nokia",
-        "n": "C32",
-        "p": 26999,
-        "mem": [[4, 64, 0]],
-        "c": ["Charcoal", "Autumn Green"],
-        "s": {
-          "processor": "Unisoc SC9863A1",
-          "display_in": 6.5,
-          "refresh_hz": 60,
-          "battery_mah": 5000,
-          "charging_w": 10,
-          "main_camera_mp": 50,
-          "network_5g": false,
-          "os": "Android 13"
-        }
-      },
-      {
-        "b": "itel",
-        "n": "S25 Ultra",
-        "p": 39999,
-        "mem": [[8, 256, 0]],
-        "c": ["Titanium Gray", "Shadow Black"],
-        "s": {
-          "processor": "Unisoc T620",
-          "display_in": 6.78,
-          "refresh_hz": 120,
-          "battery_mah": 5000,
           "charging_w": 18,
           "main_camera_mp": 50,
           "network_5g": false,
-          "os": "Android 14"
+          "os": "Android 15"
         }
       }
     ],
@@ -856,53 +848,70 @@
         "n": "105 (2023)",
         "p": 4999,
         "c": ["Charcoal", "Cyan"],
-        "s": { "display_in": 1.8, "battery_mah": 1000, "network_5g": false }
+        "s": {
+          "display_in": 1.8,
+          "battery_mah": 1000,
+          "network_5g": false
+        }
       },
       {
         "b": "nokia",
         "n": "3210 4G",
-        "p": 13999,
+        "p": 12999,
         "c": ["Grunge Black", "Y2K Gold"],
-        "s": { "display_in": 2.4, "battery_mah": 1450, "main_camera_mp": 2, "network_5g": false }
+        "s": {
+          "display_in": 2.4,
+          "battery_mah": 1450,
+          "main_camera_mp": 2,
+          "network_5g": false
+        }
       },
       {
         "b": "itel",
         "n": "it5262",
         "p": 3999,
         "c": ["Black", "Blue"],
-        "s": { "display_in": 1.8, "battery_mah": 1000, "network_5g": false }
+        "s": {
+          "display_in": 1.8,
+          "battery_mah": 1000,
+          "network_5g": false
+        }
       },
       {
-        "b": "infinix",
-        "n": "Hot Feature F1",
-        "p": 5499,
-        "c": ["Black"],
-        "s": { "display_in": 2.4, "battery_mah": 1800, "network_5g": false }
+        "b": "nokia",
+        "n": "110 (2023)",
+        "p": 6899,
+        "c": ["Charcoal", "Cloudy Blue"],
+        "s": {
+          "display_in": 1.8,
+          "battery_mah": 1000,
+          "network_5g": false
+        }
       }
     ],
     "tablets": [
       {
         "b": "samsung",
-        "n": "Galaxy Tab A9+",
-        "p": 69999,
+        "n": "Galaxy Tab A11+",
+        "p": 79999,
         "mem": [
-          [4, 64, 0],
-          [8, 128, 12000]
+          [6, 128, 0],
+          [8, 256, 12000]
         ],
-        "c": ["Graphite", "Silver"],
+        "c": ["Gray", "Silver"],
         "s": {
-          "processor": "Snapdragon 695",
+          "processor": "Dimensity 7300",
           "display_in": 11,
           "refresh_hz": 90,
           "battery_mah": 7040,
-          "charging_w": 15,
-          "os": "Android 14"
+          "charging_w": 25,
+          "os": "Android 16"
         }
       },
       {
         "b": "samsung",
         "n": "Galaxy Tab S10 FE",
-        "p": 139999,
+        "p": 144999,
         "mem": [[8, 128, 0]],
         "c": ["Gray", "Blue"],
         "s": {
@@ -916,38 +925,38 @@
       },
       {
         "b": "apple",
-        "n": "iPad (10th generation)",
-        "p": 119999,
+        "n": "iPad (A16)",
+        "p": 139999,
         "mem": [
-          [4, 64, 0],
-          [4, 256, 35000]
+          [6, 128, 0],
+          [6, 256, 35000]
         ],
-        "c": ["Blue", "Silver"],
+        "c": ["Silver", "Blue", "Pink", "Yellow"],
         "s": {
-          "processor": "A14 Bionic",
-          "display_in": 10.9,
+          "processor": "A16",
+          "display_in": 11,
           "refresh_hz": 60,
           "battery_mah": 7606,
           "charging_w": 20,
-          "os": "iPadOS 18"
+          "os": "iPadOS 26"
         }
       },
       {
         "b": "xiaomi",
-        "n": "Redmi Pad SE",
-        "p": 49999,
+        "n": "Redmi Pad 2",
+        "p": 79999,
         "mem": [
-          [6, 128, 0],
+          [8, 128, 0],
           [8, 256, 8000]
         ],
-        "c": ["Graphite Gray", "Mint Green"],
+        "c": ["Graphite Gray", "Mint Green", "Lavender Purple"],
         "s": {
-          "processor": "Snapdragon 680",
+          "processor": "Helio G100-Ultra",
           "display_in": 11,
           "refresh_hz": 90,
-          "battery_mah": 8000,
-          "charging_w": 10,
-          "os": "Android 14"
+          "battery_mah": 9000,
+          "charging_w": 18,
+          "os": "Android 15"
         }
       },
       {
@@ -973,7 +982,7 @@
       {
         "b": "lenovo",
         "n": "IdeaPad Slim 3 (Core i5, 13th gen)",
-        "p": 174999,
+        "p": 179999,
         "mem": [
           [8, 512, 0],
           [16, 512, 15000]
@@ -985,38 +994,32 @@
           "display_in": 15.6,
           "refresh_hz": 60,
           "battery_hours": 8,
-          "os": "Windows 11 Home"
+          "os": "FreeDOS"
         }
       },
       {
         "b": "lenovo",
-        "n": "IdeaPad Slim 5 (Ryzen 7)",
-        "p": 229999,
-        "mem": [
-          [16, 512, 0],
-          [16, 1024, 20000]
-        ],
+        "n": "IdeaPad Slim 5 (Core Ultra 7)",
+        "p": 253999,
+        "mem": [[16, 512, 0]],
         "c": ["Cloud Grey"],
         "s": {
-          "processor": "AMD Ryzen 7 8845HS",
-          "gpu": "AMD Radeon 780M",
+          "processor": "Intel Core Ultra 7 155H",
+          "gpu": "Intel Arc",
           "display_in": 14,
           "refresh_hz": 60,
           "battery_hours": 10,
-          "os": "Windows 11 Home"
+          "os": "FreeDOS"
         }
       },
       {
         "b": "hp",
-        "n": "15 Laptop (Core i5, 12th gen)",
-        "p": 159999,
-        "mem": [
-          [8, 512, 0],
-          [16, 512, 14000]
-        ],
+        "n": "15 Laptop (Core i5, 13th gen)",
+        "p": 149999,
+        "mem": [[8, 512, 0]],
         "c": ["Natural Silver"],
         "s": {
-          "processor": "Intel Core i5-1235U",
+          "processor": "Intel Core i5-1334U",
           "gpu": "Intel Iris Xe",
           "display_in": 15.6,
           "refresh_hz": 60,
@@ -1026,14 +1029,14 @@
       },
       {
         "b": "hp",
-        "n": "Pavilion 14 (Core i7)",
-        "p": 239999,
+        "n": "OmniBook 5 16 (Core Ultra 7)",
+        "p": 288999,
         "mem": [[16, 512, 0]],
-        "c": ["Natural Silver", "Fog Blue"],
+        "c": ["Glacier Silver"],
         "s": {
-          "processor": "Intel Core i7-1355U",
-          "gpu": "Intel Iris Xe",
-          "display_in": 14,
+          "processor": "Intel Core Ultra 7 255U",
+          "gpu": "Intel Graphics",
+          "display_in": 16,
           "refresh_hz": 60,
           "battery_hours": 8,
           "os": "Windows 11 Home"
@@ -1041,15 +1044,12 @@
       },
       {
         "b": "dell",
-        "n": "Inspiron 15 3530 (Core i5)",
-        "p": 164999,
-        "mem": [
-          [8, 512, 0],
-          [16, 512, 15000]
-        ],
+        "n": "Dell 15 DC15250 (Core i5)",
+        "p": 177999,
+        "mem": [[8, 512, 0]],
         "c": ["Platinum Silver"],
         "s": {
-          "processor": "Intel Core i5-1335U",
+          "processor": "Intel Core i5-1334U",
           "gpu": "Intel Iris Xe",
           "display_in": 15.6,
           "refresh_hz": 120,
@@ -1059,13 +1059,13 @@
       },
       {
         "b": "dell",
-        "n": "Latitude 5440 (Core i7)",
-        "p": 284999,
+        "n": "Pro 14 PC14250 (Core Ultra 7)",
+        "p": 346999,
         "mem": [[16, 512, 0]],
         "c": ["Titan Gray"],
         "s": {
-          "processor": "Intel Core i7-1365U",
-          "gpu": "Intel Iris Xe",
+          "processor": "Intel Core Ultra 7 255U",
+          "gpu": "Intel Graphics",
           "display_in": 14,
           "refresh_hz": 60,
           "battery_hours": 9,
@@ -1074,15 +1074,12 @@
       },
       {
         "b": "asus",
-        "n": "Vivobook 15 (Core i3)",
-        "p": 119999,
-        "mem": [
-          [8, 256, 0],
-          [8, 512, 8000]
-        ],
-        "c": ["Quiet Blue", "Cool Silver"],
+        "n": "Vivobook 15 X1504VA (Core i3)",
+        "p": 114999,
+        "mem": [[8, 512, 0]],
+        "c": ["Cool Silver", "Quiet Blue"],
         "s": {
-          "processor": "Intel Core i3-1215U",
+          "processor": "Intel Core i3-1315U",
           "gpu": "Intel UHD",
           "display_in": 15.6,
           "refresh_hz": 60,
@@ -1093,8 +1090,8 @@
       {
         "b": "asus",
         "n": "Zenbook 14 OLED",
-        "p": 309999,
-        "mem": [[16, 1024, 0]],
+        "p": 289999,
+        "mem": [[16, 512, 0]],
         "c": ["Ponder Blue"],
         "s": {
           "processor": "Intel Core Ultra 7 155H",
@@ -1107,13 +1104,13 @@
       },
       {
         "b": "acer",
-        "n": "Aspire 3 (Ryzen 5)",
-        "p": 134999,
+        "n": "Aspire Go 15 (Core 5)",
+        "p": 187999,
         "mem": [[8, 512, 0]],
         "c": ["Pure Silver"],
         "s": {
-          "processor": "AMD Ryzen 5 7520U",
-          "gpu": "AMD Radeon 610M",
+          "processor": "Intel Core 5 120U",
+          "gpu": "Intel Graphics",
           "display_in": 15.6,
           "refresh_hz": 60,
           "battery_hours": 7,
@@ -1122,15 +1119,16 @@
       },
       {
         "b": "apple",
-        "n": "MacBook Air 13 (M3)",
-        "p": 349999,
+        "n": "MacBook Air 13 (M5)",
+        "p": 374999,
         "mem": [
-          [16, 256, 0],
-          [16, 512, 60000]
+          [16, 512, 0],
+          [16, 1024, 75000],
+          [24, 1024, 155000]
         ],
-        "c": ["Midnight", "Starlight", "Space Grey"],
+        "c": ["Midnight", "Starlight", "Silver", "Sky Blue"],
         "s": {
-          "processor": "Apple M3",
+          "processor": "Apple M5",
           "gpu": "Apple 8-core GPU",
           "display_in": 13.6,
           "refresh_hz": 60,
@@ -1143,11 +1141,11 @@
       {
         "b": "hp",
         "n": "Victus 15 (Core i5, RTX 3050)",
-        "p": 239999,
-        "mem": [[16, 512, 0]],
+        "p": 234999,
+        "mem": [[8, 512, 0]],
         "c": ["Mica Silver", "Performance Blue"],
         "s": {
-          "processor": "Intel Core i5-12450H",
+          "processor": "Intel Core i5-13420H",
           "gpu": "NVIDIA GeForce RTX 3050",
           "display_in": 15.6,
           "refresh_hz": 144,
@@ -1157,13 +1155,13 @@
       },
       {
         "b": "lenovo",
-        "n": "LOQ 15 (Core i7, RTX 4060)",
-        "p": 349999,
-        "mem": [[16, 1024, 0]],
+        "n": "LOQ 15 (Core i7, RTX 5060)",
+        "p": 379999,
+        "mem": [[16, 512, 0]],
         "c": ["Luna Grey"],
         "s": {
           "processor": "Intel Core i7-13650HX",
-          "gpu": "NVIDIA GeForce RTX 4060",
+          "gpu": "NVIDIA GeForce RTX 5060",
           "display_in": 15.6,
           "refresh_hz": 144,
           "battery_hours": 5,
@@ -1172,13 +1170,13 @@
       },
       {
         "b": "asus",
-        "n": "TUF Gaming A15 (Ryzen 7, RTX 4050)",
-        "p": 299999,
-        "mem": [[16, 512, 0]],
-        "c": ["Mecha Gray"],
+        "n": "TUF Gaming A15 (Ryzen 7, RTX 3050)",
+        "p": 279999,
+        "mem": [[8, 512, 0]],
+        "c": ["Graphite Black"],
         "s": {
-          "processor": "AMD Ryzen 7 7435HS",
-          "gpu": "NVIDIA GeForce RTX 4050",
+          "processor": "AMD Ryzen 7 170",
+          "gpu": "NVIDIA GeForce RTX 3050",
           "display_in": 15.6,
           "refresh_hz": 144,
           "battery_hours": 6,
@@ -1187,13 +1185,13 @@
       },
       {
         "b": "acer",
-        "n": "Nitro V 15 (Core i5, RTX 4050)",
-        "p": 269999,
+        "n": "Nitro V 15 (Core i5, RTX 5050)",
+        "p": 299999,
         "mem": [[16, 512, 0]],
         "c": ["Obsidian Black"],
         "s": {
           "processor": "Intel Core i5-13420H",
-          "gpu": "NVIDIA GeForce RTX 4050",
+          "gpu": "NVIDIA GeForce RTX 5050",
           "display_in": 15.6,
           "refresh_hz": 144,
           "battery_hours": 5,
@@ -1202,15 +1200,15 @@
       },
       {
         "b": "dell",
-        "n": "G15 5530 (Core i7, RTX 4060)",
-        "p": 369999,
-        "mem": [[16, 1024, 0]],
-        "c": ["Dark Shadow Gray"],
+        "n": "Alienware Aurora 16 (Core 7, RTX 5050)",
+        "p": 454999,
+        "mem": [[16, 512, 0]],
+        "c": ["Interstellar Indigo"],
         "s": {
-          "processor": "Intel Core i7-13650HX",
-          "gpu": "NVIDIA GeForce RTX 4060",
-          "display_in": 15.6,
-          "refresh_hz": 165,
+          "processor": "Intel Core 7 240H",
+          "gpu": "NVIDIA GeForce RTX 5050",
+          "display_in": 16,
+          "refresh_hz": 120,
           "battery_hours": 5,
           "os": "Windows 11 Home"
         }
@@ -1219,38 +1217,78 @@
     "monitors": [
       {
         "b": "samsung",
-        "n": "24-inch Essential Monitor S3",
-        "p": 32999,
+        "n": "24-inch Essential Monitor S3 S30GD",
+        "p": 34999,
         "c": ["Black"],
-        "s": { "display_in": 24, "refresh_hz": 100, "resolution": "Full HD" }
+        "s": {
+          "display_in": 24,
+          "refresh_hz": 100,
+          "resolution": "Full HD"
+        }
       },
       {
         "b": "dell",
-        "n": "27-inch S2725DS",
-        "p": 74999,
-        "c": ["Ash White"],
-        "s": { "display_in": 27, "refresh_hz": 100, "resolution": "QHD" }
+        "n": "27-inch SE2725HM",
+        "p": 44999,
+        "c": ["Black"],
+        "s": {
+          "display_in": 27,
+          "refresh_hz": 100,
+          "resolution": "Full HD"
+        }
       },
       {
         "b": "asus",
         "n": "TUF Gaming VG249Q3A",
-        "p": 44999,
+        "p": 47499,
         "c": ["Black"],
-        "s": { "display_in": 24, "refresh_hz": 180, "resolution": "Full HD" }
+        "s": {
+          "display_in": 24,
+          "refresh_hz": 180,
+          "resolution": "Full HD"
+        }
       },
       {
         "b": "lenovo",
-        "n": "L27e-40 27-inch",
-        "p": 39999,
-        "c": ["Raven Black"],
-        "s": { "display_in": 27, "refresh_hz": 100, "resolution": "Full HD" }
+        "n": "L27i-4A 27-inch",
+        "p": 50999,
+        "c": ["Cloud Grey"],
+        "s": {
+          "display_in": 27,
+          "refresh_hz": 100,
+          "resolution": "Full HD"
+        }
       }
     ],
     "keyboards-mice": [
-      { "b": "logitech", "n": "MK270 Wireless Combo", "p": 7999, "c": ["Black"], "s": {} },
-      { "b": "logitech", "n": "M185 Wireless Mouse", "p": 3499, "c": ["Grey", "Blue"], "s": {} },
-      { "b": "logitech", "n": "G102 Lightsync Mouse", "p": 5499, "c": ["Black", "White"], "s": {} },
-      { "b": "hp", "n": "230 Wireless Mouse and Keyboard", "p": 6499, "c": ["Black"], "s": {} }
+      {
+        "b": "logitech",
+        "n": "MK270 Wireless Combo",
+        "p": 6999,
+        "c": ["Black"],
+        "s": {}
+      },
+      {
+        "b": "logitech",
+        "n": "M185 Wireless Mouse",
+        "p": 2499,
+        "c": ["Grey", "Blue"],
+        "s": {}
+      },
+      {
+        "b": "logitech",
+        "n": "G102 Lightsync Mouse",
+        "p": 5499,
+        "c": ["Black", "White"],
+        "s": {}
+      },
+      {
+        "b": "hp",
+        "n": "230 Wireless Mouse and Keyboard",
+        "p": 6499,
+        "c": ["Black"],
+        "s": {}
+      }
     ],
     "wireless-earbuds": [
       {
@@ -1258,100 +1296,151 @@
         "n": "Airbud 625",
         "p": 4999,
         "c": ["Black", "White"],
-        "s": { "anc": false, "battery_hours": 30, "water_resistance": "IPX4" }
+        "s": {
+          "anc": false,
+          "battery_hours": 30,
+          "water_resistance": "IPX4"
+        }
       },
       {
         "b": "audionic",
         "n": "Airbud 590 ANC",
         "p": 7999,
         "c": ["Black"],
-        "s": { "anc": true, "battery_hours": 32, "water_resistance": "IPX5" }
+        "s": {
+          "anc": true,
+          "battery_hours": 32,
+          "water_resistance": "IPX5"
+        }
       },
       {
         "b": "apple",
-        "n": "AirPods Pro (2nd generation)",
+        "n": "AirPods Pro 3",
         "p": 74999,
         "c": ["White"],
-        "s": { "anc": true, "battery_hours": 30, "water_resistance": "IP54" }
+        "s": {
+          "anc": true,
+          "battery_hours": 24,
+          "water_resistance": "IP57"
+        }
       },
       {
         "b": "apple",
         "n": "AirPods 4",
         "p": 44999,
         "c": ["White"],
-        "s": { "anc": false, "battery_hours": 30, "water_resistance": "IP54" }
+        "s": {
+          "anc": false,
+          "battery_hours": 30,
+          "water_resistance": "IP54"
+        }
       },
       {
         "b": "samsung",
         "n": "Galaxy Buds3 Pro",
-        "p": 69999,
+        "p": 47499,
         "c": ["Silver", "White"],
-        "s": { "anc": true, "battery_hours": 26, "water_resistance": "IP57" }
+        "s": {
+          "anc": true,
+          "battery_hours": 26,
+          "water_resistance": "IP57"
+        }
       },
       {
         "b": "xiaomi",
-        "n": "Redmi Buds 6 Active",
-        "p": 5999,
-        "c": ["Black", "Blue"],
-        "s": { "anc": false, "battery_hours": 30, "water_resistance": "IPX4" }
+        "n": "Redmi Buds 8 Active",
+        "p": 8999,
+        "c": ["Black", "White", "Blue"],
+        "s": {
+          "anc": false,
+          "battery_hours": 37,
+          "water_resistance": "IP54"
+        }
       },
       {
         "b": "anker",
-        "n": "Soundcore Life P3i",
-        "p": 12999,
-        "c": ["Black", "Blue"],
-        "s": { "anc": true, "battery_hours": 36, "water_resistance": "IPX5" }
+        "n": "Soundcore R60i NC",
+        "p": 9999,
+        "c": ["Black"],
+        "s": {
+          "anc": true,
+          "battery_hours": 40,
+          "water_resistance": "IPX5"
+        }
       },
       {
         "b": "ronin",
         "n": "R-150 Earbuds",
         "p": 3999,
         "c": ["Black"],
-        "s": { "anc": false, "battery_hours": 25, "water_resistance": "IPX4" }
+        "s": {
+          "anc": false,
+          "battery_hours": 25,
+          "water_resistance": "IPX4"
+        }
       },
       {
         "b": "jbl",
-        "n": "Wave Beam",
-        "p": 13999,
+        "n": "Wave Beam 2",
+        "p": 19499,
         "c": ["Black", "Blue"],
-        "s": { "anc": false, "battery_hours": 32, "water_resistance": "IP54" }
+        "s": {
+          "anc": true,
+          "battery_hours": 40,
+          "water_resistance": "IP54"
+        }
       }
     ],
     "headphones": [
       {
         "b": "sony",
-        "n": "WH-1000XM5",
-        "p": 119999,
-        "c": ["Black", "Silver"],
-        "s": { "anc": true, "battery_hours": 30 }
+        "n": "WH-1000XM6",
+        "p": 134999,
+        "c": ["Black", "Platinum Silver", "Midnight Blue"],
+        "s": {
+          "anc": true,
+          "battery_hours": 30
+        }
       },
       {
         "b": "sony",
         "n": "WH-CH520",
-        "p": 14999,
+        "p": 19999,
         "c": ["Black", "Blue"],
-        "s": { "anc": false, "battery_hours": 50 }
+        "s": {
+          "anc": false,
+          "battery_hours": 50
+        }
       },
       {
         "b": "jbl",
         "n": "Tune 520BT",
         "p": 12999,
         "c": ["Black", "White"],
-        "s": { "anc": false, "battery_hours": 57 }
+        "s": {
+          "anc": false,
+          "battery_hours": 57
+        }
       },
       {
         "b": "anker",
         "n": "Soundcore Space One",
         "p": 27999,
         "c": ["Black", "Cream"],
-        "s": { "anc": true, "battery_hours": 40 }
+        "s": {
+          "anc": true,
+          "battery_hours": 40
+        }
       },
       {
         "b": "audionic",
         "n": "Blue Beats B-200",
         "p": 5999,
         "c": ["Black"],
-        "s": { "anc": false, "battery_hours": 20 }
+        "s": {
+          "anc": false,
+          "battery_hours": 20
+        }
       }
     ],
     "speakers": [
@@ -1360,65 +1449,85 @@
         "n": "Flip 6",
         "p": 34999,
         "c": ["Black", "Blue", "Red"],
-        "s": { "battery_hours": 12, "water_resistance": "IP67" }
+        "s": {
+          "battery_hours": 12,
+          "water_resistance": "IP67"
+        }
       },
       {
         "b": "jbl",
         "n": "Go 4",
         "p": 14999,
         "c": ["Black", "Blue"],
-        "s": { "battery_hours": 7, "water_resistance": "IP67" }
+        "s": {
+          "battery_hours": 7,
+          "water_resistance": "IP67"
+        }
       },
       {
         "b": "anker",
         "n": "Soundcore Motion 300",
         "p": 24999,
         "c": ["Black", "Blue"],
-        "s": { "battery_hours": 13, "water_resistance": "IPX7" }
+        "s": {
+          "battery_hours": 13,
+          "water_resistance": "IPX7"
+        }
       },
       {
         "b": "audionic",
         "n": "Solo X10",
         "p": 9999,
         "c": ["Black"],
-        "s": { "battery_hours": 10, "water_resistance": "IPX5" }
+        "s": {
+          "battery_hours": 10,
+          "water_resistance": "IPX5"
+        }
       },
       {
         "b": "sony",
         "n": "ULT Field 1",
         "p": 39999,
         "c": ["Black", "Forest Gray"],
-        "s": { "battery_hours": 12, "water_resistance": "IP67" }
+        "s": {
+          "battery_hours": 12,
+          "water_resistance": "IP67"
+        }
       }
     ],
     "smartwatches": [
       {
         "b": "samsung",
-        "n": "Galaxy Watch7 (40 mm)",
-        "p": 69999,
-        "c": ["Green", "Cream"],
-        "s": { "display_in": 1.3, "battery_hours": 40, "water_resistance": "5ATM", "os": "Wear OS" }
+        "n": "Galaxy Watch8 (40 mm)",
+        "p": 93699,
+        "c": ["Graphite", "Silver"],
+        "s": {
+          "display_in": 1.34,
+          "battery_hours": 30,
+          "water_resistance": "5ATM",
+          "os": "Wear OS"
+        }
       },
       {
         "b": "apple",
-        "n": "Watch Series 10 (42 mm)",
-        "p": 134999,
-        "c": ["Jet Black", "Rose Gold"],
+        "n": "Watch Series 11 (42 mm)",
+        "p": 154999,
+        "c": ["Jet Black", "Rose Gold", "Silver", "Space Gray"],
         "s": {
           "display_in": 1.65,
-          "battery_hours": 18,
+          "battery_hours": 24,
           "water_resistance": "WR50",
           "os": "watchOS"
         }
       },
       {
         "b": "huawei",
-        "n": "Watch Fit 3",
-        "p": 34999,
-        "c": ["Black", "Moon White"],
+        "n": "Watch Fit 5",
+        "p": 44999,
+        "c": ["Black", "White", "Green", "Purple", "Silver"],
         "s": {
           "display_in": 1.82,
-          "battery_hours": 240,
+          "battery_hours": 168,
           "water_resistance": "5ATM",
           "os": "HarmonyOS"
         }
@@ -1451,24 +1560,36 @@
     "fitness-bands": [
       {
         "b": "xiaomi",
-        "n": "Smart Band 9",
-        "p": 12999,
-        "c": ["Midnight Black", "Glacier Silver"],
-        "s": { "display_in": 1.62, "battery_hours": 504, "water_resistance": "5ATM" }
+        "n": "Smart Band 11",
+        "p": 22499,
+        "c": ["Midnight Black", "Glacier Silver", "Mystic Rose"],
+        "s": {
+          "display_in": 1.72,
+          "battery_hours": 504,
+          "water_resistance": "5ATM"
+        }
       },
       {
         "b": "huawei",
-        "n": "Band 9",
-        "p": 11999,
-        "c": ["Black", "Blue"],
-        "s": { "display_in": 1.47, "battery_hours": 336, "water_resistance": "5ATM" }
+        "n": "Band 11",
+        "p": 19499,
+        "c": ["Black", "Purple"],
+        "s": {
+          "display_in": 1.62,
+          "battery_hours": 192,
+          "water_resistance": "5ATM"
+        }
       },
       {
         "b": "amazfit",
         "n": "Band 7",
         "p": 9999,
         "c": ["Black", "Beige"],
-        "s": { "display_in": 1.47, "battery_hours": 432, "water_resistance": "5ATM" }
+        "s": {
+          "display_in": 1.47,
+          "battery_hours": 432,
+          "water_resistance": "5ATM"
+        }
       }
     ],
     "power-banks": [
@@ -1477,250 +1598,355 @@
         "n": "PowerCore 20,000 mAh",
         "p": 8499,
         "c": ["Black"],
-        "s": { "battery_mah": 20000, "charging_w": 22.5 }
+        "s": {
+          "battery_mah": 20000,
+          "charging_w": 22.5
+        }
       },
       {
         "b": "anker",
         "n": "Nano Power Bank 10,000 mAh (30 W)",
         "p": 9999,
         "c": ["Black", "Green"],
-        "s": { "battery_mah": 10000, "charging_w": 30 }
+        "s": {
+          "battery_mah": 10000,
+          "charging_w": 30
+        }
       },
       {
         "b": "baseus",
         "n": "Bipow 20,000 mAh (20 W)",
         "p": 5999,
         "c": ["Black", "White"],
-        "s": { "battery_mah": 20000, "charging_w": 20 }
+        "s": {
+          "battery_mah": 20000,
+          "charging_w": 20
+        }
       },
       {
         "b": "xiaomi",
         "n": "Redmi Power Bank 20,000 mAh",
-        "p": 5499,
+        "p": 8999,
         "c": ["Black"],
-        "s": { "battery_mah": 20000, "charging_w": 18 }
+        "s": {
+          "battery_mah": 20000,
+          "charging_w": 18
+        }
       },
       {
         "b": "audionic",
-        "n": "Max Power 30,000 mAh",
-        "p": 7499,
+        "n": "Reboot 303 30,000 mAh (65 W)",
+        "p": 13999,
         "c": ["Black"],
-        "s": { "battery_mah": 30000, "charging_w": 22.5 }
+        "s": {
+          "battery_mah": 30000,
+          "charging_w": 65
+        }
       }
     ],
     "chargers-cables": [
       {
         "b": "samsung",
         "n": "25 W USB-C Fast Charger",
-        "p": 4499,
+        "p": 3699,
         "c": ["Black", "White"],
-        "s": { "charging_w": 25 }
+        "s": {
+          "charging_w": 25
+        }
       },
       {
         "b": "apple",
         "n": "20 W USB-C Power Adapter",
         "p": 6999,
         "c": ["White"],
-        "s": { "charging_w": 20 }
+        "s": {
+          "charging_w": 20
+        }
       },
       {
         "b": "anker",
         "n": "Nano Charger 30 W",
         "p": 5999,
         "c": ["White", "Black"],
-        "s": { "charging_w": 30 }
+        "s": {
+          "charging_w": 30
+        }
       },
       {
         "b": "baseus",
         "n": "GaN5 Pro 65 W Charger",
         "p": 8999,
         "c": ["Black"],
-        "s": { "charging_w": 65 }
+        "s": {
+          "charging_w": 65
+        }
       },
       {
         "b": "baseus",
         "n": "USB-C to USB-C Cable 100 W (2 m)",
         "p": 1999,
         "c": ["Black"],
-        "s": { "charging_w": 100 }
+        "s": {
+          "charging_w": 100
+        }
       }
     ],
     "air-conditioners": [
       {
         "b": "haier",
-        "n": "1.5 Ton DC Inverter AC (Heat and Cool)",
-        "p": 164999,
-        "c": ["White"],
-        "s": { "ac_tons": 1.5, "inverter": true }
+        "n": "HSU-18HFPAA 1.5 Ton Inverter AC (Heat and Cool)",
+        "p": 136999,
+        "c": ["Black", "Silver", "Golden"],
+        "s": {
+          "ac_tons": 1.5,
+          "inverter": true
+        }
       },
       {
         "b": "haier",
-        "n": "1 Ton DC Inverter AC",
-        "p": 134999,
-        "c": ["White"],
-        "s": { "ac_tons": 1, "inverter": true }
+        "n": "HSU-12HFPAA 1 Ton Inverter AC",
+        "p": 127999,
+        "c": ["Grey", "Silver"],
+        "s": {
+          "ac_tons": 1,
+          "inverter": true
+        }
       },
       {
         "b": "gree",
-        "n": "1.5 Ton Pular Inverter AC",
-        "p": 179999,
+        "n": "GS-18PITH11W 1.5 Ton Pular Inverter AC",
+        "p": 152999,
         "c": ["White"],
-        "s": { "ac_tons": 1.5, "inverter": true }
+        "s": {
+          "ac_tons": 1.5,
+          "inverter": true
+        }
       },
       {
         "b": "dawlance",
-        "n": "1.5 Ton Elegance Inverter AC",
-        "p": 159999,
+        "n": "Inspire Pro 30 1.5 Ton Inverter AC",
+        "p": 139999,
         "c": ["White"],
-        "s": { "ac_tons": 1.5, "inverter": true }
+        "s": {
+          "ac_tons": 1.5,
+          "inverter": true
+        }
       },
       {
         "b": "orient",
-        "n": "1.5 Ton Ultron Inverter AC",
-        "p": 154999,
-        "c": ["White", "Gold"],
-        "s": { "ac_tons": 1.5, "inverter": true }
+        "n": "Ultron King eComfort 1.5 Ton Inverter AC",
+        "p": 149999,
+        "c": ["Silk White"],
+        "s": {
+          "ac_tons": 1.5,
+          "inverter": true
+        }
       },
       {
         "b": "pel",
-        "n": "1 Ton Non-inverter AC",
-        "p": 99999,
+        "n": "Majestic Glory 1 Ton Non-inverter AC",
+        "p": 104999,
         "c": ["White"],
-        "s": { "ac_tons": 1, "inverter": false }
+        "s": {
+          "ac_tons": 1,
+          "inverter": false
+        }
       }
     ],
     "refrigerators": [
       {
         "b": "dawlance",
-        "n": "9191 WB Avante+ Refrigerator",
-        "p": 139999,
-        "c": ["Silver", "Grey"],
-        "s": { "fridge_litres": 400, "inverter": false }
+        "n": "9191 WB Avante+ GD Inverter Refrigerator",
+        "p": 112999,
+        "c": ["Platinium Silver", "Cloud White", "Imperial Red"],
+        "s": {
+          "fridge_litres": 425,
+          "inverter": true
+        }
       },
       {
         "b": "haier",
         "n": "HRF-398 Inverter Refrigerator",
-        "p": 149999,
-        "c": ["Silver"],
-        "s": { "fridge_litres": 398, "inverter": true }
+        "p": 109999,
+        "c": ["Green", "Red", "Purple", "Black"],
+        "s": {
+          "fridge_litres": 398,
+          "inverter": true
+        }
       },
       {
         "b": "pel",
-        "n": "Life Pro 6300 Refrigerator",
-        "p": 119999,
-        "c": ["Grey"],
-        "s": { "fridge_litres": 300, "inverter": false }
+        "n": "PRLP-6450 Life Pro Refrigerator",
+        "p": 84999,
+        "c": ["Metallic Grey"],
+        "s": {
+          "fridge_litres": 340,
+          "inverter": false
+        }
       },
       {
         "b": "orient",
-        "n": "Inverter Glass Door Refrigerator",
-        "p": 169999,
-        "c": ["Black Glass"],
-        "s": { "fridge_litres": 450, "inverter": true }
+        "n": "Ultron 470I Inverter Refrigerator",
+        "p": 109999,
+        "c": ["Triangle Black"],
+        "s": {
+          "fridge_litres": 470,
+          "inverter": true
+        }
       }
     ],
     "washing-machines": [
       {
         "b": "haier",
-        "n": "8 kg Front Load Washing Machine",
-        "p": 154999,
-        "c": ["White"],
-        "s": { "washer_kg": 8, "inverter": true }
+        "n": "HW80-BP12929S6 8 kg Front Load Washing Machine",
+        "p": 149999,
+        "c": ["Silver"],
+        "s": {
+          "washer_kg": 8,
+          "inverter": true
+        }
       },
       {
         "b": "dawlance",
-        "n": "DW-6100 Twin Tub Washing Machine",
-        "p": 39999,
+        "n": "DW-6550 W Twin Tub Washing Machine",
+        "p": 36999,
         "c": ["White"],
-        "s": { "washer_kg": 10, "inverter": false }
+        "s": {
+          "washer_kg": 8,
+          "inverter": false
+        }
       },
       {
         "b": "samsung",
-        "n": "9 kg Top Load Washing Machine",
-        "p": 124999,
-        "c": ["Silver"],
-        "s": { "washer_kg": 9, "inverter": true }
+        "n": "WA90CK4545BD 9 kg Top Load Washing Machine",
+        "p": 119999,
+        "c": ["Versailles Gray"],
+        "s": {
+          "washer_kg": 9,
+          "inverter": true
+        }
       },
       {
         "b": "ecostar",
-        "n": "Single Tub Washing Machine",
-        "p": 27999,
+        "n": "EW-W1001GW Single Tub Washing Machine",
+        "p": 23999,
         "c": ["White"],
-        "s": { "washer_kg": 10, "inverter": false }
+        "s": {
+          "washer_kg": 10,
+          "inverter": false
+        }
       }
     ],
     "televisions": [
       {
         "b": "tcl",
-        "n": "43-inch 4K Google TV P635",
-        "p": 109999,
+        "n": "43-inch QLED Google TV T6D",
+        "p": 94999,
         "c": ["Black"],
-        "s": { "display_in": 43, "resolution": "4K UHD", "refresh_hz": 60, "smart_tv": true }
+        "s": {
+          "display_in": 43,
+          "resolution": "4K UHD",
+          "refresh_hz": 60,
+          "smart_tv": true
+        }
       },
       {
         "b": "tcl",
         "n": "55-inch QLED Google TV C655",
-        "p": 189999,
+        "p": 164999,
         "c": ["Black"],
-        "s": { "display_in": 55, "resolution": "4K UHD", "refresh_hz": 60, "smart_tv": true }
+        "s": {
+          "display_in": 55,
+          "resolution": "4K UHD",
+          "refresh_hz": 60,
+          "smart_tv": true
+        }
       },
       {
         "b": "samsung",
-        "n": "50-inch Crystal UHD CU7000",
-        "p": 149999,
+        "n": "50-inch Crystal UHD U8000F",
+        "p": 129999,
         "c": ["Black"],
-        "s": { "display_in": 50, "resolution": "4K UHD", "refresh_hz": 60, "smart_tv": true }
+        "s": {
+          "display_in": 50,
+          "resolution": "4K UHD",
+          "refresh_hz": 60,
+          "smart_tv": true
+        }
       },
       {
         "b": "haier",
-        "n": "32-inch HD Android TV",
-        "p": 49999,
+        "n": "32-inch HD Google TV H32K85GX",
+        "p": 46999,
         "c": ["Black"],
-        "s": { "display_in": 32, "resolution": "HD", "refresh_hz": 60, "smart_tv": true }
+        "s": {
+          "display_in": 32,
+          "resolution": "HD",
+          "refresh_hz": 60,
+          "smart_tv": true
+        }
       },
       {
         "b": "ecostar",
-        "n": "40-inch Full HD LED TV",
-        "p": 59999,
+        "n": "40-inch Full HD Smart LED TV CX-40U853",
+        "p": 39499,
         "c": ["Black"],
-        "s": { "display_in": 40, "resolution": "Full HD", "refresh_hz": 60, "smart_tv": false }
+        "s": {
+          "display_in": 40,
+          "resolution": "Full HD",
+          "refresh_hz": 60,
+          "smart_tv": true
+        }
       },
       {
         "b": "sony",
         "n": "65-inch Bravia 7 Mini LED",
-        "p": 529999,
+        "p": 828999,
         "c": ["Black"],
-        "s": { "display_in": 65, "resolution": "4K UHD", "refresh_hz": 120, "smart_tv": true }
+        "s": {
+          "display_in": 65,
+          "resolution": "4K UHD",
+          "refresh_hz": 120,
+          "smart_tv": true
+        }
       }
     ],
     "gaming-consoles": [
       {
         "b": "sony",
         "n": "PlayStation 5 Slim (Disc)",
-        "p": 189999,
+        "p": 269999,
         "c": ["White"],
-        "s": { "storage_gb": 1024 }
+        "s": {
+          "storage_gb": 1024
+        }
       },
       {
         "b": "sony",
         "n": "PlayStation 5 Slim (Digital)",
-        "p": 164999,
+        "p": 259999,
         "c": ["White"],
-        "s": { "storage_gb": 1024 }
+        "s": {
+          "storage_gb": 1024
+        }
       },
       {
         "b": "microsoft",
         "n": "Xbox Series S",
-        "p": 119999,
-        "c": ["Robot White", "Carbon Black"],
-        "s": { "storage_gb": 512 }
+        "p": 154999,
+        "c": ["Robot White"],
+        "s": {
+          "storage_gb": 512
+        }
       },
       {
         "b": "microsoft",
         "n": "Xbox Series X",
-        "p": 189999,
+        "p": 264999,
         "c": ["Black"],
-        "s": { "storage_gb": 1024 }
+        "s": {
+          "storage_gb": 1024
+        }
       }
     ]
   }

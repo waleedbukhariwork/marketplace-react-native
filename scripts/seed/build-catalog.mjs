@@ -19,6 +19,8 @@ const IMAGE_SIZE = Math.max(
 // Leaf categories that get second-hand listings (refurbished, open box).
 const SECOND_HAND = new Set(['smartphones', 'tablets', 'everyday-laptops', 'gaming-laptops'])
 const PHONES = new Set(['smartphones', 'feature-phones'])
+// Share of new phone listings sold without PTA approval; common for imported iPhones.
+const NON_PTA_SHARE = { apple: 0.3, default: 0.05 }
 
 // mulberry32: tiny, fast, deterministic.
 function prng(seed) {
@@ -178,6 +180,7 @@ const INSTANCE = '00000000-0000-0000-0000-000000000000'
 const userRows = []
 const storeRows = []
 for (const store of catalog.stores) {
+	if (!store.description) throw new Error(`Store ${store.slug} has no description`)
 	const userId = uuidFor(`vendor:${store.slug}`)
 	userRows.push([
 		sql(INSTANCE),
@@ -198,7 +201,7 @@ for (const store of catalog.stores) {
 		sql(userId),
 		sql(store.name),
 		sql(store.slug),
-		sql(`Electronics retailer in ${store.city}. Genuine products with warranty.`),
+		sql(store.description),
 		`${sql(store.status)}::public.store_status`,
 		sql(storeCityId(store)),
 	])
@@ -235,6 +238,60 @@ const imageRows = []
 const memoryLabel = ([ram, storage]) =>
 	`${ram} GB / ${storage >= 1024 ? `${storage / 1024} TB` : `${storage} GB`}`
 
+const thousands = (value) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+
+function highlights(s) {
+	const lines = []
+	if (s.display_in) {
+		const words = [`${s.display_in}-inch`]
+		if (s.resolution) words.push(s.resolution)
+		if (s.refresh_hz > 60) words.push(`${s.refresh_hz} Hz`)
+		words.push(s.display_in >= 20 ? 'screen' : 'display')
+		lines.push(words.join(' '))
+	}
+	if (s.processor) lines.push(`${s.processor} processor`)
+	if (s.gpu) lines.push(`${s.gpu} graphics`)
+	if (s.main_camera_mp) lines.push(`${s.main_camera_mp} MP main camera`)
+	if (s.battery_mah) lines.push(`${thousands(s.battery_mah)} mAh battery`)
+	if (s.charging_w) lines.push(`${s.charging_w} W charging`)
+	if (s.battery_hours) lines.push(`up to ${s.battery_hours} hours of battery life`)
+	if (s.anc) lines.push('active noise cancellation')
+	if (s.water_resistance) lines.push(`${s.water_resistance} water resistance`)
+	if (s.ac_tons) lines.push(`${s.ac_tons} ton cooling`)
+	if (s.fridge_litres) lines.push(`${s.fridge_litres} litre capacity`)
+	if (s.washer_kg) lines.push(`${s.washer_kg} kg wash load`)
+	if (s.inverter) lines.push('inverter technology')
+	if (s.smart_tv) lines.push('built-in apps and streaming')
+	if (s.network_5g) lines.push('5G')
+	if (s.os) lines.push(s.os)
+	return lines
+}
+
+function describe({ model, store, title, kind, grade, ptaStatus, warrantyType, warrantyMonths }) {
+	const points = highlights(model.s)
+	const parts = [points.length > 0 ? `${title} with ${points.join(', ')}.` : `${title}.`]
+	if (kind === 'refurbished') {
+		parts.push(
+			grade === 'A'
+				? 'Refurbished, grade A: tested and cleaned, with few or no signs of use.'
+				: 'Refurbished, grade B: tested and fully working, with visible signs of use.',
+		)
+	} else if (kind === 'open_box') {
+		parts.push('Open box: unused, in its original packaging that has been opened.')
+	}
+	if (ptaStatus === 'approved') parts.push('PTA approved.')
+	if (ptaStatus === 'non_pta') {
+		parts.push('Non-PTA: a SIM works only after the phone is registered and the PTA tax is paid.')
+	}
+	parts.push(
+		warrantyType === 'brand_official'
+			? `${warrantyMonths}-month official brand warranty.`
+			: `${warrantyMonths}-month seller warranty.`,
+	)
+	parts.push(`Sold and shipped by ${store.name}, ${store.city}.`)
+	return parts.join(' ')
+}
+
 function listing({ leaf, model, store, kind }) {
 	const brand = brandName.get(model.b)
 	const title = model.n.toLowerCase().startsWith(brand.toLowerCase())
@@ -250,30 +307,41 @@ function listing({ leaf, model, store, kind }) {
 	const optionNames = [...(hasMemory ? ['Memory'] : []), ...(model.c.length > 0 ? ['Colour'] : [])]
 
 	const storeFactor = between(0.97, 1.04)
-	const kindFactor =
-		kind === 'refurbished' ? between(0.72, 0.85) : kind === 'open_box' ? between(0.88, 0.93) : 1
 	const isPhone = PHONES.has(leaf.slug)
+	const ptaStatus = !isPhone
+		? 'not_required'
+		: kind === 'new' && chance(NON_PTA_SHARE[model.b] ?? NON_PTA_SHARE.default)
+			? 'non_pta'
+			: 'approved'
+	// Non-PTA units skip the PTA tax, so they sell well below the official price.
+	const kindFactor =
+		kind === 'refurbished'
+			? between(0.72, 0.85)
+			: kind === 'open_box'
+				? between(0.88, 0.93)
+				: ptaStatus === 'non_pta'
+					? between(0.68, 0.8)
+					: 1
 
 	let warrantyType = 'brand_official'
 	let warrantyMonths = 12
 	if (kind !== 'new') {
 		warrantyType = 'seller'
 		warrantyMonths = 3
-	} else if (chance(0.15)) {
+	} else if (ptaStatus === 'non_pta' || chance(0.15)) {
 		warrantyType = 'seller'
 		warrantyMonths = 6
 	}
-	const ptaStatus = !isPhone
-		? 'not_required'
-		: kind === 'new' && chance(0.08)
-			? 'non_pta'
-			: 'approved'
 	const grade = kind === 'refurbished' ? pick(['A', 'A', 'B']) : null
 	const published = new Date(
 		PUBLISHED_BEFORE - integer(0, PUBLISH_WINDOW_MINUTES) * 60_000,
 	).toISOString()
-	const ratingCount = chance(0.15) ? 0 : integer(1, 900)
-	const ratingAvg = ratingCount === 0 ? 0 : Math.round(between(3.6, 4.9) * 10) / 10
+	// Few listings collect many reviews, and expensive items sell fewer units.
+	const reach = model.p >= 150_000 ? 0.25 : model.p >= 40_000 ? 0.6 : 1
+	const ratingCount = chance(0.12) ? 0 : Math.max(1, Math.round(random() ** 3 * 900 * reach))
+	const soldCount = ratingCount === 0 ? integer(0, 12) : Math.round(ratingCount * between(2.5, 6))
+	const ratingAvg =
+		ratingCount === 0 ? 0 : Math.round(((between(3.7, 4.9) + between(3.7, 4.9)) / 2) * 10) / 10
 
 	productRows.push([
 		sql(productId),
@@ -282,7 +350,18 @@ function listing({ leaf, model, store, kind }) {
 		sql(brandId(model.b)),
 		sql(slug),
 		sql(fullTitle),
-		sql(`${fullTitle}, sold by ${store.name}, ${store.city}.`),
+		sql(
+			describe({
+				model,
+				store,
+				title: fullTitle,
+				kind,
+				grade,
+				ptaStatus,
+				warrantyType,
+				warrantyMonths,
+			}),
+		),
 		textArray(optionNames),
 		`${sql(kind)}::public.product_condition`,
 		sql(grade),
@@ -294,7 +373,7 @@ function listing({ leaf, model, store, kind }) {
 		// Aggregates seeded directly until reviews and orders exist to derive them from.
 		ratingAvg,
 		ratingCount,
-		integer(0, 2400),
+		soldCount,
 	])
 
 	const memories = hasMemory ? model.mem : [null]
@@ -306,7 +385,13 @@ function listing({ leaf, model, store, kind }) {
 			const price = retailMinor((model.p + (memory ? memory[2] : 0)) * storeFactor * kindFactor)
 			const compareAt =
 				kind === 'new' && chance(0.3) ? retailMinor((price / 100) * between(1.06, 1.22)) : null
-			const stock = chance(0.1) ? 0 : chance(0.12) ? integer(1, 5) : integer(6, 60)
+			const stock = chance(0.1)
+				? 0
+				: chance(0.12)
+					? integer(1, 5)
+					: model.p >= 150_000
+						? integer(6, 15)
+						: integer(6, 60)
 			const sku = `${slugify(model.b).slice(0, 6).toUpperCase()}-${productId.slice(0, 8).toUpperCase()}-${position}`
 			variantRows.push([
 				sql(uuidFor(`variant:${slug}:${values.join('|')}`)),
@@ -433,12 +518,13 @@ insert(
 const header = `-- GENERATED by scripts/seed/build-catalog.mjs from scripts/seed/catalog.json. Do not edit.
 -- Regenerate with: pnpm seed:build
 --
--- LOCAL DEVELOPMENT ONLY. Runs after migrations on \`supabase db reset\`. Never run it against a
--- hosted project: production catalog data comes from vendors and reviewed admin imports.
+-- DEMO DATA: local databases and a staging or demo project only (README → Seeding a staging
+-- project). NEVER run it on production: it creates fake vendor accounts and stores, and its
+-- prices only resemble the market; real catalog data comes from vendors and reviewed imports.
 --
 -- Seeded vendor accounts (vendor+<store>@seed.electra.test) have no password and cannot sign in.
 -- Buyers still sign up through the app, so the sign-up trigger path is exercised as in production.
--- Prices are illustrative. Images are stock or generated placeholders: run \`pnpm seed:images\`.
+-- Images are stock photos or generated placeholders: run \`pnpm seed:images\`.
 --
 -- ${productRows.length} products, ${variantRows.length} variants, ${specRows.length} spec values, ${imageRows.length} images,
 -- ${catalog.stores.length} stores (${pendingStores.length} pending), ${catalog.brands.length} brands,

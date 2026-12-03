@@ -277,24 +277,26 @@ Created by the catalog migration (`storage.buckets`; an existing bucket is updat
 
 Planned: `avatars` (private, owner path prefix) and `store-logos` (public, store owner writes), each with RLS and pgTAP tests when their upload features are built.
 
-## Local seed data
+## Seed data
 
-`supabase/seed.sql` is **generated** by `pnpm seed:build` (`scripts/seed/build-catalog.mjs`) from `scripts/seed/catalog.json`. Never edit it by hand. It is deterministic (seeded PRNG, name-derived UUIDs, fixed timestamps; regenerating produces identical bytes) and idempotent (`on conflict do nothing`; running it twice changes nothing, verified locally).
+`supabase/seed.sql` is **generated** by `pnpm seed:build` (`scripts/seed/build-catalog.mjs`) from `scripts/seed/catalog.json`. Never edit it by hand. It is deterministic (seeded PRNG, name-derived UUIDs, fixed timestamps; regenerating produces identical bytes) and idempotent (`on conflict do nothing`; running it twice changes nothing, verified locally on an earlier catalog).
 
 | Data                                | Count                                                                                                                                                                                                  |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Stores                              | 9 (8 active, 1 pending whose 15 listings stay hidden)                                                                                                                                                  |
+| Stores                              | 9 (8 active, 1 pending whose 13 listings stay hidden), each with its own description                                                                                                                   |
 | Vendor accounts                     | 9, `vendor+<store>@seed.electra.test`, no password (a password can be set locally through reset by code, read in Mailpit), profiles created by the real sign-up trigger                                |
 | Categories                          | 7 top-level, 19 leaf                                                                                                                                                                                   |
-| Brands / spec attributes            | 32 / 20                                                                                                                                                                                                |
-| Models → listings                   | 119 real models, each sold by 4–8 stores, some refurbished or open box → 762 products (747 listed)                                                                                                     |
-| Variants / spec values / image rows | 1,665 / 4,202 / 1,462                                                                                                                                                                                  |
-| Search lexicon                      | 549 words from 747 listed products, built by the triggers during seeding (no seed changes)                                                                                                             |
+| Brands / spec attributes            | 33 / 20                                                                                                                                                                                                |
+| Models → listings                   | 119 real models, each sold by 4–8 stores, 17 refurbished or open box → 737 products (724 listed)                                                                                                       |
+| Variants / spec values / image rows | 1,928 / 3,877 / 1,389                                                                                                                                                                                  |
+| Search lexicon                      | built by the triggers from the listed products while seeding (no seed changes)                                                                                                                         |
 | Delivery zones / cities             | 2 (`major`: Rs 199, 2–4 days; `standard`: Rs 299, 4–7 days; both free over Rs 5,000) / 42 in 7 provinces and territories (8 major; COD off in Gilgit and Skardu, illustrative); every store has a city |
 
-Prices are illustrative. Images: `pnpm seed:images` builds 55 pool images × 3 widths into the git-ignored `supabase/seed-assets/`, from free-licence stock photos listed in `scripts/seed/image-credits.json` (verified by SHA-256) or generated placeholders for keys without one. `pnpm db:start` / `pnpm db:reset` create that folder if missing and upload it; if a reset reports a Storage health-check timeout, run `pnpm seed:storage`.
+Models and prices follow the Pakistani market as checked in December 2026 (sources in the catalog's `$comment`); each store varies a price by a few per cent. About 30% of new iPhone listings and 5% of other new phone listings are non-PTA, priced 20–32% below the official price with a seller warranty. Descriptions are built from each model's specs, condition, PTA status and warranty. Ratings and sales are skewed (most listings have few, a few have many; expensive items sell fewer) and seeded directly until reviews exist.
 
-**Never seed a hosted project.** None of these scripts accept a remote target. Production catalog data comes from vendors and reviewed admin imports.
+Images: `pnpm seed:images` builds 55 pool images × 3 widths into the git-ignored `supabase/seed-assets/`, from free-licence stock photos listed in `scripts/seed/image-credits.json` (51 keys, verified by SHA-256; Unsplash now and then serves another encoding of a photo, which fails the check until the new file is reviewed and repinned, so keep `supabase/seed-assets/download-cache`) or generated placeholders for keys without one (`feature-phone-2`, `washer-2`, `tv-2`, `tv-3`: no brand-free photo found). `pnpm db:start` / `pnpm db:reset` create that folder if missing and upload it; if a reset reports a Storage health-check timeout, run `pnpm seed:storage`.
+
+**Local and staging only, never production** (ADR-045). The seed creates vendor accounts and stores that do not exist and prices that only resemble the market; production catalog data comes from vendors and reviewed admin imports. Loading it into a staging project is an owner step: [README → Seeding a staging project](../README.md#seeding-a-staging-project).
 
 ## Migration workflow
 

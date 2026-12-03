@@ -107,6 +107,62 @@ Point `.env.local` at the local URL/key to develop against it. Verification and 
 
 See [docs/DATABASE.md](docs/DATABASE.md).
 
+## Seeding a staging project
+
+The demo catalog (`supabase/seed.sql` and the seed images) may be loaded into a **staging or demo** Supabase project, **never production**: it creates nine vendor accounts and stores that do not exist, and its prices only resemble the market (ADR-045). The owner runs these steps; agents never do. Commands were checked against the installed CLI (`pnpm supabase --version`: 3.5.0) with `--help` only.
+
+Every command below names the project explicitly with `--remote=$STAGING_REF`, so the project this checkout happens to be linked to never decides where data goes. Commands that reach the database may ask for the staging database password (or take `--password`).
+
+1. **Prove the migrations locally first.** The migrations on this branch have never been run, not even locally (Docker was unavailable while they were written). With Docker running:
+
+   ```bash
+   pnpm db:reset && pnpm test:db && pnpm db:types:check
+   ```
+
+   Stop here if any of them fails.
+
+2. **Build the seed files** (local only): `pnpm seed:build` (no diff expected) and `pnpm seed:images` (needs Google Chrome or `CHROME_PATH`; writes `supabase/seed-assets/`).
+
+3. **Name the staging project and check it** (read-only):
+
+   ```bash
+   export STAGING_REF=<staging-project-ref>
+   pnpm supabase projects list        # lists the projects you can access: confirm STAGING_REF is the staging one, not production
+   pnpm supabase migration list --remote=$STAGING_REF   # local files against the staging history; changes nothing
+   ```
+
+   Then, in the staging project's SQL editor, `select has_table_privilege('postgres', 'auth.users', 'insert')` must return `true`: the seed creates the vendor accounts in `auth.users`.
+
+4. **Apply the migrations and load the seed:**
+
+   ```bash
+   pnpm supabase db push --remote=$STAGING_REF --dry-run       # prints the migrations it would apply; changes nothing
+   pnpm supabase db push --remote=$STAGING_REF --include-seed  # applies pending migrations, then runs supabase/seed.sql
+   ```
+
+   On staging this creates every schema object the migrations define (tables, policies, functions, the `product-images` bucket) and inserts the seed rows: 9 vendor users with profiles, 9 stores, categories, brands, delivery zones and cities, and the products, variants, specs and image rows. `--include-seed` runs the files in `[db.seed]` of `supabase/config.toml`. The seed only inserts (`on conflict do nothing`), so running it again adds nothing and **never updates** rows that already exist: a changed catalog does not reach staging this way.
+
+   To replace the catalog on staging, `pnpm supabase db reset --remote=$STAGING_REF` resets the database to the current migrations and runs the seed (`--no-seed` skips it). Treat it as deleting **all** data in the staging database, including test buyers' carts, addresses and orders; never point it at anything but staging.
+
+5. **Upload the seed images:**
+
+   ```bash
+   pnpm supabase seed buckets --remote=$STAGING_REF
+   ```
+
+   It seeds the buckets declared in `[storage.buckets]` of `supabase/config.toml` on staging: `product-images` with the declared settings (identical to the catalog migration's) and the objects in `supabase/seed-assets/product-images`, 55 keys × 3 widths under `seed/`. The help does not say whether it replaces existing objects or removes others; on staging the bucket holds nothing else.
+
+6. **Verify** (read-only):
+
+   ```bash
+   pnpm supabase db query --remote=$STAGING_REF --read-only \
+     "select (select count(*) from public.products) as products, (select count(*) from public.products where is_listed) as listed, (select count(*) from public.product_images) as images, (select count(*) from public.stores) as stores"
+   pnpm supabase storage ls --remote=$STAGING_REF --recursive ss:///product-images/seed/phone-1
+   curl -sI https://$STAGING_REF.supabase.co/storage/v1/object/public/product-images/seed/phone-1/640.webp
+   ```
+
+   Expect 737 products, 724 listed, 1389 images and 9 stores (as in [docs/DATABASE.md → Seed data](docs/DATABASE.md#seed-data)), three `.webp` objects, and `HTTP/2 200` with `content-type: image/webp`. Then point the app at staging and open a category: listings show photos and prices.
+
 ## Testing
 
 ```bash

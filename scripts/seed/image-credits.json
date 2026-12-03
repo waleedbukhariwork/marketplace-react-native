@@ -1,4 +1,515 @@
 {
   "$comment": "Stock photos for local seed images. Each entry: key (a pool key from catalog.json), source (unsplash | pexels), page (photo page URL), download (direct file URL), photographer, license (Unsplash License | Pexels License), sha256 (of the downloaded file), alt. Chosen by hand on the website (never through the Unsplash API, whose terms require hotlinking). Rules: no visible logos or brand marks, no identifiable people, plain background. Reviewed by the owner before use. Keys without an entry render a generated placeholder.",
-  "photos": []
+  "photos": [
+    {
+      "key": "phone-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/black-android-smartphone-on-white-textile-ZOXwrpmYWrA",
+      "download": "https://unsplash.com/photos/ZOXwrpmYWrA/download?force=true",
+      "photographer": "grey wight",
+      "license": "Unsplash License",
+      "sha256": "f44146ff9b2b3621db233e2fcd5006fe127f91cd3d60609e48199cbfb8d2b615",
+      "alt": "Black smartphone with a blank white screen, front view on a light grey background"
+    },
+    {
+      "key": "phone-2",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-close-up-of-a-cell-phone-on-a-white-surface-sXVzE285xo0",
+      "download": "https://unsplash.com/photos/sXVzE285xo0/download?force=true",
+      "photographer": "2H Media",
+      "license": "Unsplash License",
+      "sha256": "cf533f715924aae2ade18d351039609115cf3ecf739df94b97da3a002786b664",
+      "alt": "Black smartphone with a dark screen lying at an angle on a white background"
+    },
+    {
+      "key": "phone-3",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-white-phone-with-a-black-frame-on-a-pink-background-_HB3Y1wGlxw",
+      "download": "https://unsplash.com/photos/_HB3Y1wGlxw/download?force=true",
+      "photographer": "Matteo Vella",
+      "license": "Unsplash License",
+      "sha256": "fd1f771b7ce6b978a559bdf51d0d059a5f21d8ff77ab752954824f423a0b21b6",
+      "alt": "Smartphone with a thin black frame and a blank white screen on a pale pink background"
+    },
+    {
+      "key": "phone-4",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/black-android-smartphone-OYMKjv5zmGU",
+      "download": "https://unsplash.com/photos/OYMKjv5zmGU/download?force=true",
+      "photographer": "Viktor Talashuk",
+      "license": "Unsplash License",
+      "sha256": "244aab71132cc55c0a37d7d4344ab66d52e3da01558501094382725afa41f09a",
+      "alt": "Black smartphone with a blank light screen lying on a pink background"
+    },
+    {
+      "key": "phone-5",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/cellphone-on-blue-and-red-background-19032433/",
+      "download": "https://images.pexels.com/photos/19032433/pexels-photo-19032433.jpeg",
+      "photographer": "Stepan Vrany",
+      "license": "Pexels License",
+      "sha256": "77f4de6938d8e15701d8e67df188b6c99e5373f321fc50db07801cf6ad728699",
+      "alt": "Back of a pale green smartphone with a dual camera on a blue and red background"
+    },
+    {
+      "key": "phone-6",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-close-up-of-a-cell-phone-on-a-white-surface-xrC41wieWyQ",
+      "download": "https://unsplash.com/photos/xrC41wieWyQ/download?force=true",
+      "photographer": "2H Media",
+      "license": "Unsplash License",
+      "sha256": "5fe5e83f7f5edd67e54567e54f767b0b1f73e3ef55997401981d7a3989e8dd97",
+      "alt": "Back of a dark grey smartphone with a triple camera on a white background"
+    },
+    {
+      "key": "feature-phone-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/turned-off-black-flip-phone-SqUrvIt4B68",
+      "download": "https://unsplash.com/photos/SqUrvIt4B68/download?force=true",
+      "photographer": "Alexander Andrews",
+      "license": "Unsplash License",
+      "sha256": "ece07a2f583551e5a96aea7aa866e1e0f8f8a7368665b7e3d51f7a45a831d765",
+      "alt": "Open black flip phone with a keypad on a plain cream background"
+    },
+    {
+      "key": "tablet-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-tablet-computer-sitting-on-top-of-a-white-table-pdaM2gOymJY",
+      "download": "https://unsplash.com/photos/pdaM2gOymJY/download?force=true",
+      "photographer": "The Maker Jess",
+      "license": "Unsplash License",
+      "sha256": "2fd8e57685e71fbe68435c8745820fecdc4e5d1a095cfffd1f6e4f847b83f64a",
+      "alt": "Tablet with a black screen and a white stylus on a white table beside a green leaf"
+    },
+    {
+      "key": "tablet-2",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-black-rectangular-device-TrEYCH1Sg1E",
+      "download": "https://unsplash.com/photos/TrEYCH1Sg1E/download?force=true",
+      "photographer": "2H Media",
+      "license": "Unsplash License",
+      "sha256": "15eabd9b4d841fa1107141f046aed30c13d0807422405c82e974274abf75e215",
+      "alt": "White tablet with a black screen, front view on a light marble surface"
+    },
+    {
+      "key": "tablet-3",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/a-digital-tablet-on-the-table-8533349/",
+      "download": "https://images.pexels.com/photos/8533349/pexels-photo-8533349.jpeg",
+      "photographer": "Anna Nekrashevich",
+      "license": "Pexels License",
+      "sha256": "5ee88147355274a4f1fdbe1522e3ebb482b9d973861ab47caa64e0b0eb5d662d",
+      "alt": "Dark grey tablet with a blank screen on a white surface in soft daylight"
+    },
+    {
+      "key": "laptop-1",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/close-up-of-laptop-keyboard-331684/",
+      "download": "https://images.pexels.com/photos/331684/pexels-photo-331684.jpeg",
+      "photographer": "Maddy Jaya",
+      "license": "Pexels License",
+      "sha256": "27e6b68889c1e1e8964e8497f401ce3b983919e39fc742aef7601322fda05755",
+      "alt": "Corner of a silver laptop with a dark screen on a white background"
+    },
+    {
+      "key": "laptop-2",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/a-laptop-with-blank-screen-on-a-white-surface-8534047/",
+      "download": "https://images.pexels.com/photos/8534047/pexels-photo-8534047.jpeg",
+      "photographer": "Hanna Pad",
+      "license": "Pexels License",
+      "sha256": "10ceaa35241dd5718cd0f40544abbae9c920a43ecdd5f19348b42e0822083db2",
+      "alt": "Open laptop with a blank white screen on a white surface"
+    },
+    {
+      "key": "laptop-3",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/black-laptop-with-white-screen-on-white-table-4884122/",
+      "download": "https://images.pexels.com/photos/4884122/pexels-photo-4884122.jpeg",
+      "photographer": "Artem Podrez",
+      "license": "Pexels License",
+      "sha256": "aadc68f74960630185f08d6f795c52e5f77a54ea35ec4c873ed92c9281d8ed22",
+      "alt": "Dark grey laptop with a blank white screen on a white table"
+    },
+    {
+      "key": "laptop-4",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/photo-of-a-macbook-8533587/",
+      "download": "https://images.pexels.com/photos/8533587/pexels-photo-8533587.jpeg",
+      "photographer": "Hanna Pad",
+      "license": "Pexels License",
+      "sha256": "d89fcbb8e90f8f6ebd2a6a5cd51e8ca57a24a48edf7dcfda9c0dcb553bce4a69",
+      "alt": "Silver laptop with a dark screen on a light shelf"
+    },
+    {
+      "key": "gaming-laptop-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/laptop-keyboard-with-red-glowing-keys-YcVUuJa0NAE",
+      "download": "https://unsplash.com/photos/YcVUuJa0NAE/download?force=true",
+      "photographer": "ALVR Studios",
+      "license": "Unsplash License",
+      "sha256": "94cf2d7df60e5e01813dfe2ca804487898c5c7f1cb114a68963b811a9b806202",
+      "alt": "Gaming laptop keyboard with red backlit keys"
+    },
+    {
+      "key": "gaming-laptop-2",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/close-up-shot-of-a-laptop-keyboard-14553715/",
+      "download": "https://images.pexels.com/photos/14553715/pexels-photo-14553715.jpeg",
+      "photographer": "Bibek ghosh",
+      "license": "Pexels License",
+      "sha256": "ff4375dd07e4dfc27db5089822958f32721da091ee9b4f6e75695db4f9df23af",
+      "alt": "Close-up of a laptop keyboard with purple backlighting"
+    },
+    {
+      "key": "gaming-laptop-3",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/a-green-and-black-computer-keyboard-6014048/",
+      "download": "https://images.pexels.com/photos/6014048/pexels-photo-6014048.jpeg",
+      "photographer": "Neron Photos",
+      "license": "Pexels License",
+      "sha256": "3752968f243f92e79227cfa2ffe33d5c37241e50a52cd1a7d286dd576750f134",
+      "alt": "Laptop keyboard glowing green in the dark, with the WASD keys outlined"
+    },
+    {
+      "key": "monitor-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-black-television-screen-qzY7Ca0yrm4",
+      "download": "https://unsplash.com/photos/qzY7Ca0yrm4/download?force=true",
+      "photographer": "Mediamodifier",
+      "license": "Unsplash License",
+      "sha256": "31b6d951b4a51ae4517d13ff37d734b401c9c2f0a224e417bcd020376d7065c6",
+      "alt": "Curved ultrawide monitor with a dark screen on a white background"
+    },
+    {
+      "key": "monitor-2",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-white-monitor-with-a-black-stand-9ixBVUCo6NU",
+      "download": "https://unsplash.com/photos/9ixBVUCo6NU/download?force=true",
+      "photographer": "Mediamodifier",
+      "license": "Unsplash License",
+      "sha256": "980f1f1222c2397b49d64e3fa758c6461b513b4130d91d90aae941d8d310ec1b",
+      "alt": "Curved ultrawide monitor with a blank white screen on a black stand"
+    },
+    {
+      "key": "keyboard-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-gray-mechanical-keyboard-on-a-marble-surface-unjwDBnCEBQ",
+      "download": "https://unsplash.com/photos/unjwDBnCEBQ/download?force=true",
+      "photographer": "Kamil Switalski",
+      "license": "Unsplash License",
+      "sha256": "901dcf114d89b1350f4a793afbddbf66f9ed272f6f1034b421fab34c249b9e08",
+      "alt": "Light grey full-size mechanical keyboard on a white marble surface"
+    },
+    {
+      "key": "mouse-1",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/mouse-in-a-studio-20510003/",
+      "download": "https://images.pexels.com/photos/20510003/pexels-photo-20510003.jpeg",
+      "photographer": "Matheus Bertelli",
+      "license": "Pexels License",
+      "sha256": "e41c569a4106cc598f49df054ccae39caeeb937ce014852b9cc2f209db11e68b",
+      "alt": "Black wired computer mouse with a USB cable on a white background"
+    },
+    {
+      "key": "earbuds-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/white-apple-earpods-in-white-case-r8rYXthJOZw",
+      "download": "https://unsplash.com/photos/r8rYXthJOZw/download?force=true",
+      "photographer": "insung yoon",
+      "license": "Unsplash License",
+      "sha256": "241322a9d370b1f5b1de7fceef57c3e79c1f052ed1c6399e77e5f07629f8d384",
+      "alt": "White wireless earbuds in an open charging case on a white surface"
+    },
+    {
+      "key": "earbuds-2",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/white-apple-airpods-charging-case-Mc5EwlPC3zA",
+      "download": "https://unsplash.com/photos/Mc5EwlPC3zA/download?force=true",
+      "photographer": "John M. Smit",
+      "license": "Unsplash License",
+      "sha256": "2e9c3c7e44aa37e015e0a7e023ceb685cf1f7353bd2c1b5f363298f485cb060a",
+      "alt": "White wireless earbuds beside a closed charging case on a blue background"
+    },
+    {
+      "key": "earbuds-3",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/white-apple-earpods-with-case-mru38VH7tII",
+      "download": "https://unsplash.com/photos/mru38VH7tII/download?force=true",
+      "photographer": "insung yoon",
+      "license": "Unsplash License",
+      "sha256": "cdfd2e5c778ad17a3507ce1c2770d83262eb3f03e1466d09c84d69ca08d0acae",
+      "alt": "Two white wireless earbuds above an open charging case on a light grey surface"
+    },
+    {
+      "key": "earbuds-4",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/black-and-gray-bluetooth-earbuds-YwJGDLKOE48",
+      "download": "https://unsplash.com/photos/YwJGDLKOE48/download?force=true",
+      "photographer": "TheRegisti",
+      "license": "Unsplash License",
+      "sha256": "e9349969b67d1a92a61967ebdf06173c4958dda9f6f85df10f123a7ffcb5e6c0",
+      "alt": "Dark blue wireless earbuds in front of an open charging case on a red background"
+    },
+    {
+      "key": "headphones-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/white-wireless-headphones-on-white-table-ax23KYiUdJc",
+      "download": "https://unsplash.com/photos/ax23KYiUdJc/download?force=true",
+      "photographer": "Ravi Palwe",
+      "license": "Unsplash License",
+      "sha256": "a1d7df1be416afb8e00aa1078d8e04e41978192285c6ab7652b4db64143b3f24",
+      "alt": "Silver over-ear wireless headphones on a white surface"
+    },
+    {
+      "key": "headphones-2",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-pair-of-headphones-on-a-white-surface-r2uugFQvAZ0",
+      "download": "https://unsplash.com/photos/r2uugFQvAZ0/download?force=true",
+      "photographer": "Stefan Riedl",
+      "license": "Unsplash License",
+      "sha256": "b34fd5cfeb0da6b1db182503b1e6cdc3c40b72ed25e88a4ba834e9db8df00d42",
+      "alt": "Black over-ear wireless headphones on a white surface"
+    },
+    {
+      "key": "headphones-3",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/flatlay-photography-of-wireless-headphones-PDX_a_82obo",
+      "download": "https://unsplash.com/photos/PDX_a_82obo/download?force=true",
+      "photographer": "C D-X",
+      "license": "Unsplash License",
+      "sha256": "d74b94529a50479aba550db60fbd1e0784f886cbb7e634b08c6fa85326b75592",
+      "alt": "Black over-ear wireless headphones on a yellow background"
+    },
+    {
+      "key": "speaker-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-close-up-of-a-speaker-on-a-white-background-dWzHgzm6TJ0",
+      "download": "https://unsplash.com/photos/dWzHgzm6TJ0/download?force=true",
+      "photographer": "gomi",
+      "license": "Unsplash License",
+      "sha256": "1567939849b2946844af0bdc5b98cf914161ace8bb46c6bf359e769255169787",
+      "alt": "Rectangular portable speaker with a blue marbled finish on a white background"
+    },
+    {
+      "key": "speaker-2",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-red-and-white-object--SVo-s9ifIU",
+      "download": "https://unsplash.com/photos/-SVo-s9ifIU/download?force=true",
+      "photographer": "Ian Talmacs",
+      "license": "Unsplash License",
+      "sha256": "1c24a7989e183bd5f046389bd4920b3602ae8814064fd32747300f24acc3e5bc",
+      "alt": "Red fabric-covered cylindrical portable speaker lying on a dark table"
+    },
+    {
+      "key": "speaker-3",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-white-speaker-sitting-on-top-of-a-wooden-floor-AEKiPkCfv5c",
+      "download": "https://unsplash.com/photos/AEKiPkCfv5c/download?force=true",
+      "photographer": "Andrey Matveev",
+      "license": "Unsplash License",
+      "sha256": "0b9681f663e7a12f8f92d694031483abd599eec837463f9a47830fd42385ed3b",
+      "alt": "White portable speaker with a perforated grille on a wooden surface"
+    },
+    {
+      "key": "watch-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-black-watch-with-a-red-face-on-a-white-surface-lxLHGW_fhzM",
+      "download": "https://unsplash.com/photos/lxLHGW_fhzM/download?force=true",
+      "photographer": "Rohan Krishnan",
+      "license": "Unsplash License",
+      "sha256": "bca55794a646b7a32c260dab8bae36c51a34651cd7c38495a9d4617c157fdf6b",
+      "alt": "Black smartwatch with a red watch face and a black sport band on a white background"
+    },
+    {
+      "key": "watch-2",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/rose-gold-smartwatch-with-mesh-band-nO-L9IgVipQ",
+      "download": "https://unsplash.com/photos/nO-L9IgVipQ/download?force=true",
+      "photographer": "Lucien Watterlot",
+      "license": "Unsplash License",
+      "sha256": "321b083cd08d7e25a13405800d7a1dd228fd68e4f9518d2b852a92a8ff27b40e",
+      "alt": "Rose gold smartwatch with a metal mesh band on a white surface"
+    },
+    {
+      "key": "watch-3",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/zWm5QFA-zsw",
+      "download": "https://unsplash.com/photos/zWm5QFA-zsw/download?force=true",
+      "photographer": "Ben Robbins",
+      "license": "Unsplash License",
+      "sha256": "095541acf7d87442e7ae29de207f3f1bd151ebc135f6d4203597c31cb74ce7a6",
+      "alt": "Dark smartwatch with a navy sport band laid flat on a yellow background"
+    },
+    {
+      "key": "band-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/turned-on-black-led-watch-KiAYZZjpjkQ",
+      "download": "https://unsplash.com/photos/KiAYZZjpjkQ/download?force=true",
+      "photographer": "Ivan Shilov",
+      "license": "Unsplash License",
+      "sha256": "45888ab5daffdad7a87dbe51e57aad28fa961e3779b4fd89adeefd2345b5f64b",
+      "alt": "Black fitness band showing the time on its screen, standing on a light background"
+    },
+    {
+      "key": "band-2",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/black-and-red-digital-device-UkO7K1CPFS8",
+      "download": "https://unsplash.com/photos/UkO7K1CPFS8/download?force=true",
+      "photographer": "Kiran CK",
+      "license": "Unsplash License",
+      "sha256": "2b2577775b5e4e427d84ed8f0618dbb1814e008cb39f361d0b4e7560cc342438",
+      "alt": "Black fitness band with a lit display on a plain pale mint background"
+    },
+    {
+      "key": "power-bank-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-white-and-blue-case-sitting-on-top-of-a-white-table-RIOptBd-1H8",
+      "download": "https://unsplash.com/photos/RIOptBd-1H8/download?force=true",
+      "photographer": "gomi",
+      "license": "Unsplash License",
+      "sha256": "de5108c77a0f7bb396c9f9a381f9c1ea693726f3df82959f9f3ac015eba67102",
+      "alt": "Power bank with a blue and white marbled top and USB ports on a white surface"
+    },
+    {
+      "key": "power-bank-2",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/photo-of-black-power-bank-3921704/",
+      "download": "https://images.pexels.com/photos/3921704/pexels-photo-3921704.jpeg",
+      "photographer": "ready made",
+      "license": "Pexels License",
+      "sha256": "df118346443c0352e08bd6048903d6e851a031cfab551bd51ff120e6d7c32c52",
+      "alt": "Black power bank with a short cable on a white marble surface"
+    },
+    {
+      "key": "power-bank-3",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/white-electronic-device-on-green-textile-JHEIAnOXbkc",
+      "download": "https://unsplash.com/photos/JHEIAnOXbkc/download?force=true",
+      "photographer": "Markus Winkler",
+      "license": "Unsplash License",
+      "sha256": "cbe0e97022eab90b7c0c05ca398960c2dce7e6d24764b7917cc8e108b0c12e75",
+      "alt": "Close-up of a silver power bank's USB ports on a green background"
+    },
+    {
+      "key": "charger-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-close-up-of-a-power-cord-and-a-charger-Fhyt8se0E50",
+      "download": "https://unsplash.com/photos/Fhyt8se0E50/download?force=true",
+      "photographer": "Andrey Matveev",
+      "license": "Unsplash License",
+      "sha256": "781d3a12a0ab6eeb20d8f35e791792212eecff74ec4cf308a2c9c15300d1d650",
+      "alt": "Black two-pin wall charger beside a coiled black USB cable on a grey surface"
+    },
+    {
+      "key": "charger-2",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/white-power-adapter-and-usb-cable-on-wooden-surface-eWK6EF5q6pc",
+      "download": "https://unsplash.com/photos/eWK6EF5q6pc/download?force=true",
+      "photographer": "Arturo Añez",
+      "license": "Unsplash License",
+      "sha256": "e7c2631eacfad991be420892feb03bb4685f5f18437b066cc7cca399ce3d0ae4",
+      "alt": "White wall charger with flat pins and a USB cable on a wooden surface"
+    },
+    {
+      "key": "cable-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-close-up-of-a-white-cable-on-a-white-surface-OJJhibC7cEM",
+      "download": "https://unsplash.com/photos/OJJhibC7cEM/download?force=true",
+      "photographer": "Maxence Pira",
+      "license": "Unsplash License",
+      "sha256": "04da9de32e2944e03b633cc50df01ae2d6728998bc8df63048d4ec9dd83cb6a5",
+      "alt": "White USB-C charging cable on a white background"
+    },
+    {
+      "key": "ac-1",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/wall-mounted-air-conditioner-in-modern-interior-38788452/",
+      "download": "https://images.pexels.com/photos/38788452/pexels-photo-38788452.jpeg",
+      "photographer": "NEOSiAM 18+",
+      "license": "Pexels License",
+      "sha256": "33fa8c916127134fb9d6cc6489155cc1528bedbd833ebe09bff764b48c8537d3",
+      "alt": "White split air conditioner indoor unit mounted high on a light wall"
+    },
+    {
+      "key": "ac-2",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/air-conditioning-unit-on-residential-wall-41253532/",
+      "download": "https://images.pexels.com/photos/41253532/pexels-photo-41253532.jpeg",
+      "photographer": "Erik Mclean",
+      "license": "Pexels License",
+      "sha256": "3f0f899abad705a4b86cfa03001b3aee1a52b7f25158c85524e860969556b3d2",
+      "alt": "White air conditioner outdoor unit on wall brackets against cream siding"
+    },
+    {
+      "key": "ac-3",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/minimalist-outdoor-air-conditioner-unit-against-blue-sky-39318564/",
+      "download": "https://images.pexels.com/photos/39318564/pexels-photo-39318564.jpeg",
+      "photographer": "Nevtuğ Yalçın",
+      "license": "Pexels License",
+      "sha256": "64c85a0f87f23d5a71a5d6ef6af6ae43750945b1dadd22d16adbbb01e831c253",
+      "alt": "White air conditioner outdoor unit mounted on a white wall under a blue sky"
+    },
+    {
+      "key": "fridge-1",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/white-fridge-beside-kitchen-cabinet-with-sink-6996088/",
+      "download": "https://images.pexels.com/photos/6996088/pexels-photo-6996088.jpeg",
+      "photographer": "Pavel Danilyuk",
+      "license": "Pexels License",
+      "sha256": "38444955368d017b4ec0632cf33971d50c54406c7085070a90090be522deaef3",
+      "alt": "White retro-style refrigerator with brass handle in a white tiled kitchen"
+    },
+    {
+      "key": "fridge-2",
+      "source": "pexels",
+      "page": "https://www.pexels.com/photo/brown-and-white-pendant-lamp-4068316/",
+      "download": "https://images.pexels.com/photos/4068316/pexels-photo-4068316.jpeg",
+      "photographer": "cottonbro studio",
+      "license": "Pexels License",
+      "sha256": "cbde44bfd4085ec4c3660d19baa6d4df444d71c839ba06d1e7c49f563d6122b4",
+      "alt": "Tall white refrigerator with a blank note on the door in a tiled kitchen"
+    },
+    {
+      "key": "washer-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/inside-view-of-a-clean-empty-washing-machine-drum-ykivphUagM4",
+      "download": "https://unsplash.com/photos/ykivphUagM4/download?force=true",
+      "photographer": "Vlad Deep",
+      "license": "Unsplash License",
+      "sha256": "cc8ba198373ee016ad89ce3a4c281f9e3bb1cc8d13746d65e1fffe233164bb56",
+      "alt": "Open door of a white front-loading washing machine showing the steel drum"
+    },
+    {
+      "key": "tv-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/white-minimalist-room-with-television-and-storage-cabinet-HWAyAtxbDVk",
+      "download": "https://unsplash.com/photos/HWAyAtxbDVk/download?force=true",
+      "photographer": "Margo Evardson",
+      "license": "Unsplash License",
+      "sha256": "557f498866ac4d407bd84ac4b9f576277a1fed26add1c48a6e97df5f8ad6627b",
+      "alt": "Flat-screen television with a dark screen on a white cabinet in a white room"
+    },
+    {
+      "key": "console-1",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/a-black-wired-game-controller-on-a-white-background-UCXxAKedX7k",
+      "download": "https://unsplash.com/photos/UCXxAKedX7k/download?force=true",
+      "photographer": "Vitalii Abakumov",
+      "license": "Unsplash License",
+      "sha256": "2d35c4d55b2f46eff2e36eeb1da2e84891c89eefb3581bdf260d4dd745c6b953",
+      "alt": "Black wired gamepad on a white background"
+    },
+    {
+      "key": "console-2",
+      "source": "unsplash",
+      "page": "https://unsplash.com/photos/black-wireless-game-controller-5X39cfzKX3o",
+      "download": "https://unsplash.com/photos/5X39cfzKX3o/download?force=true",
+      "photographer": "Ugur Akdemir",
+      "license": "Unsplash License",
+      "sha256": "c65a259097a07fee6b05d173849344f7c78d4440e249d50d317a6b43182f2d7e",
+      "alt": "Black wireless game controller seen from the front on a light surface"
+    }
+  ]
 }
