@@ -387,6 +387,13 @@ Append new decisions at the end. Don't rewrite history: supersede an entry with 
 - **Alternatives.** Keeping the transition code until a later release: it protects carts that do not exist.
 - **Trade-offs.** None for buyers. Signed-out clients can no longer reach any cart function, which narrows what `anon` can execute.
 
+## ADR-051: The photo viewer's close item lives in the native header
+
+- **Context.** The viewer's close button sometimes sat flush under the status bar and did not respond (owner report, 2026-12-04). `PhotoViewerFrame` placed it below a `react-native-safe-area-context` `SafeAreaView`. A native modal is presented in its own view-controller hierarchy, outside the root `RNCSafeAreaProvider`, so that view becomes its own provider (`findNearestProvider`), starts from zero insets (the shadow state's default) and is corrected only when UIKit reports its insets during the presentation; the viewer also remounted that view when the product finished loading. Whether the correction lands before the buyer sees the screen varies, and a button under the status bar does not reliably receive taps (the owner's report).
+- **Decision.** This supersedes ADR-048's in-page header. The photos route keeps the native stack header (`headerShown: true`); `PhotoViewerFrame` sets its title (the photo position) and a `CloseButton` as `headerLeft` through `Stack.Screen` in every state (loading, error, unavailable, photos). On iOS react-native-screens presents a modal with a header inside its own navigation controller, so UIKit lays the bar out below the status bar; on Android the header applies the status-bar inset like every pushed screen. The zoom hint sits in `BottomInset`. Close is on the leading side, as in the auth modal.
+- **Alternatives.** A `SafeAreaProvider` inside the modal (renders nothing until its first measurement, which can still arrive mid-presentation); react-native-screens' `SafeAreaView` (reads the screen's own insets, but its state also starts at zero until the view reaches the window); padding from `useSafeAreaInsets` (the root window's insets: right for this presentation, but hand-computed layout the native header already does).
+- **Trade-offs.** The title no longer carries an Android live region; each photo's label still states its position. A router test pins the structure (close inside the header of the modal, no `RNCSafeAreaView` between them); placement on a real device still needs a check.
+
 ## Dependencies added
 
 | Package                                                                                             | Why                                                                                                                                                            |
