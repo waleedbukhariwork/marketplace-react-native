@@ -1,16 +1,11 @@
-import { useSyncExternalStore } from 'react'
-
+import { createMemoryStore, useStore } from '@/lib/storage/createStore'
 import type { CountdownWindow } from '@/lib/time/useCountdown'
 
 import type { CodePurpose } from '../types'
 
-/*
- * When each emailed code may next be resent, per purpose and email. Kept in memory only: it is a
- * UX mirror of Supabase's own limits (which survive an app restart and resync us with a 429), and
- * it must outlive the query cache, which is cleared on sign-out.
- */
-const cooldowns = new Map<string, CountdownWindow>()
-const listeners = new Set<() => void>()
+// In memory: a UX mirror of Supabase's limits (a 429 resyncs it) that must outlive the query
+// cache, which sign-out clears.
+const store = createMemoryStore<ReadonlyMap<string, CountdownWindow>>(new Map())
 
 const keyFor = (purpose: CodePurpose, email: string) => `${purpose}:${email}`
 
@@ -20,21 +15,16 @@ export function startCodeCooldown(
 	durationMs: number,
 	now: number = Date.now(),
 ): void {
-	for (const [key, span] of cooldowns) if (span.endsAt <= now) cooldowns.delete(key)
+	const cooldowns = new Map([...store.get()].filter(([, span]) => span.endsAt > now))
 	cooldowns.set(keyFor(purpose, email), { startedAt: now, endsAt: now + durationMs })
-	listeners.forEach((notify) => notify())
-}
-
-function subscribe(notify: () => void): () => void {
-	listeners.add(notify)
-	return () => listeners.delete(notify)
+	store.set(cooldowns)
 }
 
 export function useCodeCooldown(purpose: CodePurpose, email: string): CountdownWindow | null {
-	return useSyncExternalStore(subscribe, () => cooldowns.get(keyFor(purpose, email)) ?? null)
+	return useStore(store, (cooldowns) => cooldowns.get(keyFor(purpose, email)) ?? null)
 }
 
 /** Test-only reset of module state. */
 export function clearCodeCooldowns(): void {
-	cooldowns.clear()
+	store.clear()
 }

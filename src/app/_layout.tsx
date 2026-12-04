@@ -4,13 +4,29 @@ import { useEffect, useMemo } from 'react'
 
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
 import { appConfig } from '@/config/app'
+import { routes } from '@/config/routes'
+import { useAccountIntentResume } from '@/features/auth/hooks/useAccountIntentResume'
 import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
+import { useOnSignOut } from '@/features/auth/hooks/useOnSignOut'
+import { useSessionEndResume } from '@/features/auth/hooks/useSessionEndResume'
+import { canBrowseShop, isRoutePending } from '@/features/auth/navigation/resolveAppRoute'
+import { alertCartError } from '@/features/cart/components/cartFeedback'
+import { useCartIntentHandler } from '@/features/cart/hooks/useCart'
+import { clearBrowsingHistory } from '@/features/catalog/hooks/browsingHistory'
+import { alertWishlistError } from '@/features/wishlist/components/wishlistFeedback'
+import { useWishlistIntentHandler } from '@/features/wishlist/hooks/useWishlist'
 import { AppProviders } from '@/providers/AppProviders'
 import { useTheme } from '@/theme'
 
 export { RootErrorBoundary as ErrorBoundary } from '@/components/shared/RootErrorBoundary'
 
 void SplashScreen.preventAutoHideAsync()
+
+// A deep link straight to an auth screen still opens it as a modal, over the entry route.
+export const unstable_settings = { anchor: 'index' }
+
+// Account-only screens a buyer returns to after signing in again when their session expires there.
+const RESUME_AFTER_SESSION_END = [routes.shopCheckout] as const
 
 export default function RootLayout() {
 	return (
@@ -23,9 +39,16 @@ export default function RootLayout() {
 function RootNavigator() {
 	const route = useAppRoute()
 	const { scheme, colors } = useTheme()
+	// Finishes actions guests started before signing in (allow-listed in accountIntent).
+	const saveToWishlist = useWishlistIntentHandler(alertWishlistError)
+	const addToCart = useCartIntentHandler(alertCartError)
+	useAccountIntentResume(route, { saveToWishlist, addToCart })
+	useSessionEndResume(route, RESUME_AFTER_SESSION_END)
+	// A shared phone must not show the next person what this account searched for and viewed.
+	useOnSignOut(clearBrowsingHistory)
 
 	useEffect(() => {
-		if (route !== 'loading') SplashScreen.hide()
+		if (!isRoutePending(route)) SplashScreen.hide()
 	}, [route])
 
 	useEffect(() => {
@@ -48,20 +71,19 @@ function RootNavigator() {
 		}
 	}, [scheme, colors])
 
-	// UX only; authorization is enforced by RLS. Exactly one area is enabled at a time.
+	// UX only; authorization is enforced by RLS. The shop (with auth as a modal over it) is shared
+	// by guests and customers; every other area is exclusive.
 	return (
 		<ThemeProvider value={navigationTheme}>
 			<StatusBar style='auto' />
 			<Stack screenOptions={{ headerShown: false }}>
 				<Stack.Screen name='index' />
-				<Stack.Protected guard={route === 'auth'}>
-					<Stack.Screen name='(auth)' />
+				<Stack.Protected guard={canBrowseShop(route)}>
+					<Stack.Screen name='shop' />
+					<Stack.Screen name='(auth)' options={{ presentation: 'modal' }} />
 				</Stack.Protected>
 				<Stack.Protected guard={route === 'recovery'}>
 					<Stack.Screen name='(recovery)' />
-				</Stack.Protected>
-				<Stack.Protected guard={route === 'customer'}>
-					<Stack.Screen name='customer' />
 				</Stack.Protected>
 				<Stack.Protected guard={route === 'vendor'}>
 					<Stack.Screen name='vendor' />

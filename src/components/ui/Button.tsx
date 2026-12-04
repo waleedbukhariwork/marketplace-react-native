@@ -8,11 +8,18 @@ import {
 	type ViewStyle,
 } from 'react-native'
 
-import { layout, motion, radius, spacing, useThemedStyles, type Theme } from '@/theme'
+import { layout, motion, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-import { AppText } from './AppText'
+import { AppText, type AppTextProps } from './AppText'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+
+const LABEL_COLOR = {
+	primary: 'onPrimary',
+	secondary: 'primary',
+	ghost: 'primary',
+	danger: 'danger',
+} as const satisfies Record<ButtonVariant, AppTextProps['color']>
 
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
 	label: string
@@ -33,8 +40,9 @@ export function Button({
 	...rest
 }: ButtonProps) {
 	const styles = useThemedStyles(createStyles)
+	const { colors } = useTheme()
 	const isDisabled = Boolean(disabled) || loading
-	const textColor = variant === 'primary' ? 'onPrimary' : 'primary'
+	const textColor = LABEL_COLOR[variant]
 
 	return (
 		<Pressable
@@ -54,10 +62,7 @@ export function Button({
 		>
 			<View style={styles.content}>
 				{loading ? (
-					<ActivityIndicator
-						testID='button-spinner'
-						color={variant === 'primary' ? styles.onPrimary.color : styles.primaryText.color}
-					/>
+					<ActivityIndicator testID='button-spinner' color={colors[textColor]} />
 				) : (
 					<AppText variant='bodyStrong' color={textColor} numberOfLines={1}>
 						{label}
@@ -89,7 +94,11 @@ const createStyles = ({ colors }: Theme) =>
 		secondaryPressed: { backgroundColor: colors.surface },
 		ghost: { backgroundColor: 'transparent', minHeight: layout.minTouchTarget },
 		ghostPressed: { opacity: motion.pressedOpacity },
-		disabled: { opacity: 0.5 },
-		onPrimary: { color: colors.onPrimary },
-		primaryText: { color: colors.primary },
+		danger: {
+			backgroundColor: colors.background,
+			borderWidth: StyleSheet.hairlineWidth * 2,
+			borderColor: colors.danger,
+		},
+		dangerPressed: { backgroundColor: colors.dangerSubtle },
+		disabled: { opacity: motion.disabledOpacity },
 	})

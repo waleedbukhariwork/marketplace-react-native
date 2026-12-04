@@ -1,5 +1,6 @@
 export {
 	colors,
+	inputTypography,
 	layout,
 	motion,
 	radius,
@@ -10,4 +11,7 @@ export {
 	type ThemeColors,
 	type TypographyVariant,
 } from './tokens'
+export { ColorSchemeScope, type ColorSchemeScopeProps } from './ColorSchemeScope'
+export { flipInRtl } from './direction'
+export { useReduceMotion } from './useReduceMotion'
 export { useTheme, useThemedStyles, type Theme } from './useTheme'

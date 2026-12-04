@@ -11,6 +11,7 @@ const palette = {
 	ink100: '#E6E8EC',
 	ink50: '#F4F5F7',
 	white: '#FFFFFF',
+	black: '#000000',
 	blue700: '#1D4ED8',
 	blue600: '#2563EB',
 	blue300: '#93AFFF',
@@ -25,6 +26,10 @@ const palette = {
 	green300: '#7CDCA9',
 	green50: '#ECFAF2',
 	green950: '#0E2E1F',
+	amber700: '#B54708',
+	amber300: '#FDB022',
+	amber50: '#FFF6E5',
+	amber950: '#33260A',
 } as const
 
 export type ColorScheme = 'light' | 'dark'
@@ -35,6 +40,9 @@ export interface ThemeColors {
 	surfaceElevated: string
 	border: string
 	borderStrong: string
+	/** Loading placeholders, and the CSS gradient that sweeps across them. */
+	skeleton: string
+	shimmer: string
 	textPrimary: string
 	textSecondary: string
 	textTertiary: string
@@ -47,7 +55,12 @@ export interface ThemeColors {
 	dangerSubtle: string
 	success: string
 	successSubtle: string
+	warning: string
+	warningSubtle: string
 	focus: string
+	/** Behind full-screen photos, and the header and text over them: the same in both schemes. */
+	media: string
+	onMedia: string
 }
 
 // Text/background pairs meet WCAG AA (>= 4.5:1).
@@ -58,6 +71,9 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 		surfaceElevated: palette.white,
 		border: palette.ink100,
 		borderStrong: palette.ink200,
+		skeleton: palette.ink100,
+		shimmer:
+			'linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.65) 50%, rgba(255, 255, 255, 0) 100%)',
 		textPrimary: palette.ink950,
 		textSecondary: palette.ink500,
 		textTertiary: palette.ink400,
@@ -70,7 +86,11 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 		dangerSubtle: palette.red50,
 		success: palette.green700,
 		successSubtle: palette.green50,
+		warning: palette.amber700,
+		warningSubtle: palette.amber50,
 		focus: palette.blue700,
+		media: palette.black,
+		onMedia: palette.white,
 	},
 	dark: {
 		background: palette.ink950,
@@ -78,6 +98,9 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 		surfaceElevated: palette.ink800,
 		border: palette.ink800,
 		borderStrong: palette.ink700,
+		skeleton: palette.ink800,
+		shimmer:
+			'linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0) 100%)',
 		textPrimary: palette.ink50,
 		textSecondary: palette.ink400,
 		textTertiary: palette.ink500,
@@ -90,7 +113,11 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 		dangerSubtle: palette.red950,
 		success: palette.green300,
 		successSubtle: palette.green950,
+		warning: palette.amber300,
+		warningSubtle: palette.amber950,
 		focus: palette.blue300,
+		media: palette.black,
+		onMedia: palette.white,
 	},
 }
 
@@ -123,14 +150,29 @@ export const typography = {
 	callout: { fontSize: 15, lineHeight: 20, fontWeight: '400' },
 	label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
 	caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+	captionStrong: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
 } as const
 
 export type TypographyVariant = keyof typeof typography
+
+// No lineHeight: on iOS it pushes a single-line field's glyphs down and clips their descenders.
+export const inputTypography = {
+	fontSize: typography.body.fontSize,
+	fontWeight: typography.body.fontWeight,
+} as const
 
 export const layout = {
 	// Larger of iOS (44pt) and Material (48dp) minimum touch targets.
 	minTouchTarget: 48,
 	controlHeight: 52,
+	// Visual height; hit slop extends chips to minTouchTarget.
+	chipHeight: 36,
+	counterBadgeSize: 18,
+	// About two and a half tiles on a phone, so a horizontal rail reads as scrollable.
+	railTileWidth: 148,
+	// A list row's thumbnail (cart lines), and the height of a row's loading placeholder.
+	rowThumbSize: 74,
+	avatarSize: 56,
 	screenPaddingHorizontal: spacing.xl,
 	maxContentWidth: 480,
 	iconSize: { sm: 18, md: 22, lg: 28, xl: 40 },
@@ -144,4 +186,7 @@ export const shadows = {
 
 export const motion = {
 	pressedOpacity: Platform.select({ ios: 0.7, default: 0.85 }),
+	disabledOpacity: 0.5,
+	shimmerMs: 1400,
+	imageFadeMs: 200,
 } as const

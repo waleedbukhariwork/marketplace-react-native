@@ -9,7 +9,6 @@ export interface ColumnProps {
 	style?: StyleProp<ViewStyle>
 }
 
-/** Vertical layout with token-based spacing. Use instead of ad-hoc `gap` styles. */
 export function Column({ children, gap = 'lg', style }: ColumnProps) {
 	return <View style={[{ gap: spacing[gap] }, style]}>{children}</View>
 }

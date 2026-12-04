@@ -23,6 +23,15 @@ shadow_port = 56320
 enabled = true
 sql_paths = ["./seed.sql"]
 
+# Local seed images, built by `pnpm seed:images` (git-ignored). Uploaded by `start`, `db reset`
+# and `seed buckets`. Bucket settings must match the catalog migration, which creates the bucket
+# on hosted projects; the CLI overwrites them locally from here.
+[storage.buckets.product-images]
+public = true
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/webp", "image/jpeg", "image/png"]
+objects_path = "./seed-assets/product-images"
+
 [auth]
 enabled = true
 # The app uses emailed one-time codes (not magic links), so these redirect URLs only
@@ -41,7 +50,11 @@ password_requirements = "letters_digits"
 enabled = true
 enable_confirmations = true
 double_confirm_changes = true
-secure_password_change = true
+# A password change needs the current password (recovery sessions are exempt: the emailed code
+# proves the mailbox). `secure_password_change` would also demand an emailed nonce from any
+# session older than 24 hours, which every long-lived mobile session is (ADR-042).
+secure_password_change = false
+require_current_password = true
 # Must equal src/config/otp.json (a Jest test enforces it). Mirror in the hosted dashboard.
 otp_length = 6
 otp_expiry = 900

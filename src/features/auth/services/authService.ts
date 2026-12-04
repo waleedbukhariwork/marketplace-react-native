@@ -1,11 +1,17 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 
+import { toAppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { supabase } from '@/lib/supabase/client'
 import { throwIfError } from '@/lib/supabase/result'
 import { secureSessionStorage } from '@/lib/supabase/secureSessionStorage'
 
-import type { ForgotPasswordValues, SignInValues, SignUpValues } from '../schemas/authSchemas'
+import type {
+	ChangePasswordValues,
+	ForgotPasswordValues,
+	SignInValues,
+	SignUpValues,
+} from '../schemas/authSchemas'
 import type { SignUpResult } from '../types'
 
 // Navigation is never done here: auth events update AuthProvider and the route guards react.
@@ -80,10 +86,35 @@ export async function updatePassword(password: string): Promise<void> {
 	const { error } = await supabase.auth.updateUser({ password })
 	throwIfError(error)
 	await clearPendingRecovery()
+	await endOtherSessionsAfterPasswordChange()
+}
 
-	// Best effort: the password has already changed, so a failure here must not fail the reset.
-	const others = await supabase.auth.signOut({ scope: 'others' })
-	if (others.error) logger.warn('Could not sign out other sessions', { code: others.error.code })
+/**
+ * Changes the signed-in user's password, proven with the current one (the server enforces it),
+ * then signs out every other session. Resolves whether the other sessions were ended.
+ */
+export async function changePassword({
+	currentPassword,
+	password,
+}: Pick<ChangePasswordValues, 'currentPassword' | 'password'>): Promise<{
+	otherSessionsEnded: boolean
+}> {
+	const { error } = await supabase.auth.updateUser({ password, current_password: currentPassword })
+	throwIfError(error)
+	return { otherSessionsEnded: await endOtherSessionsAfterPasswordChange() }
+}
+
+// Best effort: the password has already changed, so a failure here must not fail the change.
+async function endOtherSessionsAfterPasswordChange(): Promise<boolean> {
+	const { error } = await supabase.auth.signOut({ scope: 'others' })
+	if (error) logger.warn('Could not sign out other sessions', { code: error.code })
+	return error === null
+}
+
+/** Revokes every session except this one. Emits no auth event: this device stays signed in. */
+export async function signOutOtherSessions(): Promise<void> {
+	const { error } = await supabase.auth.signOut({ scope: 'others' })
+	throwIfError(error)
 }
 
 /**
@@ -99,4 +130,27 @@ export async function cancelRecovery(): Promise<void> {
 export async function signOut(): Promise<void> {
 	const { error } = await supabase.auth.signOut({ scope: 'local' })
 	throwIfError(error)
+}
+
+/**
+ * Deletes the caller's account (customers only; `EL013` while an order is open), then signs this
+ * device out, which clears what the device holds through the usual sign-out path (SIGNED_OUT).
+ */
+export async function deleteAccount(): Promise<void> {
+	const { error } = await supabase.rpc('delete_account')
+	throwIfError(error)
+	// The account is already gone, so a failed sign-out must not report the deletion as failed.
+	if ((await signOutLocally()) || (await signOutLocally())) return
+	logger.error('Could not sign out of a deleted account on this device')
+}
+
+async function signOutLocally(): Promise<boolean> {
+	try {
+		const { error } = await supabase.auth.signOut({ scope: 'local' })
+		if (error) logger.warn('Local sign-out failed', { code: error.code })
+		return error === null
+	} catch (error) {
+		logger.warn('Local sign-out failed', { code: toAppError(error).code })
+		return false
+	}
 }

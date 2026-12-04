@@ -1,10 +1,6 @@
 const store = new Map<string, string>()
 
-/**
- * Test double for `@/lib/supabase/secureSessionStorage`. Use in a test file with:
- *   jest.mock('@/lib/supabase/secureSessionStorage', () =>
- *     jest.requireActual('@/test-utils/secureStorageMock'))
- */
+/** Test double for `secureSessionStorage`, loaded with `jest.requireActual` in a `jest.mock`. */
 export const secureSessionStorage = {
 	getItem: jest.fn(async (key: string) => store.get(key) ?? null),
 	setItem: jest.fn(async (key: string, value: string) => {

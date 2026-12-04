@@ -3,6 +3,8 @@ const { defineConfig, globalIgnores } = require('eslint/config')
 const expoConfig = require('eslint-config-expo/flat')
 const eslintPluginPrettierRecommended = require('eslint-plugin-prettier/recommended')
 
+const { commentRules } = require('./scripts/eslint/commentRules')
+
 // Architecture boundaries (AGENTS.md → Layering). Each layer lists what it may NOT import.
 const forbid = {
 	supabaseAccess: {
@@ -321,6 +323,12 @@ module.exports = defineConfig([
 			'@typescript-eslint/no-explicit-any': 'error',
 			'no-console': ['warn', { allow: ['warn', 'error'] }],
 		},
+	},
+	{
+		name: 'comments/all',
+		files: ['**/*.{js,cjs,mjs,ts,tsx}'],
+		plugins: { comments: commentRules },
+		rules: { 'comments/short': 'error' },
 	},
 	// Order matters: generic import rules first, then per-layer blocks that extend them.
 	...importsAndExports,

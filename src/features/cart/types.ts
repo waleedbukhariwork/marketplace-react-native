@@ -1,0 +1,42 @@
+import type { ProductCard } from '@/features/catalog/types'
+import type { CurrencyCode } from '@/i18n'
+
+/**
+ * `quantity_reduced`: only `purchasableQuantity` counts. `out_of_stock` and `unavailable` lines
+ * are left out of the total.
+ */
+export type CartLineStatus = 'ok' | 'quantity_reduced' | 'out_of_stock' | 'unavailable'
+
+export interface CartLine {
+	variantId: string
+	quantity: number
+	purchasableQuantity: number
+	maxQuantity: number | null
+	status: CartLineStatus
+	unitPriceMinor: number | null
+	compareAtMinor: number | null
+	/** Price when first added (signed-in carts only), for "price changed" notices. */
+	addedPriceMinor: number | null
+	lineTotalMinor: number
+	optionValues: string[]
+	/** Null once the product is no longer sold. */
+	product: ProductCard | null
+	store: { id: string; name: string } | null
+}
+
+export interface CartDelivery {
+	/** What this cart pays: 0 once the subtotal reaches the free-delivery threshold. */
+	chargedFeeMinor: number
+	freeOverMinor: number | null
+}
+
+/** Every amount is computed by the server; the app only displays it. */
+export interface Cart {
+	lines: CartLine[]
+	itemCount: number
+	subtotalMinor: number
+	currency: CurrencyCode
+	/** Null until a delivery city is chosen (or for an empty cart). */
+	delivery: CartDelivery | null
+	totalMinor: number | null
+}

@@ -1,0 +1,147 @@
+import { Stack, router, useLocalSearchParams } from 'expo-router'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+
+import { AppText, Button, EmptyState, type EmptyStateProps } from '@/components/ui'
+import { hrefs, routes } from '@/config/routes'
+import { copy, formatMessage } from '@/i18n'
+import { layout, motion, spacing, useThemedStyles, type Theme } from '@/theme'
+
+import type { AppliedFilter } from '../components/filterLabels'
+import { ProductListing } from '../components/ProductListing'
+import { PopularSearches, SearchBar } from '../components/SearchBar'
+import { recordSearch } from '../hooks/recentSearches'
+import { useCategory } from '../hooks/useCatalog'
+import { useSearchCorrection } from '../hooks/useSearch'
+import {
+	emptyFilters,
+	filtersFromParams,
+	filtersToParams,
+	parseSlugParam,
+} from '../schemas/catalogSchemas'
+import type { ProductListFilters } from '../types'
+
+const t = copy.catalog.search
+
+export function SearchResultsScreen() {
+	const styles = useThemedStyles(createStyles)
+	const params = useLocalSearchParams()
+	const linkedSlug = parseSlugParam(params.category)
+	const category = useCategory(linkedSlug)
+	// A link to a category that no longer exists searches everywhere instead of nothing.
+	const categorySlug = category.data === null ? null : linkedSlug
+	// Query, scope and filters all live in the route: back, share and deep links keep them.
+	const filters = filtersFromParams(categorySlug, params)
+	const query = filters.query
+	const correction = useSearchCorrection(query, { enabled: !filters.exactQuery })
+
+	const update = (next: ProductListFilters) =>
+		router.setParams({
+			...filtersToParams(next, filters),
+			category: next.categorySlug ?? undefined,
+		})
+	const searchFor = (text: string) => {
+		recordSearch(text)
+		update(emptyFilters(null, text))
+	}
+	const bar = (
+		<SearchBar
+			value={query ?? ''}
+			onPress={() => router.push(query ? hrefs.search(query) : routes.shopSearch)}
+		/>
+	)
+
+	if (query === null) {
+		return (
+			<SafeAreaView style={styles.root} edges={['top', 'left', 'right', 'bottom']}>
+				<Stack.Screen options={{ headerShown: false }} />
+				{bar}
+				<EmptyState
+					icon={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+					title={t.noQueryTitle}
+					action={<Button label={t.startSearch} onPress={() => router.push(routes.shopSearch)} />}
+				/>
+			</SafeAreaView>
+		)
+	}
+
+	const scopeChips: AppliedFilter[] =
+		categorySlug === null
+			? []
+			: [
+					{
+						key: 'scope:category',
+						label: formatMessage(t.categoryChip, {
+							category: category.data?.name ?? categorySlug,
+						}),
+						without: () => ({ ...filters, categorySlug: null }),
+					},
+				]
+
+	const corrected = !filters.exactQuery ? (correction.data ?? null) : null
+
+	const noResults: EmptyStateProps = {
+		icon: { ios: 'magnifyingglass', android: 'search_off', web: 'search_off' },
+		title: formatMessage(t.noResultsTitle, { query: corrected ?? query }),
+		description: t.noResultsDescription,
+		action: (
+			<View style={styles.alternatives}>
+				<AppText variant='label' accessibilityRole='header'>
+					{t.tryInstead}
+				</AppText>
+				<PopularSearches onSearch={searchFor} />
+				<Button
+					label={t.browseCategories}
+					variant='secondary'
+					onPress={() => router.navigate(routes.shopCategories)}
+				/>
+			</View>
+		),
+	}
+
+	return (
+		<SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
+			<Stack.Screen options={{ headerShown: false }} />
+			{bar}
+			<ProductListing
+				filters={filters}
+				onChange={update}
+				onClearAll={() => update(emptyFilters(null, query, filters.exactQuery))}
+				scopeChips={scopeChips}
+				errorTitle={t.loadFailedTitle}
+				empty={noResults}
+				intro={
+					corrected ? (
+						<View style={styles.correction} accessibilityLiveRegion='polite'>
+							<AppText variant='callout'>
+								{formatMessage(t.showingResultsFor, { query: corrected })}
+							</AppText>
+							<Pressable
+								accessibilityRole='button'
+								onPress={() => update({ ...filters, exactQuery: true })}
+								style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+							>
+								<AppText variant='callout' color='primary'>
+									{formatMessage(t.searchInsteadFor, { query })}
+								</AppText>
+							</Pressable>
+						</View>
+					) : undefined
+				}
+			/>
+		</SafeAreaView>
+	)
+}
+
+const createStyles = ({ colors }: Theme) =>
+	StyleSheet.create({
+		root: { flex: 1, backgroundColor: colors.background },
+		correction: {
+			gap: spacing.xs,
+			paddingHorizontal: layout.screenPaddingHorizontal,
+			paddingTop: spacing.md,
+		},
+		link: { minHeight: layout.minTouchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
+		alternatives: { gap: spacing.md },
+		pressed: { opacity: motion.pressedOpacity },
+	})

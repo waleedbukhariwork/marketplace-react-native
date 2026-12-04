@@ -1,0 +1,152 @@
+import { Stack, router } from 'expo-router'
+import { SymbolView } from 'expo-symbols'
+import { useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+
+import { QueryStateView } from '@/components/shared/QueryStateView'
+import { AppText, EmptyState, Skeleton } from '@/components/ui'
+import { hrefs } from '@/config/routes'
+import { copy, formatMessage } from '@/i18n'
+import { flipInRtl, layout, motion, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
+
+import { CategoryTile } from '../components/CategoryTile'
+import { useCategories } from '../hooks/useCatalog'
+import type { Category } from '../types'
+
+const t = copy.catalog.categories
+
+export function CategoriesScreen() {
+	const styles = useThemedStyles(createStyles)
+	const categories = useCategories()
+	const [selectedId, setSelectedId] = useState<string | null>(null)
+
+	return (
+		<SafeAreaView style={styles.root} edges={['left', 'right']}>
+			<Stack.Screen options={{ title: t.title }} />
+			<QueryStateView
+				query={categories}
+				errorTitle={t.loadFailedTitle}
+				skeleton={<CategoriesSkeleton />}
+			>
+				{(roots) => {
+					// Falls back to the first root, and recovers if the selected one disappears after a refresh.
+					const selected = roots.find((root) => root.id === selectedId) ?? roots[0] ?? null
+					if (!selected) {
+						return (
+							<EmptyState
+								icon={{ ios: 'square.grid.2x2', android: 'grid_view', web: 'grid_view' }}
+								title={t.emptyTitle}
+								description={t.emptyDescription}
+							/>
+						)
+					}
+					return (
+						<View style={styles.panes}>
+							<ScrollView style={styles.rail} accessibilityRole='tablist'>
+								{roots.map((root) => {
+									const isSelected = root.id === selected.id
+									return (
+										<Pressable
+											key={root.id}
+											accessibilityRole='tab'
+											accessibilityState={{ selected: isSelected }}
+											accessibilityLabel={root.name}
+											onPress={() => setSelectedId(root.id)}
+											style={[styles.railItem, isSelected && styles.railItemSelected]}
+										>
+											<AppText variant='label' color={isSelected ? 'primary' : 'textPrimary'}>
+												{root.name}
+											</AppText>
+										</Pressable>
+									)
+								})}
+							</ScrollView>
+							{/* Keyed, so another category opens at its top, not at the last one's offset. */}
+							<CategoryChildren key={selected.id} category={selected} />
+						</View>
+					)
+				}}
+			</QueryStateView>
+		</SafeAreaView>
+	)
+}
+
+function CategoryChildren({ category }: { category: Category }) {
+	const styles = useThemedStyles(createStyles)
+	const { colors } = useTheme()
+	return (
+		<ScrollView
+			style={styles.detail}
+			contentContainerStyle={styles.detailContent}
+			testID='category-children'
+		>
+			<Pressable
+				accessibilityRole='button'
+				onPress={() => router.push(hrefs.category(category.slug))}
+				style={({ pressed }) => [styles.shopAll, pressed && styles.pressed]}
+			>
+				<AppText variant='bodyStrong' color='primary' style={styles.shopAllLabel}>
+					{formatMessage(t.shopAll, { name: category.name })}
+				</AppText>
+				<SymbolView
+					name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
+					size={layout.iconSize.sm}
+					tintColor={colors.primary}
+					style={flipInRtl}
+				/>
+			</Pressable>
+			<View style={styles.grid}>
+				{category.children.map((child) => (
+					<CategoryTile key={child.id} category={child} shape='card' />
+				))}
+			</View>
+		</ScrollView>
+	)
+}
+
+function CategoriesSkeleton() {
+	const styles = useThemedStyles(createStyles)
+	return (
+		<View style={styles.panes}>
+			<View style={[styles.rail, styles.skeletonRail]}>
+				{[0, 1, 2, 3, 4].map((index) => (
+					<Skeleton key={index} height={spacing.xl} />
+				))}
+			</View>
+			<View style={[styles.detail, styles.skeletonGrid]}>
+				{[0, 1, 2, 3].map((index) => (
+					<Skeleton key={index} height={layout.controlHeight * 2} width='47%' radius='md' />
+				))}
+			</View>
+		</View>
+	)
+}
+
+const createStyles = ({ colors }: Theme) =>
+	StyleSheet.create({
+		root: { flex: 1, backgroundColor: colors.background },
+		panes: { flex: 1, flexDirection: 'row' },
+		rail: { flexGrow: 0, flexBasis: '32%', backgroundColor: colors.surface },
+		railItem: {
+			minHeight: layout.controlHeight + spacing.md,
+			justifyContent: 'center',
+			paddingHorizontal: spacing.md,
+			borderStartWidth: spacing.xs,
+			borderStartColor: 'transparent',
+		},
+		railItemSelected: { backgroundColor: colors.background, borderStartColor: colors.primary },
+		detail: { flex: 1 },
+		detailContent: { padding: spacing.lg, gap: spacing.lg },
+		shopAll: {
+			minHeight: layout.minTouchTarget,
+			flexDirection: 'row',
+			alignItems: 'center',
+			gap: spacing.sm,
+		},
+		shopAllLabel: { flex: 1 },
+		grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+		pressed: { opacity: motion.pressedOpacity },
+		skeletonRail: { gap: spacing.lg, padding: spacing.md },
+		skeletonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, padding: spacing.lg },
+	})

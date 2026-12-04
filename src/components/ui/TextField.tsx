@@ -1,9 +1,9 @@
 import { useState, type ComponentRef, type ReactNode, type Ref } from 'react'
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 
-import { layout, radius, spacing, typography, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { inputTypography, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-import { AppText } from './AppText'
+import { FieldFrame, useFieldBoxStyle } from './FieldFrame'
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
 	label: string
@@ -27,25 +27,15 @@ export function TextField({
 	const { colors } = useTheme()
 	const styles = useThemedStyles(createStyles)
 	const [focused, setFocused] = useState(false)
-	const helper = error ?? hint
+	const box = useFieldBoxStyle({ focused, invalid: Boolean(error), disabled: !editable })
 
 	return (
-		<View style={styles.container}>
-			<AppText variant='label' importantForAccessibility='no'>
-				{label}
-			</AppText>
-			<View
-				style={[
-					styles.field,
-					focused && styles.fieldFocused,
-					Boolean(error) && styles.fieldError,
-					!editable && styles.fieldDisabled,
-				]}
-			>
+		<FieldFrame label={label} error={error} hint={hint}>
+			<View style={box}>
 				<TextInput
 					ref={ref}
 					accessibilityLabel={label}
-					accessibilityHint={helper}
+					accessibilityHint={error ?? hint}
 					aria-invalid={Boolean(error)}
 					placeholderTextColor={colors.textTertiary}
 					selectionColor={colors.primary}
@@ -64,38 +54,15 @@ export function TextField({
 				/>
 				{trailingAccessory}
 			</View>
-			{helper ? (
-				<AppText
-					variant='caption'
-					color={error ? 'danger' : 'textSecondary'}
-					accessibilityLiveRegion={error ? 'polite' : 'none'}
-				>
-					{helper}
-				</AppText>
-			) : null}
-		</View>
+		</FieldFrame>
 	)
 }
 
 const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
-		container: { gap: spacing.xs + spacing.xxs },
-		field: {
-			minHeight: layout.controlHeight,
-			flexDirection: 'row',
-			alignItems: 'center',
-			borderRadius: radius.md,
-			borderWidth: 1,
-			borderColor: colors.borderStrong,
-			backgroundColor: colors.surfaceElevated,
-			paddingStart: spacing.lg,
-		},
-		fieldFocused: { borderColor: colors.focus, borderWidth: 1.5 },
-		fieldError: { borderColor: colors.danger },
-		fieldDisabled: { opacity: 0.6 },
 		input: {
 			flex: 1,
-			...typography.body,
+			...inputTypography,
 			color: colors.textPrimary,
 			paddingVertical: spacing.md,
 			paddingEnd: spacing.lg,

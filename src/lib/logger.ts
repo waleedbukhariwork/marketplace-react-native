@@ -16,7 +16,9 @@ export const logger = {
 			? { kind: error.kind, code: error.code, status: error.status }
 			: undefined
 		if (__DEV__) console.error(`[electra] ${message}`, summary ?? error, context ?? '')
-		reporter?.(error ?? new Error(message), { message, ...summary, ...context })
+		// An AppError's message and cause can carry backend details, so monitoring gets the summary.
+		const reported = summary || error === undefined ? new Error(message) : error
+		reporter?.(reported, { message, ...summary, ...context })
 	},
 	warn(message: string, context?: LogContext): void {
 		if (__DEV__) console.warn(`[electra] ${message}`, context ?? '')

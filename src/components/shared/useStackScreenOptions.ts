@@ -3,11 +3,7 @@ import { useMemo } from 'react'
 
 import { useTheme } from '@/theme'
 
-/**
- * Header options for every stack that shows a native header.
- * iOS 26 makes headers transparent by default, letting content slide under the bar;
- * an explicit opaque header keeps content below it on every platform and OS version.
- */
+/** Opaque on purpose: iOS 26 headers are transparent and let content slide under the bar. */
 export function useStackScreenOptions(): NativeStackNavigationOptions {
 	const { colors } = useTheme()
 	return useMemo(
@@ -19,6 +15,21 @@ export function useStackScreenOptions(): NativeStackNavigationOptions {
 			headerShadowVisible: false,
 			headerBackButtonDisplayMode: 'minimal',
 			contentStyle: { backgroundColor: colors.background },
+		}),
+		[colors],
+	)
+}
+
+/** Overrides for a screen over black media: the bar, its items and the content stay dark. */
+export function useMediaScreenOptions(): NativeStackNavigationOptions {
+	const { colors } = useTheme()
+	return useMemo(
+		() => ({
+			headerStyle: { backgroundColor: colors.media },
+			// Also the title's colour; `dark` gives the iOS bar's own items the dark appearance.
+			headerTintColor: colors.onMedia,
+			headerUserInterfaceStyle: 'dark',
+			contentStyle: { backgroundColor: colors.media },
 		}),
 		[colors],
 	)

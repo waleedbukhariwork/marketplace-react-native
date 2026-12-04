@@ -1,0 +1,41 @@
+import { FlatList, StyleSheet, View } from 'react-native'
+
+import { SectionHeader } from '@/components/ui'
+import { layout, spacing } from '@/theme'
+
+import { ProductTile } from './ProductTile'
+import type { ProductCard } from '../types'
+
+export interface ProductRailProps {
+	title: string
+	products: readonly ProductCard[]
+}
+
+/** A short, fixed-size horizontal row (home sections). Never paginated. */
+export function ProductRail({ title, products }: ProductRailProps) {
+	if (products.length === 0) return null
+	return (
+		<View style={styles.section}>
+			<SectionHeader title={title} style={styles.title} />
+			<FlatList
+				horizontal
+				data={products}
+				keyExtractor={(product) => product.id}
+				showsHorizontalScrollIndicator={false}
+				contentContainerStyle={styles.row}
+				renderItem={({ item }) => (
+					<View style={styles.tile}>
+						<ProductTile product={item} />
+					</View>
+				)}
+			/>
+		</View>
+	)
+}
+
+const styles = StyleSheet.create({
+	section: { gap: spacing.md },
+	title: { paddingHorizontal: layout.screenPaddingHorizontal },
+	row: { paddingHorizontal: layout.screenPaddingHorizontal, gap: spacing.md },
+	tile: { width: layout.railTileWidth },
+})

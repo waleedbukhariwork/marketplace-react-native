@@ -7,20 +7,26 @@ import { copy } from '@/i18n'
 import { CodeEntryForm } from '../components/CodeEntryForm'
 import { MissingEmailState } from '../components/MissingEmailState'
 import { useVerifyRecoveryCode } from '../hooks/useAuthMutations'
-import { useEmailParam } from '../hooks/useEmailParam'
+import { useRecoveryEmail } from '../hooks/useRecoveryEmail'
 
 const t = copy.auth.resetPassword
 
 // Step 2 of 3. A verified code confines the user to /new-password through the route guards.
 export function ResetPasswordCodeScreen() {
-	const email = useEmailParam()
+	const { email, locked } = useRecoveryEmail()
 	if (!email) {
 		return <MissingEmailState actionLabel={t.restart} actionHref={routes.forgotPassword} />
 	}
-	return <ResetPasswordCodeForm email={email} />
+	return <ResetPasswordCodeForm email={email} canChangeEmail={!locked} />
 }
 
-function ResetPasswordCodeForm({ email }: { email: string }) {
+function ResetPasswordCodeForm({
+	email,
+	canChangeEmail,
+}: {
+	email: string
+	canChangeEmail: boolean
+}) {
 	const verification = useVerifyRecoveryCode()
 	return (
 		<CodeEntryForm
@@ -32,11 +38,13 @@ function ResetPasswordCodeForm({ email }: { email: string }) {
 			submitLabel={t.submit}
 			verification={verification}
 			footer={
-				<Button
-					label={t.changeEmail}
-					variant='ghost'
-					onPress={() => router.replace(routes.forgotPassword)}
-				/>
+				canChangeEmail ? (
+					<Button
+						label={t.changeEmail}
+						variant='ghost'
+						onPress={() => router.replace(routes.forgotPassword)}
+					/>
+				) : null
 			}
 		/>
 	)

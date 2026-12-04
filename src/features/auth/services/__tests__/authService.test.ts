@@ -190,4 +190,105 @@ describe('authService', () => {
 		await authService.signOut()
 		expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
 	})
+
+	describe('changePassword', () => {
+		const values = { currentPassword: 'oldpass123', password: 'newpass123' }
+
+		it('proves the current password, then signs out every other session', async () => {
+			auth.updateUser.mockResolvedValue({ data: {}, error: null })
+			auth.signOut.mockResolvedValue({ error: null })
+			await expect(authService.changePassword(values)).resolves.toEqual({
+				otherSessionsEnded: true,
+			})
+			expect(auth.updateUser).toHaveBeenCalledWith({
+				password: 'newpass123',
+				current_password: 'oldpass123',
+			})
+			expect(auth.signOut).toHaveBeenCalledWith({ scope: 'others' })
+		})
+
+		it('still succeeds, and says so, if other sessions could not be signed out', async () => {
+			auth.updateUser.mockResolvedValue({ data: {}, error: null })
+			auth.signOut.mockResolvedValue({ error: new AuthRetryableFetchError('offline', 0) })
+			await expect(authService.changePassword(values)).resolves.toEqual({
+				otherSessionsEnded: false,
+			})
+		})
+
+		it('reports a wrong current password and keeps other sessions', async () => {
+			auth.updateUser.mockResolvedValue({
+				data: { user: null },
+				error: new AuthApiError(
+					'Current password required when setting new password.',
+					400,
+					'current_password_invalid',
+				),
+			})
+			await expect(authService.changePassword(values)).rejects.toMatchObject({
+				kind: 'validation',
+				userMessage: copy.errors.currentPasswordIncorrect,
+			})
+			expect(auth.signOut).not.toHaveBeenCalled()
+		})
+	})
+
+	describe('signOutOtherSessions', () => {
+		it('revokes the other sessions only', async () => {
+			auth.signOut.mockResolvedValue({ error: null })
+			await authService.signOutOtherSessions()
+			expect(auth.signOut).toHaveBeenCalledWith({ scope: 'others' })
+		})
+
+		it('fails with a user-safe error', async () => {
+			auth.signOut.mockResolvedValue({ error: new AuthRetryableFetchError('offline', 0) })
+			await expect(authService.signOutOtherSessions()).rejects.toMatchObject({
+				kind: 'network',
+				userMessage: copy.errors.network,
+			})
+		})
+	})
+
+	describe('deleteAccount', () => {
+		it('deletes the account on the server, then signs this device out', async () => {
+			supabase.rpc.mockResolvedValue({ data: null, error: null })
+			auth.signOut.mockResolvedValue({ error: null })
+			await expect(authService.deleteAccount()).resolves.toBeUndefined()
+			expect(supabase.rpc).toHaveBeenCalledWith('delete_account')
+			expect(auth.signOut).toHaveBeenCalledTimes(1)
+			expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+		})
+
+		it('keeps the session when the server refuses, with a user-safe error', async () => {
+			supabase.rpc.mockResolvedValue({
+				data: null,
+				error: { code: 'EL013', message: 'orders are still open', details: null, hint: null },
+			})
+			const promise = authService.deleteAccount()
+			await expect(promise).rejects.toBeInstanceOf(AppError)
+			await expect(promise).rejects.toMatchObject({
+				code: 'EL013',
+				userMessage: copy.errors.accountHasOpenOrders,
+			})
+			expect(auth.signOut).not.toHaveBeenCalled()
+		})
+
+		it('tries the local sign-out again when it fails, without failing the deletion', async () => {
+			supabase.rpc.mockResolvedValue({ data: null, error: null })
+			auth.signOut
+				.mockRejectedValueOnce(new Error('storage unavailable'))
+				.mockResolvedValueOnce({ error: null })
+			await expect(authService.deleteAccount()).resolves.toBeUndefined()
+			expect(auth.signOut).toHaveBeenCalledTimes(2)
+			expect(auth.signOut).toHaveBeenNthCalledWith(2, { scope: 'local' })
+		})
+
+		it('still reports the deletion as done when this device cannot sign out', async () => {
+			supabase.rpc.mockResolvedValue({ data: null, error: null })
+			auth.signOut.mockResolvedValue({
+				error: new AuthApiError('Internal error', 500, 'unexpected_failure'),
+			})
+			await expect(authService.deleteAccount()).resolves.toBeUndefined()
+			expect(auth.signOut).toHaveBeenCalledTimes(2)
+		})
+	})
 })

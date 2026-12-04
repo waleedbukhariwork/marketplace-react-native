@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { use, useMemo } from 'react'
 import { useColorScheme } from 'react-native'
 
+import { ColorSchemeOverride } from './ColorSchemeScope'
 import { colors, type ColorScheme, type ThemeColors } from './tokens'
 
 export interface Theme {
@@ -8,8 +9,10 @@ export interface Theme {
 	colors: ThemeColors
 }
 
+/** The system scheme's theme, unless a `ColorSchemeScope` above sets one. */
 export function useTheme(): Theme {
-	const scheme: ColorScheme = useColorScheme() === 'dark' ? 'dark' : 'light'
+	const system: ColorScheme = useColorScheme() === 'dark' ? 'dark' : 'light'
+	const scheme = use(ColorSchemeOverride) ?? system
 	return useMemo(() => ({ scheme, colors: colors[scheme] }), [scheme])
 }
 

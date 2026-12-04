@@ -1,12 +1,8 @@
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
-/*
- * Session storage in the iOS Keychain / Android Keystore. Sessions exceed the ~2 KB
- * SecureStore value limit on some iOS versions, so values are split into chunks:
- * `<key>` holds the chunk count, `<key>.chunk.<n>` the slices. 600 UTF-16 units is at
- * most 1,800 UTF-8 bytes.
- */
+// Chunked: sessions exceed SecureStore's ~2 KB value limit on some iOS versions.
+// 600 UTF-16 units is at most 1,800 UTF-8 bytes.
 export const CHUNK_SIZE = 600
 
 export interface KeyValueBackend {
