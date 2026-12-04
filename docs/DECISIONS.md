@@ -202,7 +202,7 @@ Append new decisions at the end. Don't rewrite history: supersede an entry with 
 - **Alternatives.** Definer functions in `public` (callable directly, easy to expose by accident); Edge Functions with a secret key (more infrastructure, extra network hop, a second place for business rules).
 - **Trade-offs.** `authenticated` has `usage` on `private`; safety rests on per-function grants, which the pinning test guards.
 - **Extension (catalog, 2026-12-02).** `anon` also has `usage` on `private`, with `execute` only on three helpers that public invoker functions call (the pure `encode_page_cursor` and `decode_page_cursor`, and `product_card`, which reads the brand and image under the caller's rights).
-- **Extension (cart, 2026-12-02).** Plus `price_cart` and `validate_cart_lines` (invoker; RLS applies inside them) for the cart functions (ADR-037).
+- **Extension (cart, 2026-12-02).** Plus `price_cart` and `validate_cart_lines` (invoker; RLS applies inside them) for the cart functions (ADR-037). Superseded in part by ADR-050: `validate_cart_lines` is dropped and `anon` can no longer execute `price_cart`.
 - **Extension (search, 2026-12-02).** Plus `search_tsquery` (pure) and `search_query_tokens`, a definer function that reads the private search lexicon (ADR-034).
 - **Extension (checkout, 2026-12-02).** `authenticated` (not `anon`) may execute `private.place_order`, the definer behind `public.place_order` (ADR-038). `private.new_order_number`, `private.reject_order_history_change` and the address triggers stay non-executable. The only additions for client roles are `place_order` (public and private), `checkout_quote` and `get_checkout`, all for `authenticated`.
 - **Extension (account deletion, 2026-12-03).** `authenticated` (not `anon`) may execute `public.delete_account` and `private.delete_account`, its definer (ADR-043). The new trigger function `private.detach_checkout` stays non-executable.
@@ -288,6 +288,7 @@ Append new decisions at the end. Don't rewrite history: supersede an entry with 
   - **App.** Customer changes run in one mutation scope; quantities change immediately and totals show "Updating" until the server answers. The stepper is disabled while a change is in flight instead of debouncing taps.
 - **Alternatives.** Supabase anonymous users for guest carts (affects every auth flow); summing on merge (double counts on retry unless merges are keyed); client-side totals (untrustworthy); debounced steppers (fewer requests, but the displayed quantity can disagree with the server).
 - **Trade-offs.** One request per quantity tap for customers; `max` on merge under-counts when a buyer deliberately added the same item on two devices; `price_cart` and `validate_cart_lines` join the `private` functions client roles may execute (ADR-029 extension; their rights are explained in DATABASE.md → Cart).
+- **Superseded in part by ADR-050.** The device cart, `quote_cart`, the merge and `validate_cart_lines` are removed; carts are account-only.
 
 ## ADR-038: Checkout integrity and order placement
 
