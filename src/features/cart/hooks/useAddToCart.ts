@@ -20,7 +20,12 @@ export interface AddToCartState {
 	error: string | null
 }
 
-export function useAddToCart(): AddToCartState {
+export interface AddToCartOptions {
+	/** Receives a failed add instead of `error`, for screens with no room to show it inline. */
+	onError?: (error: unknown) => void
+}
+
+export function useAddToCart({ onError }: AddToCartOptions = {}): AddToCartState {
 	const actions = useCartActions()
 	const cartVariantIds = useCartVariantIds()
 	const requireAccount = useAccountAction()
@@ -36,7 +41,8 @@ export function useAddToCart(): AddToCartState {
 				await actions.add(variantId)
 				AccessibilityInfo.announceForAccessibility(copy.cart.added)
 			} catch (reason) {
-				setError(toAppError(reason).userMessage)
+				if (onError) onError(reason)
+				else setError(toAppError(reason).userMessage)
 			} finally {
 				setAdding(false)
 			}

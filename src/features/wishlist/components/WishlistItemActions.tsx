@@ -1,7 +1,8 @@
 import { router } from 'expo-router'
 
-import { AppText, Button, Column } from '@/components/ui'
+import { Button } from '@/components/ui'
 import { hrefs, routes } from '@/config/routes'
+import { alertCartError } from '@/features/cart/components/cartFeedback'
 import { useAddToCart } from '@/features/cart/hooks/useAddToCart'
 import type { ProductCard } from '@/features/catalog/types'
 import { copy, formatMessage } from '@/i18n'
@@ -15,7 +16,7 @@ export interface WishlistItemActionsProps {
 
 /** One tap to the cart when the product has a single variant; otherwise the buyer chooses first. */
 export function WishlistItemActions({ product, singleVariantId }: WishlistItemActionsProps) {
-	const { add, adding, isInCart, error } = useAddToCart()
+	const { add, adding, isInCart } = useAddToCart({ onError: alertCartError })
 
 	if (!product.inStock) {
 		return <Button label={t.outOfStock} variant='secondary' disabled />
@@ -30,27 +31,18 @@ export function WishlistItemActions({ product, singleVariantId }: WishlistItemAc
 			/>
 		)
 	}
-	return (
-		<Column gap='xs'>
-			{isInCart(singleVariantId) ? (
-				<Button
-					label={t.viewCart}
-					variant='secondary'
-					onPress={() => router.navigate(routes.shopCart)}
-				/>
-			) : (
-				<Button
-					label={copy.cart.add}
-					accessibilityLabel={formatMessage(t.addToCartLabel, { title: product.title })}
-					loading={adding}
-					onPress={() => add(singleVariantId)}
-				/>
-			)}
-			{error ? (
-				<AppText variant='caption' color='danger' accessibilityLiveRegion='polite'>
-					{error}
-				</AppText>
-			) : null}
-		</Column>
+	return isInCart(singleVariantId) ? (
+		<Button
+			label={t.viewCart}
+			variant='secondary'
+			onPress={() => router.navigate(routes.shopCart)}
+		/>
+	) : (
+		<Button
+			label={copy.cart.add}
+			accessibilityLabel={formatMessage(t.addToCartLabel, { title: product.title })}
+			loading={adding}
+			onPress={() => add(singleVariantId)}
+		/>
 	)
 }
