@@ -39,10 +39,13 @@ export async function listAddresses(signal: AbortSignal): Promise<Address[]> {
 	return rows.map(toAddress)
 }
 
-// The insert and update policies admit only served cities: a refusal means the city was withdrawn.
+// Only a policy check refuses a buyer's own row, and it admits only served cities; any other
+// 42501 (a missing grant) stays a permission error.
+const POLICY_REFUSAL = /^new row violates row-level security policy/
+
 function toSavedAddress(response: { data: unknown; error: unknown }): Address {
 	const error = response.error ? toAppError(response.error) : null
-	if (error?.code === '42501') {
+	if (error?.code === '42501' && POLICY_REFUSAL.test(error.message)) {
 		throw new AppError('Address city is not served', {
 			kind: 'validation',
 			userMessage: copy.errors.cityNotServed,

@@ -72,4 +72,20 @@ describe('addressService', () => {
 			userMessage: copy.errors.cityNotServed,
 		})
 	})
+
+	it('keeps a missing grant a permission error', async () => {
+		mockWrite({
+			data: null,
+			error: {
+				code: '42501',
+				message: 'permission denied for table addresses',
+				details: null,
+				hint: null,
+			},
+		})
+		await expect(createAddress(input)).rejects.toMatchObject({
+			kind: 'authorization',
+			userMessage: copy.errors.forbidden,
+		})
+	})
 })
