@@ -1096,14 +1096,12 @@ export type Database = {
 				Returns: Json
 			}
 			list_wishlist: { Args: { p_cursor?: string; p_limit?: number }; Returns: Json }
-			merge_cart: { Args: { p_city_id?: string; p_lines: Json }; Returns: Json }
 			order_counts: { Args: Record<PropertyKey, never>; Returns: Json }
 			place_order: {
 				Args: { p_address_id: string; p_expected_total_minor: number; p_idempotency_key: string }
 				Returns: Json
 			}
 			product_cards: { Args: { p_ids: string[] }; Returns: Json }
-			quote_cart: { Args: { p_city_id?: string; p_lines: Json }; Returns: Json }
 			search_suggestions: { Args: { p_query: string }; Returns: Json }
 		}
 		Enums: {

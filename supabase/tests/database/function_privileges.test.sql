@@ -27,11 +27,9 @@ select results_eq(
   $$ values
     ('private.decode_page_cursor(text, text)'),
     ('private.encode_page_cursor(text, text, uuid)'),
-    ('private.price_cart(jsonb, uuid)'),
     ('private.product_card(products)'),
     ('private.search_query_tokens(text, boolean)'),
     ('private.search_tsquery(text[])'),
-    ('private.validate_cart_lines(jsonb)'),
     ('public.catalog_facets(text, text, boolean)'),
     ('public.catalog_home()'),
     ('public.correct_search_query(text)'),
@@ -40,9 +38,8 @@ select results_eq(
     ('public.get_product(text)'),
     ('public.list_products(text, text[], bigint, bigint, boolean, product_condition[], warranty_type[], boolean, numeric, jsonb, text, boolean, text, text, integer)'),
     ('public.product_cards(uuid[])'),
-    ('public.quote_cart(jsonb, uuid)'),
     ('public.search_suggestions(text)') $$,
-  'anon executes exactly the catalog, search and guest-cart functions');
+  'anon executes exactly the catalog and search functions');
 
 select results_eq(
   $$ select signature from app_functions
@@ -57,7 +54,6 @@ select results_eq(
     ('private.product_card(products)'),
     ('private.search_query_tokens(text, boolean)'),
     ('private.search_tsquery(text[])'),
-    ('private.validate_cart_lines(jsonb)'),
     ('public.cart_add(uuid, integer, uuid)'),
     ('public.cart_set_quantity(uuid, integer, uuid)'),
     ('public.catalog_facets(text, text, boolean)'),
@@ -74,11 +70,9 @@ select results_eq(
     ('public.list_orders(text, text, integer)'),
     ('public.list_products(text, text[], bigint, bigint, boolean, product_condition[], warranty_type[], boolean, numeric, jsonb, text, boolean, text, text, integer)'),
     ('public.list_wishlist(text, integer)'),
-    ('public.merge_cart(jsonb, uuid)'),
     ('public.order_counts()'),
     ('public.place_order(uuid, uuid, bigint)'),
     ('public.product_cards(uuid[])'),
-    ('public.quote_cart(jsonb, uuid)'),
     ('public.search_suggestions(text)') $$,
   'authenticated executes exactly the anon set plus the account functions');
 

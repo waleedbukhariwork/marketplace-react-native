@@ -36,22 +36,23 @@ select is(
    where id = 'a7000000-0000-0000-0000-000000000001'),
   7, 'the cap is the stock when stock is below the per-order limit');
 
+reset role;
+
+-- The account cart and checkout price through price_cart.
 select is(
-  public.quote_cart('[{"variant_id": "a7000000-0000-0000-0000-000000000001", "quantity": 8}]')
+  private.price_cart('[{"variant_id": "a7000000-0000-0000-0000-000000000001", "quantity": 8}]', null)
     #>> '{lines,0,status}',
   'quantity_reduced', 'a quantity above stock is reduced in the quote, not reported ok');
 
 select is(
-  (public.quote_cart('[{"variant_id": "a7000000-0000-0000-0000-000000000001", "quantity": 8}]')
+  (private.price_cart('[{"variant_id": "a7000000-0000-0000-0000-000000000001", "quantity": 8}]', null)
     #>> '{lines,0,purchasable_quantity}')::int,
   7, 'the quote offers what stock allows');
 
 select is(
-  public.quote_cart('[{"variant_id": "a7000000-0000-0000-0000-000000000001", "quantity": 7}]')
+  private.price_cart('[{"variant_id": "a7000000-0000-0000-0000-000000000001", "quantity": 7}]', null)
     #>> '{lines,0,status}',
   'ok', 'a quantity within stock is ok');
-
-reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claims',

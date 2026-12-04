@@ -1,10 +1,10 @@
--- pgTAP: cart policies and column grants, server pricing (quote_cart as anon), line validation,
--- caps, the 50-line limit and merge_cart.
+-- pgTAP: cart policies and column grants, server pricing, caps, the 50-line limit, and that the
+-- guest cart is gone (ADR-050).
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(52);
+select plan(40);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('d2010000-0000-0000-0000-000000000001', 'cart-a@test.local', '{"full_name": "Cart A", "account_type": "customer"}'),
@@ -45,64 +45,45 @@ create function pg_temp.quantities(p_cart jsonb) returns text language sql as $$
   from jsonb_array_elements(p_cart -> 'lines') l
 $$;
 
-set local role anon;
-
+-- Pricing is checked directly: get_cart and checkout price the account cart the same way.
 select is(
-  (select array_agg(l ->> 'status' order by o) from jsonb_array_elements(public.quote_cart('[
+  (select array_agg(l ->> 'status' order by o) from jsonb_array_elements(private.price_cart('[
     {"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 3},
     {"variant_id": "d2080000-0000-0000-0000-00000000000b", "quantity": 4},
     {"variant_id": "d2080000-0000-0000-0000-00000000000c", "quantity": 1},
     {"variant_id": "d2080000-0000-0000-0000-00000000000d", "quantity": 1},
-    {"variant_id": "d2080000-0000-0000-0000-0000000000ee", "quantity": 1}]') -> 'lines') with ordinality t(l, o)),
+    {"variant_id": "d2080000-0000-0000-0000-0000000000ee", "quantity": 1}]', null) -> 'lines') with ordinality t(l, o)),
   array['ok', 'quantity_reduced', 'unavailable', 'out_of_stock', 'unavailable'],
   'each line gets its status');
 select results_eq(
   $$ select (q ->> 'subtotal_minor')::bigint, (q ->> 'item_count')::integer, q -> 'total_minor'
-     from (select public.quote_cart('[
+     from (select private.price_cart('[
        {"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 3},
        {"variant_id": "d2080000-0000-0000-0000-00000000000b", "quantity": 4},
-       {"variant_id": "d2080000-0000-0000-0000-00000000000d", "quantity": 1}]') q) x $$,
+       {"variant_id": "d2080000-0000-0000-0000-00000000000d", "quantity": 1}]', null) q) x $$,
   $$ values (400000::bigint, 5, 'null'::jsonb) $$,
   'only purchasable units count, at the reduced quantity; no city, no total');
 select is(
-  public.quote_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000c", "quantity": 1}]') #> '{lines,0,product}',
+  private.price_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000c", "quantity": 1}]', null) #> '{lines,0,product}',
   'null'::jsonb, 'an unavailable line reveals no product');
 select results_eq(
   $$ select (q #>> '{delivery,charged_fee_minor}')::bigint, (q ->> 'total_minor')::bigint
-     from (select public.quote_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 1}]',
+     from (select private.price_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 1}]',
        'd2030000-0000-0000-0000-000000000001') q) x $$,
   $$ values (20000::bigint, 120000::bigint) $$, 'a city adds its delivery fee');
 select results_eq(
   $$ select (q #>> '{delivery,charged_fee_minor}')::bigint, (q ->> 'total_minor')::bigint
-     from (select public.quote_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 5}]',
+     from (select private.price_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 5}]',
        'd2030000-0000-0000-0000-000000000001') q) x $$,
   $$ values (0::bigint, 500000::bigint) $$, 'delivery is free at the threshold');
-select is(public.quote_cart('[]') -> 'lines', '[]'::jsonb, 'an empty cart quotes empty');
+select is(private.price_cart('[]', null) -> 'lines', '[]'::jsonb, 'an empty cart quotes empty');
 
-select throws_ok($$ select public.quote_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": null}]') $$,
-  '22023', null, 'a null quantity is refused');
-select throws_ok($$ select public.quote_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a"}]') $$,
-  '22023', null, 'a missing quantity is refused');
-select throws_ok($$ select public.quote_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 1.5}]') $$,
-  '22023', null, 'a fractional quantity is refused');
-select throws_ok($$ select public.quote_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 0}]') $$,
-  '22023', null, 'a zero quantity is refused');
-select throws_ok($$ select public.quote_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 11}]') $$,
-  '22023', null, 'a quantity above 10 is refused');
-select throws_ok($$ select public.quote_cart('[{"variant_id": "nope", "quantity": 1}]') $$,
-  '22023', null, 'a malformed variant id is refused');
-select throws_ok($$ select public.quote_cart('[{"quantity": 1}]') $$, '22023', null, 'a missing variant id is refused');
-select throws_ok($$ select public.quote_cart('[
-    {"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 1},
-    {"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 2}]') $$,
-  '22023', null, 'a repeated variant is refused');
-select throws_ok(
-  $$ select public.quote_cart((select jsonb_agg(jsonb_build_object('variant_id', gen_random_uuid(), 'quantity', 1))
-       from generate_series(1, 51))) $$,
-  '22023', null, 'more than 50 lines are refused');
-select throws_ok($$ select public.quote_cart('{"lines": []}') $$, '22023', null, 'lines must be an array');
-select throws_ok($$ select public.quote_cart(null) $$, '22023', null, 'lines are required');
+select hasnt_function('public', 'quote_cart', 'guests cannot price a cart: carts are account-only');
+select hasnt_function('public', 'merge_cart', 'there is no device cart to merge');
+select hasnt_function('private', 'validate_cart_lines', 'nor client-sent cart lines to validate');
 
+set local role anon;
+select throws_ok($$ select private.price_cart('[]', null) $$, '42501', null, 'anon cannot price a cart');
 select throws_ok($$ select public.get_cart() $$, '42501', null, 'anon has no server cart');
 select throws_ok($$ select public.cart_add('d2080000-0000-0000-0000-00000000000a') $$, '42501', null,
   'anon cannot add to a server cart');
@@ -153,26 +134,6 @@ select results_eq(
      from (select public.get_cart() c) x $$,
   $$ values (100000::bigint, 120000::bigint) $$, 'the cart shows the added and the current price');
 
-select is(
-  pg_temp.quantities(public.merge_cart('[
-    {"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 4},
-    {"variant_id": "d2080000-0000-0000-0000-00000000000b", "quantity": 1},
-    {"variant_id": "d2080000-0000-0000-0000-0000000000ee", "quantity": 1}]')),
-  'd2080000-0000-0000-0000-00000000000a=4 d2080000-0000-0000-0000-00000000000b=1',
-  'merge keeps the larger quantity and skips unavailable lines');
-select is(
-  pg_temp.quantities(public.merge_cart('[
-    {"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 4},
-    {"variant_id": "d2080000-0000-0000-0000-00000000000b", "quantity": 1},
-    {"variant_id": "d2080000-0000-0000-0000-0000000000ee", "quantity": 1}]')),
-  'd2080000-0000-0000-0000-00000000000a=4 d2080000-0000-0000-0000-00000000000b=1',
-  'repeating the merge changes nothing');
-select is(
-  pg_temp.quantities(public.merge_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a", "quantity": 1}]')),
-  'd2080000-0000-0000-0000-00000000000a=4 d2080000-0000-0000-0000-00000000000b=1',
-  'a smaller guest quantity never lowers the account''s');
-select throws_ok($$ select public.merge_cart('[{"variant_id": "d2080000-0000-0000-0000-00000000000a"}]') $$,
-  '22023', null, 'merge validates lines like quote_cart');
 reset role;
 
 set local role authenticated;
@@ -197,10 +158,6 @@ select throws_ok($$ select public.cart_add('d2080000-0000-0000-0001-000000000049
   'the 51st line is refused');
 select lives_ok($$ select public.cart_add('d2080000-0000-0000-0000-00000000000b') $$,
   'an existing line can still grow');
-select is(
-  (public.merge_cart('[{"variant_id": "d2080000-0000-0000-0001-000000000050", "quantity": 1}]') -> 'lines')
-    @> '[{"variant_id": "d2080000-0000-0000-0001-000000000050"}]',
-  false, 'merge skips lines that do not fit');
 select is((select count(*)::integer from public.cart_items), 50, 'the cart holds 50 lines');
 reset role;
 
