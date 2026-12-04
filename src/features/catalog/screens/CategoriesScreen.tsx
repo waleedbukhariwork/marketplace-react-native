@@ -62,7 +62,8 @@ export function CategoriesScreen() {
 									)
 								})}
 							</ScrollView>
-							<CategoryChildren category={selected} />
+							{/* Keyed, so another category opens at its top, not at the last one's offset. */}
+							<CategoryChildren key={selected.id} category={selected} />
 						</View>
 					)
 				}}
@@ -75,7 +76,11 @@ function CategoryChildren({ category }: { category: Category }) {
 	const styles = useThemedStyles(createStyles)
 	const { colors } = useTheme()
 	return (
-		<ScrollView style={styles.detail} contentContainerStyle={styles.detailContent}>
+		<ScrollView
+			style={styles.detail}
+			contentContainerStyle={styles.detailContent}
+			testID='category-children'
+		>
 			<Pressable
 				accessibilityRole='button'
 				onPress={() => router.push(hrefs.category(category.slug))}

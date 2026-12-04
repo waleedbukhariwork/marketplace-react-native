@@ -240,7 +240,12 @@ function ProductDetailView({ product, variant, refreshError, refetch }: ProductD
 			</ScrollView>
 
 			<BottomBar>
-				<AddToCart variantId={variant.id} available={variant.availability !== 'out_of_stock'} />
+				{/* Keyed, so one variant's error or pending add never shows under another. */}
+				<AddToCart
+					key={variant.id}
+					variantId={variant.id}
+					available={variant.availability !== 'out_of_stock'}
+				/>
 			</BottomBar>
 
 			{cityPickerOpen ? <BuyerCityPickerSheet onClose={() => setCityPickerOpen(false)} /> : null}
