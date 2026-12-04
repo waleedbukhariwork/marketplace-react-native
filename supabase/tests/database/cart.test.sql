@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(40);
+select plan(41);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('d2010000-0000-0000-0000-000000000001', 'cart-a@test.local', '{"full_name": "Cart A", "account_type": "customer"}'),
@@ -151,6 +151,8 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "d2010000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
 
+select is(jsonb_array_length(public.cart_add('d2080000-0000-0000-0000-00000000000b') -> 'lines'), 2,
+  'a second line joins the first');
 select lives_ok(
   $$ select public.cart_add(id) from public.product_variants where sku ~ '^CART-M([1-9]|[1-3][0-9]|4[0-8])$' $$,
   '48 more lines fill the cart to 50');
