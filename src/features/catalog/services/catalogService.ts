@@ -88,26 +88,32 @@ export async function listCategories(signal: AbortSignal): Promise<Category[]> {
 	return buildCategoryTree(rows ?? [])
 }
 
+// The filter arguments `list_products` and `count_products` share, so the two cannot drift apart.
+function productFilterArgs(filters: ProductListFilters) {
+	return {
+		p_category_slug: filters.categorySlug ?? undefined,
+		p_brand_slugs: filters.brands.length > 0 ? filters.brands : undefined,
+		p_min_price_minor: filters.minPriceMinor ?? undefined,
+		p_max_price_minor: filters.maxPriceMinor ?? undefined,
+		p_in_stock_only: filters.inStockOnly,
+		p_conditions: filters.conditions.length > 0 ? filters.conditions : undefined,
+		p_warranty_types: filters.warrantyTypes.length > 0 ? filters.warrantyTypes : undefined,
+		p_pta_approved_only: filters.ptaApprovedOnly,
+		p_min_rating: filters.minRating ?? undefined,
+		p_specs: Object.keys(filters.specs).length > 0 ? filters.specs : undefined,
+		p_query: filters.query ?? undefined,
+		p_correct: !filters.exactQuery,
+	}
+}
+
 export async function listProducts(
 	filters: ProductListFilters,
 	{ cursor, limit, signal }: PageRequest,
 ): Promise<Page<ProductCard>> {
-	const hasSpecs = Object.keys(filters.specs).length > 0
 	const page = unwrapAs(
 		await supabase
 			.rpc('list_products', {
-				p_category_slug: filters.categorySlug ?? undefined,
-				p_brand_slugs: filters.brands.length > 0 ? filters.brands : undefined,
-				p_min_price_minor: filters.minPriceMinor ?? undefined,
-				p_max_price_minor: filters.maxPriceMinor ?? undefined,
-				p_in_stock_only: filters.inStockOnly,
-				p_conditions: filters.conditions.length > 0 ? filters.conditions : undefined,
-				p_warranty_types: filters.warrantyTypes.length > 0 ? filters.warrantyTypes : undefined,
-				p_pta_approved_only: filters.ptaApprovedOnly,
-				p_min_rating: filters.minRating ?? undefined,
-				p_specs: hasSpecs ? filters.specs : undefined,
-				p_query: filters.query ?? undefined,
-				p_correct: !filters.exactQuery,
+				...productFilterArgs(filters),
 				p_sort: filters.sort,
 				p_cursor: cursor ?? undefined,
 				p_limit: limit,
@@ -123,24 +129,8 @@ export async function countProducts(
 	filters: ProductListFilters,
 	signal: AbortSignal,
 ): Promise<number> {
-	const hasSpecs = Object.keys(filters.specs).length > 0
 	return unwrapAs(
-		await supabase
-			.rpc('count_products', {
-				p_category_slug: filters.categorySlug ?? undefined,
-				p_brand_slugs: filters.brands.length > 0 ? filters.brands : undefined,
-				p_min_price_minor: filters.minPriceMinor ?? undefined,
-				p_max_price_minor: filters.maxPriceMinor ?? undefined,
-				p_in_stock_only: filters.inStockOnly,
-				p_conditions: filters.conditions.length > 0 ? filters.conditions : undefined,
-				p_warranty_types: filters.warrantyTypes.length > 0 ? filters.warrantyTypes : undefined,
-				p_pta_approved_only: filters.ptaApprovedOnly,
-				p_min_rating: filters.minRating ?? undefined,
-				p_specs: hasSpecs ? filters.specs : undefined,
-				p_query: filters.query ?? undefined,
-				p_correct: !filters.exactQuery,
-			})
-			.abortSignal(signal),
+		await supabase.rpc('count_products', productFilterArgs(filters)).abortSignal(signal),
 		productCountSchema,
 	)
 }

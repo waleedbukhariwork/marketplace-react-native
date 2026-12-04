@@ -56,7 +56,7 @@ function matchesOthers(
 	)
 }
 
-export function defaultVariant(variants: readonly ProductVariant[]): ProductVariant | null {
+function defaultVariant(variants: readonly ProductVariant[]): ProductVariant | null {
 	return [...variants].sort(compareOffers)[0] ?? null
 }
 

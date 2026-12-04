@@ -154,7 +154,6 @@ const createStyles = ({ colors }: Theme) =>
 			paddingHorizontal: layout.screenPaddingHorizontal,
 			paddingBottom: spacing.xxl,
 		},
-		section: { gap: spacing.md },
 		group: {
 			gap: spacing.xs,
 			paddingBottom: spacing.md,

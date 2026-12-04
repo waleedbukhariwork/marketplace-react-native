@@ -20,7 +20,7 @@ export const notificationTopicColumns = {
 } as const satisfies Record<NotificationTopic, keyof NotificationPreferencesRow>
 
 // Mirrors the column defaults: a customer without a row has never changed a choice.
-export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
 	orderUpdates: true,
 	priceDrops: true,
 	offers: false,

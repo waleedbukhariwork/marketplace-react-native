@@ -47,7 +47,7 @@ const orderFieldsRowSchema = {
 	max_date: isoDateSchema,
 }
 
-export const orderSummaryRowSchema = z.object({
+const orderSummaryRowSchema = z.object({
 	...orderFieldsRowSchema,
 	item_count: z.number().int().positive(),
 	first_item: z.object({ title: z.string().min(1), image_key: z.string().nullable() }).nullable(),

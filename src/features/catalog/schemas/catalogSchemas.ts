@@ -21,7 +21,7 @@ const ptaStatusSchema = z.enum(enums.pta_status)
 const specDataTypeSchema = z.enum(enums.spec_data_type)
 const stockAvailabilitySchema = z.enum(enums.stock_availability)
 
-export const PRODUCT_SORTS = [
+const PRODUCT_SORTS = [
 	'relevance',
 	'popular',
 	'newest',
@@ -29,10 +29,10 @@ export const PRODUCT_SORTS = [
 	'price_desc',
 	'rating',
 ] as const satisfies readonly ProductSort[]
-export const productSortSchema = z.enum(PRODUCT_SORTS)
+const productSortSchema = z.enum(PRODUCT_SORTS)
 
 /** Relevance while searching, best selling while browsing. */
-export function defaultSort(query: string | null): ProductSort {
+function defaultSort(query: string | null): ProductSort {
 	return query === null ? 'popular' : 'relevance'
 }
 

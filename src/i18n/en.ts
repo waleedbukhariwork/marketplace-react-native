@@ -516,7 +516,6 @@ export const en = {
 		startShopping: 'Start shopping',
 		loadFailedTitle: 'Your cart didn’t load',
 		soldBy: 'Sold by {store}',
-		quantity: 'Quantity',
 		quantityOf: 'Quantity of {title}',
 		increase: 'Increase quantity of {title}',
 		decrease: 'Decrease quantity of {title}',
