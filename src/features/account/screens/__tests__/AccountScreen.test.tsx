@@ -256,7 +256,7 @@ describe('AccountScreen for a guest', () => {
 		mockRoute = 'guest'
 	})
 
-	it('offers to sign in or create an account, and says what an account gives', async () => {
+	it('offers to sign in or create an account, without asking for account data', async () => {
 		await renderWithQueryClient(<AccountScreen />)
 
 		await fireEvent.press(screen.getByRole('button', { name: t.signIn }))
@@ -266,21 +266,25 @@ describe('AccountScreen for a guest', () => {
 			pathname: routes.signUp,
 			params: { accountType: 'customer' },
 		})
-		expect(screen.getByText(t.benefits.orders)).toBeOnTheScreen()
+		expect(screen.getByRole('header', { name: t.guestTitle })).toBeOnTheScreen()
 		expect(screen.queryByRole('button', { name: copy.common.signOut })).toBeNull()
 		expect(getOrderCounts).not.toHaveBeenCalled()
 	})
 
-	it('shows the configured help pages and the way to sell', async () => {
+	it('shows no account settings to a guest', async () => {
+		await renderWithQueryClient(<AccountScreen />)
+
+		expect(screen.queryByText(t.settings)).toBeNull()
+		expect(screen.queryByText(t.deliveryCity)).toBeNull()
+	})
+
+	it('shows the configured help pages and nothing to sell from here', async () => {
 		mockSupportUrls = { ...mockSupportUrls, help: 'https://example.com/help' }
 		await renderWithQueryClient(<AccountScreen />)
 
 		const help = screen.getByRole('link', { name: t.help.help })
 		expect(within(help).getByText(t.help.help)).toBeOnTheScreen()
-		await fireEvent.press(screen.getByRole('button', { name: t.sell }))
-		expect(router.push).toHaveBeenLastCalledWith({
-			pathname: routes.signUp,
-			params: { accountType: 'vendor' },
-		})
+		// Sellers pick their account type on the sign-up screen.
+		expect(screen.queryByText('Sell on Electra')).toBeNull()
 	})
 })

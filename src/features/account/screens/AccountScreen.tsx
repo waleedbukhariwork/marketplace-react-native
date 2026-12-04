@@ -1,18 +1,27 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 
 import { ScreenHeader } from '@/components/shared/ScreenHeader'
-import { AppText, Button, Column, Screen, SettingsRow, SettingsSection } from '@/components/ui'
+import {
+	AppText,
+	Avatar,
+	Button,
+	Column,
+	Screen,
+	SettingsRow,
+	SettingsSection,
+} from '@/components/ui'
 import { routes } from '@/config/routes'
 import { SignOutButton } from '@/features/auth/components/SignOutButton'
 import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { BuyerCityPickerSheet } from '@/features/catalog/components/CityPickerSheet'
-import { InfoRow } from '@/features/catalog/components/InfoRow'
 import { useBuyerCityId } from '@/features/catalog/hooks/buyerCity'
 import { useCities } from '@/features/catalog/hooks/useDelivery'
 import { savedCountText } from '@/features/wishlist/components/wishlistLabels'
 import { useWishlistIds } from '@/features/wishlist/hooks/useWishlist'
 import { copy } from '@/i18n'
+import { radius, spacing, useThemedStyles, type Theme } from '@/theme'
 
 import { AccountHeader } from '../components/AccountHeader'
 import { AppVersion, HelpAndLegal } from '../components/HelpAndLegal'
@@ -25,21 +34,24 @@ export function AccountScreen() {
 	return route === 'guest' ? <GuestAccount /> : <SignedInAccount />
 }
 
+/** A sign-in card and help: everything else needs an account (sellers choose at sign-up). */
 function GuestAccount() {
+	const styles = useThemedStyles(createStyles)
 	return (
 		<Screen scroll edges={['top', 'left', 'right']}>
 			<ScreenHeader title={t.title} />
 			<Column gap='xxl'>
-				<Column gap='lg'>
-					<Column gap='sm'>
-						<AppText variant='headline' accessibilityRole='header'>
+				<View style={styles.welcome}>
+					<Avatar initials={null} />
+					<Column gap='xs'>
+						<AppText variant='headline' align='center' accessibilityRole='header'>
 							{t.guestTitle}
 						</AppText>
-						<AppText variant='callout' color='textSecondary'>
+						<AppText variant='callout' color='textSecondary' align='center'>
 							{t.guestDescription}
 						</AppText>
 					</Column>
-					<Column gap='sm'>
+					<Column gap='sm' style={styles.actions}>
 						<Button label={t.signIn} onPress={() => router.push(routes.signIn)} />
 						<Button
 							label={t.createAccount}
@@ -49,29 +61,8 @@ function GuestAccount() {
 							}
 						/>
 					</Column>
-				</Column>
-				<Column gap='md'>
-					<AppText variant='headline' accessibilityRole='header'>
-						{t.benefits.title}
-					</AppText>
-					<InfoRow icon={{ ios: 'shippingbox', android: 'inventory_2', web: 'inventory_2' }}>
-						<AppText variant='callout'>{t.benefits.orders}</AppText>
-					</InfoRow>
-					<InfoRow icon={{ ios: 'heart', android: 'favorite_border', web: 'favorite_border' }}>
-						<AppText variant='callout'>{t.benefits.wishlist}</AppText>
-					</InfoRow>
-					<InfoRow icon={{ ios: 'bolt', android: 'bolt', web: 'bolt' }}>
-						<AppText variant='callout'>{t.benefits.checkout}</AppText>
-					</InfoRow>
-				</Column>
+				</View>
 				<HelpAndLegal />
-				<Button
-					label={t.sell}
-					variant='ghost'
-					onPress={() =>
-						router.push({ pathname: routes.signUp, params: { accountType: 'vendor' } })
-					}
-				/>
 				<AppVersion />
 			</Column>
 		</Screen>
@@ -148,3 +139,15 @@ function DeliveryCityRow({ onPress }: { onPress: () => void }) {
 		/>
 	)
 }
+
+const createStyles = ({ colors }: Theme) =>
+	StyleSheet.create({
+		welcome: {
+			alignItems: 'center',
+			gap: spacing.lg,
+			padding: spacing.xl,
+			borderRadius: radius.lg,
+			backgroundColor: colors.surface,
+		},
+		actions: { alignSelf: 'stretch' },
+	})
