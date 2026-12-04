@@ -15,7 +15,7 @@ export function blockerText(quote: CheckoutQuote): string | null {
 		case 'cod_unavailable':
 			return formatMessage(t.codUnavailable, { city: quote.address.city?.name ?? '' })
 		case 'cod_open_limit':
-			return formatMessage(t.codOpenLimit, { count: quote.payment.openCodCheckouts })
+			return t.codOpenLimit
 		case 'cod_total_limit':
 			return formatMessage(t.codTotalLimit, {
 				amount: formatMoney(quote.payment.maxCodTotalMinor, quote.cart.currency),

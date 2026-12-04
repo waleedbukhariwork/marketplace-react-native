@@ -81,7 +81,7 @@ export const en = {
 		quantityLimit: 'An item is over the number allowed per order.',
 		codLimit: 'This order is over the cash-on-delivery limit.',
 		codOpenLimit:
-			'You have too many cash-on-delivery orders waiting for delivery. Place a new one once one of them is delivered or cancelled.',
+			'You have too many cash-on-delivery orders waiting for delivery. You can place a new one once your earlier orders are delivered or cancelled.',
 		codTotalLimit:
 			'This order is over the cash-on-delivery limit per order. Remove some items to continue.',
 		orderAlreadyPlaced: 'This order was already placed.',
@@ -759,7 +759,7 @@ export const en = {
 		codUnavailable:
 			'Cash on delivery isn’t available in {city} yet, and it’s the only way to pay for now. Choose an address in another city.',
 		codOpenLimit:
-			'You have {count} orders waiting for delivery. You can place a new one once one of them is delivered or cancelled.',
+			'You have too many orders waiting for delivery. You can place a new one once your earlier orders are delivered or cancelled.',
 		codTotalLimit:
 			'Cash on delivery is limited to {amount} per order. Remove some items to continue.',
 		attentionTitle: 'Some items can’t be ordered as they are',

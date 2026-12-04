@@ -22,7 +22,6 @@ export interface CheckoutQuote {
 	cart: Cart
 	packages: CheckoutPackage[]
 	payment: {
-		openCodCheckouts: number
 		maxCodTotalMinor: number
 	}
 	canPlace: boolean

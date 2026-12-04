@@ -63,7 +63,6 @@ export function toCheckoutQuote(row: CheckoutQuoteRow, imageUrl: ImageUrlBuilder
 			latestDate: pkg.max_date,
 		})),
 		payment: {
-			openCodCheckouts: row.payment.open_cod_checkouts,
 			maxCodTotalMinor: row.payment.max_cod_total_minor,
 		},
 		canPlace: row.can_place,

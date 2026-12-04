@@ -1,8 +1,11 @@
-import { waitFor } from '@testing-library/react-native'
+import { screen, waitFor } from '@testing-library/react-native'
 
 import { listAddresses } from '@/features/addresses/services/addressService'
 import type { Address } from '@/features/addresses/types'
 import { getCheckoutQuote } from '@/features/checkout/services/checkoutService'
+import type { CheckoutQuote } from '@/features/checkout/types'
+import { copy } from '@/i18n'
+import { cartLine } from '@/test-utils/cartFixtures'
 import { renderWithQueryClient } from '@/test-utils/renderWithQueryClient'
 
 import { CheckoutScreen } from '../CheckoutScreen'
@@ -40,6 +43,24 @@ const home: Address = {
 	city: { id: '3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6a7b', name: 'Lahore', province: 'Punjab' },
 }
 
+function quoteFor({ isDefault: _isDefault, ...address }: Address): CheckoutQuote {
+	return {
+		address,
+		cart: {
+			lines: [cartLine('variant-1')],
+			itemCount: 1,
+			subtotalMinor: 200000,
+			currency: 'PKR',
+			delivery: null,
+			totalMinor: 200000,
+		},
+		packages: [],
+		payment: { maxCodTotalMinor: 50_000_000 },
+		canPlace: true,
+		blocker: null,
+	}
+}
+
 beforeEach(() => {
 	jest.mocked(listAddresses).mockResolvedValue([home])
 })
@@ -50,5 +71,16 @@ describe('CheckoutScreen', () => {
 		await renderWithQueryClient(<CheckoutScreen />)
 
 		await waitFor(() => expect(getCheckoutQuote).toHaveBeenCalledWith(home.id, expect.anything()))
+	})
+
+	it('says too many orders are waiting, without a count, when the open-order limit blocks it', async () => {
+		jest
+			.mocked(getCheckoutQuote)
+			.mockResolvedValue({ ...quoteFor(home), canPlace: false, blocker: 'cod_open_limit' })
+		await renderWithQueryClient(<CheckoutScreen />)
+
+		expect(await screen.findByText(copy.checkout.codOpenLimit)).toBeOnTheScreen()
+		expect(copy.checkout.codOpenLimit).not.toMatch(/\{count\}|one of them/)
+		expect(screen.getByRole('button', { name: copy.checkout.placeUnavailable })).toBeDisabled()
 	})
 })

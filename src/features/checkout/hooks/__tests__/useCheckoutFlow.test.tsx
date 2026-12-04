@@ -63,7 +63,6 @@ function quoteFor(addressId: string, overrides: Partial<CheckoutQuote> = {}): Ch
 		},
 		packages: [],
 		payment: {
-			openCodCheckouts: 0,
 			maxCodTotalMinor: 50_000_000,
 		},
 		canPlace: true,
