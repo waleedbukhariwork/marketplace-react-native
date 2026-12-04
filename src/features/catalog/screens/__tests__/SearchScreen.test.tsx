@@ -4,7 +4,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { appConfig } from '@/config/app'
 import { getSearchSuggestions } from '@/features/catalog/services/searchService'
-import { copy } from '@/i18n'
+import type { ProductCard } from '@/features/catalog/types'
+import { copy, formatMoney } from '@/i18n'
 import { renderWithQueryClient } from '@/test-utils/renderWithQueryClient'
 
 import { SearchScreen } from '../SearchScreen'
@@ -78,4 +79,29 @@ it('sends one request for text that only differs in spacing', async () => {
 
 	expect(mockSuggestions).toHaveBeenCalledTimes(1)
 	expect(mockSuggestions).toHaveBeenCalledWith('galaxy s25', expect.any(AbortSignal))
+})
+
+it('reads a suggested product with its price, as a screen reader hides the row’s text', async () => {
+	const product: ProductCard = {
+		id: '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e',
+		slug: 'redmi-note-14',
+		title: 'Redmi Note 14',
+		brand: 'Xiaomi',
+		price: { amountMinor: 5_999_900, compareAtMinor: null, currency: 'PKR' },
+		inStock: true,
+		rating: { average: 0, count: 0 },
+		condition: 'new',
+		conditionGrade: null,
+		warranty: { type: 'brand_official', months: 12 },
+		ptaStatus: 'approved',
+		image: null,
+	}
+	mockSuggestions.mockResolvedValue({ queries: [], category: null, products: [product] })
+	await renderScreen()
+
+	await fireEvent.changeText(screen.getByLabelText(copy.catalog.search.fieldLabel), 'redmi')
+	await act(async () => jest.advanceTimersByTime(appConfig.search.suggestDebounceMs))
+
+	const row = await screen.findByRole('button', { name: /^Redmi Note 14, / })
+	expect(row.props.accessibilityLabel).toContain(formatMoney(5_999_900, 'PKR'))
 })

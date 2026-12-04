@@ -11,6 +11,7 @@ import { copy, formatMessage } from '@/i18n'
 import { useDebouncedValue } from '@/lib/time/useDebouncedValue'
 import { layout, motion, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
+import { productAccessibilityLabel } from '../components/productLabels'
 import { PopularSearches, SearchBar } from '../components/SearchBar'
 import { suggestionParts } from '../components/searchLabels'
 import { clearRecentSearches, recordSearch, useRecentSearches } from '../hooks/recentSearches'
@@ -178,7 +179,7 @@ function ProductSuggestion({ product }: { product: ProductCard }) {
 	return (
 		<Pressable
 			accessibilityRole='button'
-			accessibilityLabel={product.title}
+			accessibilityLabel={productAccessibilityLabel(product)}
 			onPress={() => router.push(hrefs.product(product.slug))}
 			style={({ pressed }) => [styles.row, pressed && styles.pressed]}
 		>

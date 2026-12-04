@@ -31,7 +31,7 @@ export function CartLineControls({
 					max={cartLineMax(line)}
 					onChange={onChangeQuantity}
 					disabled={disabled}
-					accessibilityLabel={formatMessage(t.quantityValue, { quantity: line.quantity })}
+					accessibilityLabel={formatMessage(t.quantityOf, { title })}
 					decreaseLabel={formatMessage(t.decrease, { title })}
 					increaseLabel={formatMessage(t.increase, { title })}
 				/>

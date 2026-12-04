@@ -4,7 +4,7 @@ import { router } from 'expo-router'
 import { routes } from '@/config/routes'
 import type { AppRoute } from '@/features/auth/navigation/resolveAppRoute'
 import { getCart } from '@/features/cart/services/cartService'
-import { copy } from '@/i18n'
+import { copy, formatMessage } from '@/i18n'
 import { AppError } from '@/lib/errors'
 import { cartLine, cartOf } from '@/test-utils/cartFixtures'
 import { renderWithQueryClient } from '@/test-utils/renderWithQueryClient'
@@ -93,6 +93,16 @@ describe('CartScreen', () => {
 		expect(await screen.findByText('Redmi Note 14')).toBeOnTheScreen()
 		await fireEvent.press(screen.getByRole('button', { name: t.checkout }))
 		expect(mockRequireAccount).toHaveBeenCalledWith(routes.shopCheckout)
+	})
+
+	it('names the product on its quantity control, which announces the quantity as its value', async () => {
+		jest.mocked(getCart).mockResolvedValue(priced)
+		await renderWithQueryClient(<CartScreen />)
+
+		const stepper = await screen.findByRole('adjustable', {
+			name: formatMessage(t.quantityOf, { title: 'Redmi Note 14' }),
+		})
+		expect(stepper).toHaveAccessibilityValue({ now: 1 })
 	})
 
 	it('offers a retry when the cart cannot be loaded', async () => {
