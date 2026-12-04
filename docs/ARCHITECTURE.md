@@ -176,7 +176,7 @@ The `onAuthStateChange` callback is synchronous and calls no other auth methods 
 | Local UI                  | `useState`                                                   | components                                                                                                                                                          |
 | Session-only client state | `createMemoryStore` + `useStore` (`lib/storage/createStore`) | `codeCooldowns` (in memory)                                                                                                                                         |
 | Idempotency keys          | `useIdempotencyKey` (`lib/query`)                            | one native UUID v4 per screen visit (checkout), or the key of an attempt whose outcome is unknown; reused for every retry                                           |
-| Device preferences        | `createDeviceStore` over `lib/storage/deviceStore`           | `buyerCity`, `recentlyViewed`, `recentSearches`: read once at startup (validated), written on change; history cleared when a session ends (`useOnSignOut`, ADR-035) |
+| Device preferences        | `createDeviceStore` over `lib/storage/deviceStore`           | `buyerCity`, `recentlyViewed`, `recentSearches`: read once at startup (validated), written on change; history cleared when a session ends (`useOnSignOut`, ADR-053) |
 
 Query defaults (`lib/query/queryClient.ts`): retries only for network/timeout/rate-limit errors (max 2), mutations never retry, 30 s stale time. App foregrounding is wired to TanStack's `focusManager`.
 

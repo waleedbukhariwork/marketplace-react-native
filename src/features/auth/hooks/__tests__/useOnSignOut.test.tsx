@@ -1,5 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
 
+import { deviceKeys } from '@/lib/storage/deviceStore'
+import { deviceStorage } from '@/test-utils/kvStoreMock'
 import { TestProviders } from '@/test-utils/renderWithProviders'
 import { emitAuthEvent, fakeSession, resetSupabaseMock } from '@/test-utils/supabaseMock'
 
@@ -10,7 +12,10 @@ jest.mock('@/lib/supabase/secureSessionStorage', () =>
 	jest.requireActual('@/test-utils/secureStorageMock'),
 )
 
-beforeEach(() => resetSupabaseMock())
+beforeEach(() => {
+	resetSupabaseMock()
+	deviceStorage.clear()
+})
 
 async function renderOnSignOut() {
 	const onSignOut = jest.fn()
@@ -39,5 +44,32 @@ describe('useOnSignOut', () => {
 		await act(async () => emitAuthEvent('INITIAL_SESSION', fakeSession()))
 		await act(async () => emitAuthEvent('SIGNED_OUT', null))
 		expect(onSignOut).toHaveBeenCalledTimes(1)
+	})
+
+	it('marks the device while signed in and clears the mark when the session ends', async () => {
+		await renderOnSignOut()
+		await act(async () => emitAuthEvent('INITIAL_SESSION', fakeSession()))
+		expect(deviceStorage.has(deviceKeys.signedInSession)).toBe(true)
+
+		await act(async () => emitAuthEvent('SIGNED_OUT', null))
+		expect(deviceStorage.has(deviceKeys.signedInSession)).toBe(false)
+	})
+
+	it('fires on a launch that starts signed out after a session ended while the app was closed', async () => {
+		deviceStorage.set(deviceKeys.signedInSession, 'true')
+		const onSignOut = await renderOnSignOut()
+		expect(onSignOut).not.toHaveBeenCalled()
+
+		await act(async () => emitAuthEvent('INITIAL_SESSION', null))
+
+		expect(onSignOut).toHaveBeenCalledTimes(1)
+		expect(deviceStorage.has(deviceKeys.signedInSession)).toBe(false)
+	})
+
+	it('keeps the history of a session restored at launch', async () => {
+		deviceStorage.set(deviceKeys.signedInSession, 'true')
+		const onSignOut = await renderOnSignOut()
+		await act(async () => emitAuthEvent('INITIAL_SESSION', fakeSession()))
+		expect(onSignOut).not.toHaveBeenCalled()
 	})
 })

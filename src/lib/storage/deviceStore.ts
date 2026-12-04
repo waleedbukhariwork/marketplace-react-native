@@ -12,6 +12,7 @@ export const deviceKeys = {
 	recentSearches: 'catalog.recentSearches.v1',
 	buyerCity: 'catalog.buyerCity.v1',
 	recentlyViewed: 'catalog.recentlyViewed.v1',
+	signedInSession: 'auth.signedInSession.v1',
 } as const
 
 export type DeviceKey = (typeof deviceKeys)[keyof typeof deviceKeys]
