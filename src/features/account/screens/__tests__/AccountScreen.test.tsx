@@ -197,7 +197,7 @@ describe('AccountScreen for a customer', () => {
 		}
 	})
 
-	it('shows the delivery city and opens the city list', async () => {
+	it('shows the delivery city and opens the city list outside the scroll view', async () => {
 		await renderHub()
 
 		await fireEvent.press(
@@ -205,9 +205,9 @@ describe('AccountScreen for a customer', () => {
 				name: formatMessage(copy.ui.rowWithValue, { label: t.deliveryCity, value: 'Lahore' }),
 			}),
 		)
-		expect(
-			screen.getByRole('header', { name: copy.catalog.product.cityPicker.title }),
-		).toBeOnTheScreen()
+		const sheetTitle = { name: copy.catalog.product.cityPicker.title }
+		expect(screen.getByRole('header', sheetTitle)).toBeOnTheScreen()
+		expect(within(screen.getByTestId('screen-scroll')).queryByRole('header', sheetTitle)).toBeNull()
 	})
 
 	it('hides Help & legal until its pages are configured', async () => {

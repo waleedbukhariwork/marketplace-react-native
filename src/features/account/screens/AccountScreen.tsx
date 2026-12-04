@@ -80,70 +80,71 @@ function GuestAccount() {
 
 function SignedInAccount() {
 	const savedIds = useWishlistIds()
+	const [cityPickerOpen, setCityPickerOpen] = useState(false)
 	return (
-		<Screen scroll edges={['top', 'left', 'right']}>
-			<ScreenHeader title={t.title} />
-			<Column gap='xxl'>
-				<AccountHeader />
-				<OrdersSummary />
-				<SettingsSection title={t.shopping}>
-					<SettingsRow
-						icon={{ ios: 'heart', android: 'favorite_border', web: 'favorite_border' }}
-						label={t.wishlist}
-						value={savedCountText(savedIds.data?.size ?? 0)}
-						onPress={() => router.push(routes.shopWishlist)}
-					/>
-					<SettingsRow
-						icon={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }}
-						label={t.addresses}
-						onPress={() => router.push(routes.shopAddresses)}
-					/>
-				</SettingsSection>
-				<SettingsSection title={t.settings}>
-					<SettingsRow
-						icon={{ ios: 'person', android: 'person', web: 'person' }}
-						label={t.profile}
-						onPress={() => router.push(routes.shopProfile)}
-					/>
-					<SettingsRow
-						icon={{ ios: 'lock', android: 'lock', web: 'lock' }}
-						label={t.security}
-						onPress={() => router.push(routes.shopSecurity)}
-					/>
-					<SettingsRow
-						icon={{ ios: 'bell', android: 'notifications', web: 'notifications' }}
-						label={t.notifications}
-						onPress={() => router.push(routes.shopNotifications)}
-					/>
-					<DeliveryCityRow />
-				</SettingsSection>
-				<HelpAndLegal />
-				<SignOutButton />
-				<AppVersion />
-			</Column>
-		</Screen>
+		<>
+			<Screen scroll edges={['top', 'left', 'right']}>
+				<ScreenHeader title={t.title} />
+				<Column gap='xxl'>
+					<AccountHeader />
+					<OrdersSummary />
+					<SettingsSection title={t.shopping}>
+						<SettingsRow
+							icon={{ ios: 'heart', android: 'favorite_border', web: 'favorite_border' }}
+							label={t.wishlist}
+							value={savedCountText(savedIds.data?.size ?? 0)}
+							onPress={() => router.push(routes.shopWishlist)}
+						/>
+						<SettingsRow
+							icon={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }}
+							label={t.addresses}
+							onPress={() => router.push(routes.shopAddresses)}
+						/>
+					</SettingsSection>
+					<SettingsSection title={t.settings}>
+						<SettingsRow
+							icon={{ ios: 'person', android: 'person', web: 'person' }}
+							label={t.profile}
+							onPress={() => router.push(routes.shopProfile)}
+						/>
+						<SettingsRow
+							icon={{ ios: 'lock', android: 'lock', web: 'lock' }}
+							label={t.security}
+							onPress={() => router.push(routes.shopSecurity)}
+						/>
+						<SettingsRow
+							icon={{ ios: 'bell', android: 'notifications', web: 'notifications' }}
+							label={t.notifications}
+							onPress={() => router.push(routes.shopNotifications)}
+						/>
+						<DeliveryCityRow onPress={() => setCityPickerOpen(true)} />
+					</SettingsSection>
+					<HelpAndLegal />
+					<SignOutButton />
+					<AppVersion />
+				</Column>
+			</Screen>
+			{/* Outside the scroll view: RN routes a Modal's touches through its React ancestors (ADR-048). */}
+			{cityPickerOpen ? <BuyerCityPickerSheet onClose={() => setCityPickerOpen(false)} /> : null}
+		</>
 	)
 }
 
 /** The city used for delivery dates and fees on this device (not an address). */
-function DeliveryCityRow() {
+function DeliveryCityRow({ onPress }: { onPress: () => void }) {
 	const cityId = useBuyerCityId()
 	const cities = useCities({ enabled: cityId !== null })
-	const [pickerOpen, setPickerOpen] = useState(false)
 	const city = cities.data?.find((candidate) => candidate.id === cityId)
 	// A saved city that is no longer served reads as unset.
 	const cityName = cityId === null || (cities.isSuccess && !city) ? t.deliveryCityUnset : city?.name
 
 	return (
-		<>
-			<SettingsRow
-				icon={{ ios: 'location', android: 'near_me', web: 'near_me' }}
-				label={t.deliveryCity}
-				value={cityName}
-				accessibilityHint={t.deliveryCityHint}
-				onPress={() => setPickerOpen(true)}
-			/>
-			{pickerOpen ? <BuyerCityPickerSheet onClose={() => setPickerOpen(false)} /> : null}
-		</>
+		<SettingsRow
+			icon={{ ios: 'location', android: 'near_me', web: 'near_me' }}
+			label={t.deliveryCity}
+			value={cityName}
+			accessibilityHint={t.deliveryCityHint}
+			onPress={onPress}
+		/>
 	)
 }

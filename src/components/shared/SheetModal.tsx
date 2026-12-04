@@ -12,7 +12,7 @@ export interface SheetModalProps {
 	children: ReactNode
 }
 
-/** A page sheet with a title and a close button. Mount only while open. */
+/** A page sheet with a title and a close button. Mount only while open, outside any scroll view. */
 export function SheetModal({ title, onClose, children }: SheetModalProps) {
 	const styles = useThemedStyles(createStyles)
 	return (

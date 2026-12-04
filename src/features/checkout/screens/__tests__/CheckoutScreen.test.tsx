@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 
 import { listAddresses } from '@/features/addresses/services/addressService'
 import type { Address } from '@/features/addresses/types'
@@ -71,6 +71,16 @@ describe('CheckoutScreen', () => {
 		await renderWithQueryClient(<CheckoutScreen />)
 
 		await waitFor(() => expect(getCheckoutQuote).toHaveBeenCalledWith(home.id, expect.anything()))
+	})
+
+	it('opens the address picker outside the scroll view, so its taps reach it', async () => {
+		jest.mocked(getCheckoutQuote).mockResolvedValue(quoteFor(home))
+		await renderWithQueryClient(<CheckoutScreen />)
+
+		await fireEvent.press(await screen.findByRole('button', { name: copy.checkout.changeLabel }))
+		const sheetTitle = { name: copy.addresses.picker.title }
+		expect(screen.getByRole('header', sheetTitle)).toBeOnTheScreen()
+		expect(within(screen.getByTestId('screen-scroll')).queryByRole('header', sheetTitle)).toBeNull()
 	})
 
 	it('says too many orders are waiting, without a count, when the open-order limit blocks it', async () => {

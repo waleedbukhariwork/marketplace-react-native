@@ -141,9 +141,12 @@ export function CheckoutScreen() {
 	)
 
 	return (
-		<Screen scroll edges={['bottom', 'left', 'right']} footer={footer}>
-			<Stack.Screen options={{ title: t.title }} />
-			<View style={styles.body}>{body}</View>
+		<>
+			<Screen scroll edges={['bottom', 'left', 'right']} footer={footer}>
+				<Stack.Screen options={{ title: t.title }} />
+				<View style={styles.body}>{body}</View>
+			</Screen>
+			{/* Outside the scroll view: RN routes a Modal's touches through its React ancestors (ADR-048). */}
 			{pickerOpen && addresses.data ? (
 				<AddressPickerSheet
 					addresses={addresses.data}
@@ -163,7 +166,7 @@ export function CheckoutScreen() {
 					}}
 				/>
 			) : null}
-		</Screen>
+		</>
 	)
 }
 
