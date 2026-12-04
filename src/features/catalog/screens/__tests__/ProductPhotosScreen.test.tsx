@@ -1,31 +1,40 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams, type NativeStackNavigationOptions } from 'expo-router'
+import type * as ReactNativeModule from 'react-native'
 import { StyleSheet } from 'react-native'
-import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { hrefs } from '@/config/routes'
 import { getProduct } from '@/features/catalog/services/catalogService'
 import type { ProductDetail } from '@/features/catalog/types'
 import { copy } from '@/i18n'
+import { AppError } from '@/lib/errors'
 import { renderWithQueryClient } from '@/test-utils/renderWithQueryClient'
 
 import { ProductPhotosScreen } from '../ProductPhotosScreen'
 
-jest.mock('expo-router', () => ({
-	router: { back: jest.fn(), canGoBack: jest.fn(), replace: jest.fn() },
-	useFocusEffect: jest.fn(),
-	useLocalSearchParams: jest.fn(),
-}))
+// Draws the header options the screen sets, so a test can read the title and press the close item.
+jest.mock('expo-router', () => {
+	const { Text } = jest.requireActual<typeof ReactNativeModule>('react-native')
+	return {
+		router: { back: jest.fn(), canGoBack: jest.fn(), replace: jest.fn() },
+		Stack: {
+			Screen: ({ options }: { options: NativeStackNavigationOptions }) => (
+				<>
+					<Text accessibilityRole='header'>{options.title}</Text>
+					{options.headerLeft?.({ canGoBack: false })}
+				</>
+			),
+		},
+		useFocusEffect: jest.fn(),
+		useLocalSearchParams: jest.fn(),
+	}
+})
 // Gestures run on the UI thread, which Jest does not have.
 jest.mock('@/features/catalog/components/ZoomableView', () => ({
 	ZoomableView: ({ children }: { children: React.ReactNode }) => children,
 }))
 jest.mock('@/features/catalog/services/catalogService', () => ({ getProduct: jest.fn() }))
 
-const metrics = {
-	frame: { x: 0, y: 0, width: 390, height: 844 },
-	insets: { top: 47, left: 0, right: 0, bottom: 34 },
-}
 const photo = (alt: string) => ({
 	alt,
 	aspectRatio: 0.5,
@@ -40,11 +49,7 @@ const product = {
 
 const renderScreen = (params: Record<string, string>) => {
 	jest.mocked(useLocalSearchParams).mockReturnValue(params)
-	return renderWithQueryClient(
-		<SafeAreaProvider initialMetrics={metrics}>
-			<ProductPhotosScreen />
-		</SafeAreaProvider>,
-	)
+	return renderWithQueryClient(<ProductPhotosScreen />)
 }
 
 beforeEach(() => {
@@ -55,7 +60,7 @@ beforeEach(() => {
 it('closes back to the product page', async () => {
 	await renderScreen({ slug: 'pixel-9', photo: '1' })
 
-	expect(await screen.findByText('2 / 2')).toBeOnTheScreen()
+	expect(await screen.findByRole('header', { name: '2 / 2' })).toBeOnTheScreen()
 	await fireEvent.press(screen.getByRole('button', { name: copy.common.close }))
 
 	expect(router.back).toHaveBeenCalledTimes(1)
@@ -65,7 +70,7 @@ it('opens the product page on close when the photos were opened from a link', as
 	jest.mocked(router.canGoBack).mockReturnValue(false)
 	await renderScreen({ slug: 'pixel-9' })
 
-	expect(await screen.findByText('1 / 2')).toBeOnTheScreen()
+	expect(await screen.findByRole('header', { name: '1 / 2' })).toBeOnTheScreen()
 	await fireEvent.press(screen.getByRole('button', { name: copy.common.close }))
 
 	expect(router.replace).toHaveBeenCalledWith(hrefs.product('pixel-9'))
@@ -74,7 +79,7 @@ it('opens the product page on close when the photos were opened from a link', as
 it('keeps tall photos inside the pager, below the close button', async () => {
 	await renderScreen({ slug: 'pixel-9' })
 
-	await screen.findByText('1 / 2')
+	await screen.findByRole('header', { name: '1 / 2' })
 	expect(StyleSheet.flatten(screen.getByTestId('photo-pager').props.style)).toMatchObject({
 		overflow: 'hidden',
 	})
@@ -83,13 +88,41 @@ it('keeps tall photos inside the pager, below the close button', async () => {
 it('starts at the first photo when the position in the link is not a valid one', async () => {
 	await renderScreen({ slug: 'pixel-9', photo: '-3' })
 
-	expect(await screen.findByText('1 / 2')).toBeOnTheScreen()
+	expect(await screen.findByRole('header', { name: '1 / 2' })).toBeOnTheScreen()
 })
 
 it('offers the close button while the photos are still loading', async () => {
 	jest.mocked(getProduct).mockReturnValue(new Promise(() => {}))
 	await renderScreen({ slug: 'pixel-9' })
 
+	await fireEvent.press(screen.getByRole('button', { name: copy.common.close }))
+
+	expect(router.back).toHaveBeenCalledTimes(1)
+})
+
+it('opens the last photo when the position in the link is past it', async () => {
+	await renderScreen({ slug: 'pixel-9', photo: '9' })
+
+	expect(await screen.findByRole('header', { name: '2 / 2' })).toBeOnTheScreen()
+})
+
+it('keeps the close button when the photos fail to load', async () => {
+	jest
+		.mocked(getProduct)
+		.mockRejectedValue(new AppError('failed', { kind: 'unexpected', userMessage: 'safe message' }))
+	await renderScreen({ slug: 'pixel-9' })
+
+	expect(await screen.findByText(copy.catalog.product.loadFailedTitle)).toBeOnTheScreen()
+	await fireEvent.press(screen.getByRole('button', { name: copy.common.close }))
+
+	expect(router.back).toHaveBeenCalledTimes(1)
+})
+
+it('keeps the close button when the product is no longer listed', async () => {
+	jest.mocked(getProduct).mockResolvedValue(null)
+	await renderScreen({ slug: 'pixel-9' })
+
+	expect(await screen.findByText(copy.catalog.product.unavailableTitle)).toBeOnTheScreen()
 	await fireEvent.press(screen.getByRole('button', { name: copy.common.close }))
 
 	expect(router.back).toHaveBeenCalledTimes(1)

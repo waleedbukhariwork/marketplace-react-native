@@ -1,11 +1,11 @@
+import { Stack } from 'expo-router'
 import { useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { AppText, IconButton, RemoteImage } from '@/components/ui'
+import { AppText, BottomInset, CloseButton, RemoteImage } from '@/components/ui'
 import { appConfig } from '@/config/app'
 import { copy, formatMessage } from '@/i18n'
-import { layout, spacing, useThemedStyles, type Theme } from '@/theme'
+import { spacing, useThemedStyles, type Theme } from '@/theme'
 
 import { usePhotoPager } from './usePhotoPager'
 import { ZoomableView } from './ZoomableView'
@@ -19,28 +19,17 @@ export interface PhotoViewerFrameProps {
 	children: ReactNode
 }
 
-/** The viewer's page: a title and a close button that every state (photos, loading, error) keeps. */
+/**
+ * The viewer's page. Title and close sit in the native header, which UIKit and Android place below
+ * the status bar on every open; every state (photos, loading, error) renders this frame.
+ */
 export function PhotoViewerFrame({ title, onClose, children }: PhotoViewerFrameProps) {
 	const styles = useThemedStyles(createStyles)
 	return (
-		<SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
-			<View style={styles.header}>
-				<AppText
-					variant='label'
-					accessibilityRole='header'
-					accessibilityLiveRegion='polite'
-					style={styles.title}
-				>
-					{title}
-				</AppText>
-				<IconButton
-					icon={{ ios: 'xmark', android: 'close', web: 'close' }}
-					accessibilityLabel={copy.common.close}
-					onPress={onClose}
-				/>
-			</View>
+		<View style={styles.root}>
+			<Stack.Screen options={{ title, headerLeft: () => <CloseButton onPress={onClose} /> }} />
 			{children}
-		</SafeAreaView>
+		</View>
 	)
 }
 
@@ -96,9 +85,11 @@ export function ImageViewer({ images, startIndex, onClose }: ImageViewerProps) {
 					)}
 				/>
 			</View>
-			<AppText variant='caption' color='textSecondary' align='center' style={styles.hint}>
-				{t.zoomHint}
-			</AppText>
+			<BottomInset>
+				<AppText variant='caption' color='textSecondary' align='center' style={styles.hint}>
+					{t.zoomHint}
+				</AppText>
+			</BottomInset>
 		</PhotoViewerFrame>
 	)
 }
@@ -106,14 +97,6 @@ export function ImageViewer({ images, startIndex, onClose }: ImageViewerProps) {
 const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
 		root: { flex: 1, backgroundColor: colors.background },
-		header: {
-			flexDirection: 'row',
-			alignItems: 'center',
-			paddingStart: layout.screenPaddingHorizontal,
-			paddingEnd: spacing.sm,
-			paddingVertical: spacing.sm,
-		},
-		title: { flex: 1 },
 		pager: { flex: 1, overflow: 'hidden' },
 		hint: { paddingVertical: spacing.sm },
 	})

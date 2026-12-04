@@ -13,9 +13,10 @@ export default function ShopLayout() {
 	return (
 		<Stack screenOptions={screenOptions}>
 			<Stack.Screen name='(tabs)' options={{ headerShown: false }} />
+			{/* Keeps the native header: its close item is the viewer's only way out (ADR-051). */}
 			<Stack.Screen
 				name='p/[slug]/photos'
-				options={{ presentation: 'fullScreenModal', animation: 'fade', headerShown: false }}
+				options={{ presentation: 'fullScreenModal', animation: 'fade', headerShown: true }}
 			/>
 			{/* Account-only screens. UX only: their data is RLS-protected. */}
 			<Stack.Protected guard={route === 'customer'}>
