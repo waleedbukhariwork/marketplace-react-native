@@ -1,6 +1,6 @@
 import { FlatList, StyleSheet, View } from 'react-native'
 
-import { AppText } from '@/components/ui'
+import { SectionHeader } from '@/components/ui'
 import { layout, spacing } from '@/theme'
 
 import { ProductTile } from './ProductTile'
@@ -16,9 +16,7 @@ export function ProductRail({ title, products }: ProductRailProps) {
 	if (products.length === 0) return null
 	return (
 		<View style={styles.section}>
-			<AppText variant='headline' accessibilityRole='header' style={styles.title}>
-				{title}
-			</AppText>
+			<SectionHeader title={title} style={styles.title} />
 			<FlatList
 				horizontal
 				data={products}

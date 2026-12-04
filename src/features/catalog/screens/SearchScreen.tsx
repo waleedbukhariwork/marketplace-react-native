@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { AppText, Button, Price, RemoteImage } from '@/components/ui'
+import { AppText, Price, RemoteImage, SectionHeader } from '@/components/ui'
 import { appConfig } from '@/config/app'
 import { hrefs } from '@/config/routes'
 import { copy, formatMessage } from '@/i18n'
@@ -66,17 +66,10 @@ export function SearchScreen() {
 					<>
 						{recent.length > 0 ? (
 							<View style={styles.section}>
-								<View style={styles.sectionHeader}>
-									<AppText variant='headline' accessibilityRole='header' style={styles.flex}>
-										{t.recentTitle}
-									</AppText>
-									<Button
-										label={t.clearRecent}
-										variant='ghost'
-										fullWidth={false}
-										onPress={clearRecentSearches}
-									/>
-								</View>
+								<SectionHeader
+									title={t.recentTitle}
+									action={{ label: t.clearRecent, onPress: clearRecentSearches }}
+								/>
 								{recent.map((item) => (
 									<Row
 										key={item}
@@ -92,9 +85,7 @@ export function SearchScreen() {
 							</View>
 						) : null}
 						<View style={styles.section}>
-							<AppText variant='headline' accessibilityRole='header'>
-								{t.popularTitle}
-							</AppText>
+							<SectionHeader title={t.popularTitle} />
 							<PopularSearches onSearch={submit} />
 						</View>
 					</>
@@ -236,7 +227,6 @@ const createStyles = ({ colors }: Theme) =>
 			paddingVertical: spacing.lg,
 		},
 		section: { gap: spacing.sm },
-		sectionHeader: { flexDirection: 'row', alignItems: 'center' },
 		row: {
 			minHeight: layout.minTouchTarget,
 			flexDirection: 'row',

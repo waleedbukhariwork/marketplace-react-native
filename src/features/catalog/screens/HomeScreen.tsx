@@ -4,12 +4,12 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { QueryStateView } from '@/components/shared/QueryStateView'
-import { AppText, Button, EmptyState, SearchField, Skeleton } from '@/components/ui'
+import { AppText, EmptyState, SearchField, SectionHeader, Skeleton } from '@/components/ui'
 import { routes } from '@/config/routes'
 import { HomeAccountBar } from '@/features/account/components/HomeAccountBar'
 import { copy } from '@/i18n'
 import { useRefresh } from '@/lib/query/useRefresh'
-import { layout, motion, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { layout, radius, spacing, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 import { CategoryTile } from '../components/CategoryTile'
 import { ProductRail } from '../components/ProductRail'
@@ -116,18 +116,15 @@ function CategoryRail({ categories }: { categories: readonly Category[] }) {
 	const styles = useThemedStyles(createStyles)
 	return (
 		<View style={styles.section}>
-			<View style={[styles.sectionTitle, styles.sectionHeader]}>
-				<AppText variant='headline' accessibilityRole='header' style={styles.sectionHeading}>
-					{t.shopByCategory}
-				</AppText>
-				<Button
-					label={t.seeAllCategories}
-					accessibilityLabel={t.seeAllCategoriesLabel}
-					variant='ghost'
-					fullWidth={false}
-					onPress={() => router.push(routes.shopCategories)}
-				/>
-			</View>
+			<SectionHeader
+				title={t.shopByCategory}
+				action={{
+					label: t.seeAllCategories,
+					accessibilityLabel: t.seeAllCategoriesLabel,
+					onPress: () => router.push(routes.shopCategories),
+				}}
+				style={styles.sectionTitle}
+			/>
 			<ScrollView
 				horizontal
 				showsHorizontalScrollIndicator={false}
@@ -181,10 +178,7 @@ const createStyles = ({ colors }: Theme) =>
 		trustLabel: { flexShrink: 1 },
 		section: { gap: spacing.md },
 		sectionTitle: { paddingHorizontal: layout.screenPaddingHorizontal },
-		sectionHeader: { flexDirection: 'row', alignItems: 'center' },
-		sectionHeading: { flex: 1 },
 		categoryRow: { gap: spacing.md, paddingHorizontal: layout.screenPaddingHorizontal },
-		pressed: { opacity: motion.pressedOpacity },
 		skeletonRow: {
 			flexDirection: 'row',
 			gap: spacing.md,

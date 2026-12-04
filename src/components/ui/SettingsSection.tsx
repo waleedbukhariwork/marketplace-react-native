@@ -1,14 +1,13 @@
 import { Children, Fragment, type ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { layout, motion, radius, spacing, useThemedStyles, type Theme } from '@/theme'
+import { radius, spacing, useThemedStyles, type Theme } from '@/theme'
 
-import { AppText } from './AppText'
+import { SectionHeader, type SectionHeaderProps } from './SectionHeader'
 
 export interface SettingsSectionProps {
 	title: string
-	/** A button beside the title, such as "See all"; name it fully when the label is short. */
-	action?: { label: string; accessibilityLabel?: string; onPress: () => void }
+	action?: SectionHeaderProps['action']
 	/** Usually `SettingsRow`s; `null` children are skipped, so rows can be conditional. */
 	children: ReactNode
 }
@@ -21,23 +20,7 @@ export function SettingsSection({ title, action, children }: SettingsSectionProp
 
 	return (
 		<View style={styles.section}>
-			<View style={styles.header}>
-				<AppText variant='headline' accessibilityRole='header' style={styles.title}>
-					{title}
-				</AppText>
-				{action ? (
-					<Pressable
-						accessibilityRole='button'
-						accessibilityLabel={action.accessibilityLabel ?? action.label}
-						onPress={action.onPress}
-						style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-					>
-						<AppText variant='label' color='primary'>
-							{action.label}
-						</AppText>
-					</Pressable>
-				) : null}
-			</View>
+			<SectionHeader title={title} action={action} />
 			<View style={styles.card}>
 				{rows.map((row, index) => (
 					<Fragment key={index}>
@@ -53,10 +36,6 @@ export function SettingsSection({ title, action, children }: SettingsSectionProp
 const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
 		section: { gap: spacing.sm },
-		header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-		title: { flex: 1 },
-		action: { minHeight: layout.minTouchTarget, justifyContent: 'center' },
-		pressed: { opacity: motion.pressedOpacity },
 		card: {
 			overflow: 'hidden',
 			borderRadius: radius.md,
