@@ -30,6 +30,7 @@ import {
 	addressLabels,
 	addressPurposeSchema,
 	emptyAddressForm,
+	POSTAL_CODE_LENGTH,
 	RECIPIENT_NAME_MAX_LENGTH,
 	type AddressFormValues,
 } from '../schemas/addressSchemas'
@@ -188,7 +189,7 @@ function AddressForm({ id, purpose, defaultValues }: AddressFormProps) {
 					keyboardType='number-pad'
 					autoComplete='postal-code'
 					textContentType='postalCode'
-					maxLength={5}
+					maxLength={POSTAL_CODE_LENGTH}
 				/>
 				<Controller
 					control={control}

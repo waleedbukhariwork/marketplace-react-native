@@ -12,6 +12,8 @@ export const RECIPIENT_NAME_MAX_LENGTH = 100
 const AREA_LENGTH = { min: 2, max: 100 }
 const STREET_LENGTH = { min: 3, max: 200 }
 const LANDMARK_LENGTH = { min: 2, max: 100 }
+export const POSTAL_CODE_LENGTH = 5
+const POSTAL_CODE = new RegExp(`^\\d{${POSTAL_CODE_LENGTH}}$`)
 
 const v = copy.validation
 
@@ -97,7 +99,7 @@ export const addressFormSchema = z
 				.min(LANDMARK_LENGTH.min, lengthMessage(LANDMARK_LENGTH))
 				.max(LANDMARK_LENGTH.max, lengthMessage(LANDMARK_LENGTH)),
 		),
-		postalCode: optionalText(z.string().regex(/^\d{5}$/, v.postalCodeInvalid)),
+		postalCode: optionalText(z.string().regex(POSTAL_CODE, v.postalCodeInvalid)),
 		label: addressLabelSchema,
 		isDefault: z.boolean(),
 	})
