@@ -3,7 +3,6 @@ import { useState } from 'react'
 
 import { hrefs } from '@/config/routes'
 import { useAddresses, useOnAddressCreated } from '@/features/addresses/hooks/useAddresses'
-import { useGuestCartMergeState } from '@/features/cart/hooks/guestCartMerge'
 import { useCartActions } from '@/features/cart/hooks/useCart'
 import { toAppError } from '@/lib/errors'
 import { useSingleFlight } from '@/lib/query/useSingleFlight'
@@ -18,7 +17,6 @@ import type { PlacedCheckout } from '../types'
  */
 export function useCheckoutFlow() {
 	const addresses = useAddresses()
-	const merge = useGuestCartMergeState()
 	const [chosenAddressId, setChosenAddressId] = useState<string | null>(null)
 	// An address added from here ("Add new") is the one the buyer means to deliver to.
 	useOnAddressCreated('checkout', setChosenAddressId)
@@ -38,8 +36,7 @@ export function useCheckoutFlow() {
 		usable.find((candidate) => candidate.isDefault) ??
 		usable[0] ??
 		null
-	// Wait for the guest cart to join the account: quoting earlier would leave its lines out.
-	const quote = useCheckoutQuote(address?.id ?? null, { enabled: !merge.pending && !merge.failed })
+	const quote = useCheckoutQuote(address?.id ?? null)
 	const current = quote.data ?? null
 
 	const openOrder = (checkout: PlacedCheckout) => router.replace(hrefs.orderPlaced(checkout.id))
@@ -109,7 +106,6 @@ export function useCheckoutFlow() {
 			setChosenAddressId(addressId)
 			setFailure(null)
 		},
-		merge,
 		quote,
 		failure,
 		/** The order is being sent (the place button's spinner). */

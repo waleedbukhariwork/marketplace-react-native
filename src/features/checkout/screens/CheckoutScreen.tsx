@@ -3,17 +3,8 @@ import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { LoadingPlaceholder } from '@/components/shared/QueryPlaceholders'
 import { QueryStateView } from '@/components/shared/QueryStateView'
-import {
-	AppText,
-	Button,
-	ErrorState,
-	InlineMessage,
-	Notice,
-	RowSkeletons,
-	Screen,
-} from '@/components/ui'
+import { AppText, Button, InlineMessage, Notice, RowSkeletons, Screen } from '@/components/ui'
 import { hrefs, routes } from '@/config/routes'
 import { AddressPickerSheet } from '@/features/addresses/components/AddressPickerSheet'
 import { AddressSummary } from '@/features/addresses/components/AddressSummary'
@@ -36,7 +27,7 @@ const SKELETON_BLOCKS = 4
 export function CheckoutScreen() {
 	const styles = useThemedStyles(createStyles)
 	const flow = useCheckoutFlow()
-	const { addresses, address, merge, quote, failure } = flow
+	const { addresses, address, quote, failure } = flow
 	const [pickerOpen, setPickerOpen] = useState(false)
 	const current = quote.data ?? null
 
@@ -116,9 +107,7 @@ export function CheckoutScreen() {
 		)
 	}
 
-	const body = merge.failed ? (
-		<ErrorState title={t.mergeFailedTitle} message={t.mergeFailed} onRetry={merge.retry} />
-	) : (
+	const body = (
 		<QueryStateView
 			query={addresses}
 			errorTitle={t.loadFailedTitle}
@@ -137,10 +126,6 @@ export function CheckoutScreen() {
 							/>
 						</CheckoutSection>
 					)
-				}
-				// The quote is held back while the guest cart joins the account.
-				if (merge.pending) {
-					return <LoadingPlaceholder skeleton={<CheckoutSkeleton />} label={t.preparingCart} />
 				}
 				return (
 					<QueryStateView

@@ -17,11 +17,9 @@ let mockUserId: string | null = 'user-1'
 
 jest.mock('@/features/auth/hooks/useCustomerId', () => ({ useCustomerId: () => mockUserId }))
 jest.mock('@/features/catalog/hooks/buyerCity', () => ({ useBuyerCityId: () => null }))
-jest.mock('../guestCart', () => ({ addGuestLine: jest.fn(), setGuestQuantity: jest.fn() }))
 jest.mock('@/features/cart/services/cartService', () => ({
 	addToCart: jest.fn(),
 	getCart: jest.fn(() => new Promise(() => {})),
-	quoteCart: jest.fn(),
 	setCartQuantity: jest.fn(),
 }))
 

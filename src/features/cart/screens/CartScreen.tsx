@@ -5,8 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BottomBar } from '@/components/shared/BottomBar'
 import { QueryStateView } from '@/components/shared/QueryStateView'
 import { ScreenHeader } from '@/components/shared/ScreenHeader'
-import { AppText, Button, InlineMessage, Notice, RowSkeletons } from '@/components/ui'
+import { AppText, Button, InlineMessage, RowSkeletons } from '@/components/ui'
 import { routes } from '@/config/routes'
+import { SignInPrompt } from '@/features/auth/components/SignInPrompt'
 import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { useRequireAccount } from '@/features/auth/hooks/useRequireAccount'
 import { BuyerCityPickerSheet } from '@/features/catalog/components/CityPickerSheet'
@@ -19,26 +20,43 @@ import { CartEmptyState } from '../components/CartEmptyState'
 import { groupByStore } from '../components/cartLabels'
 import { CartLineRow } from '../components/CartLineRow'
 import { CartSummary } from '../components/CartSummary'
-import { useGuestCartMergeState, type GuestCartMergeState } from '../hooks/guestCartMerge'
 import { useCart, useCartActions } from '../hooks/useCart'
 
 const t = copy.cart
 const SKELETON_LINES = 3
 
+/** The cart is account-only: guests are asked to sign in, and a sign-in still resolving waits. */
 export function CartScreen() {
 	const styles = useThemedStyles(createStyles)
-	const { colors } = useTheme()
 	const route = useAppRoute()
+	if (route === 'customer') return <AccountCart />
+	return (
+		<SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
+			<View style={styles.content}>
+				<ScreenHeader title={t.title} />
+				{route === 'guest' ? (
+					<SignInPrompt
+						icon={{ ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' }}
+						title={t.guestTitle}
+						description={t.guestDescription}
+					/>
+				) : (
+					<RowSkeletons count={SKELETON_LINES} />
+				)}
+			</View>
+		</SafeAreaView>
+	)
+}
+
+function AccountCart() {
+	const styles = useThemedStyles(createStyles)
+	const { colors } = useTheme()
 	const state = useCart()
 	const actions = useCartActions()
-	const merge = useGuestCartMergeState()
 	const [cityPickerOpen, setCityPickerOpen] = useState(false)
 	const [actionError, setActionError] = useState<string | null>(null)
 	const requireAccount = useRequireAccount()
-	const { refreshing, refresh } = useRefresh(() => {
-		merge.retry()
-		return state.refetch()
-	})
+	const { refreshing, refresh } = useRefresh(() => state.refetch())
 
 	const changeQuantity = (variantId: string, quantity: number) => {
 		setActionError(null)
@@ -62,7 +80,6 @@ export function CartScreen() {
 				}
 			>
 				<ScreenHeader title={t.title} />
-				<MergeNotice merge={merge} />
 				<QueryStateView
 					query={state}
 					errorTitle={t.loadFailedTitle}
@@ -71,9 +88,7 @@ export function CartScreen() {
 				>
 					{(loaded) =>
 						loaded.lines.length === 0 ? (
-							merge.waitingCount > 0 ? null : (
-								<CartEmptyState />
-							)
+							<CartEmptyState />
 						) : (
 							<>
 								<InlineMessage
@@ -104,11 +119,6 @@ export function CartScreen() {
 									isUpdating={actions.isUpdating}
 									onChooseCity={() => setCityPickerOpen(true)}
 								/>
-								{route === 'guest' ? (
-									<AppText variant='caption' color='textSecondary'>
-										{t.guestNote}
-									</AppText>
-								) : null}
 							</>
 						)
 					}
@@ -126,38 +136,13 @@ export function CartScreen() {
 								: undefined
 						}
 						disabled={actions.isUpdating}
-						// Guests sign in first and land on checkout; their device cart joins the account.
+						// An expired session signs in again and still lands on checkout.
 						onPress={() => requireAccount(routes.shopCheckout)}
 					/>
 				</BottomBar>
 			) : null}
 			{cityPickerOpen ? <BuyerCityPickerSheet onClose={() => setCityPickerOpen(false)} /> : null}
 		</SafeAreaView>
-	)
-}
-
-/** Items a guest added before signing in, while they are on their way into the account. */
-function MergeNotice({ merge }: { merge: GuestCartMergeState }) {
-	const styles = useThemedStyles(createStyles)
-	if (merge.waitingCount === 0) return null
-	return (
-		<Notice style={styles.notice}>
-			<AppText
-				variant='callout'
-				accessibilityRole={merge.failed ? 'alert' : undefined}
-				accessibilityLiveRegion='polite'
-			>
-				{merge.failed ? t.mergeFailed : t.mergePending}
-			</AppText>
-			{merge.failed ? (
-				<Button
-					label={copy.common.tryAgain}
-					variant='secondary'
-					fullWidth={false}
-					onPress={merge.retry}
-				/>
-			) : null}
-		</Notice>
 	)
 }
 
@@ -170,8 +155,6 @@ const createStyles = ({ colors }: Theme) =>
 			paddingBottom: spacing.xxl,
 		},
 		section: { gap: spacing.md },
-		notice: { alignItems: 'flex-start' },
-
 		group: {
 			gap: spacing.xs,
 			paddingBottom: spacing.md,

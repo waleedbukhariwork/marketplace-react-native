@@ -17,13 +17,10 @@ import {
 	rememberUnconfirmedOrder,
 } from './unconfirmedOrder'
 
-/**
- * The server's quote for the account cart delivered to `addressId`: always revalidated, on
- * mount and on focus. `enabled: false` holds it back while a guest cart is merging.
- */
-export function useCheckoutQuote(addressId: string | null, { enabled }: { enabled: boolean }) {
+/** The server's quote for the account cart delivered to `addressId`, revalidated on focus. */
+export function useCheckoutQuote(addressId: string | null) {
 	const userId = useCustomerId()
-	const active = enabled && userId !== null && addressId !== null
+	const active = userId !== null && addressId !== null
 	const queryKey = queryKeys.checkout.quote(userId ?? '', addressId ?? '')
 	useRefetchOnFocus(queryKey, { enabled: active })
 	return useQuery({

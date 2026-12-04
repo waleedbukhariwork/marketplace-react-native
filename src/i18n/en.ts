@@ -539,10 +539,8 @@ export const en = {
 		deliveryChooseCity: 'Choose your city',
 		total: 'Total',
 		updating: 'Updating',
-		guestNote: 'Sign in at checkout. Your cart comes with you.',
-		mergePending: 'Adding the items you chose before signing in to your cart.',
-		mergeFailed:
-			'We couldn’t add the items you chose before signing in to your cart. They’re still saved on this device.',
+		guestTitle: 'Sign in to start your cart',
+		guestDescription: 'Your cart is saved to your account, so it’s waiting on every phone you use.',
 		checkout: 'Checkout',
 		checkoutWithTotal: 'Checkout, total {total}',
 		add: 'Add to cart',
@@ -748,10 +746,6 @@ export const en = {
 		changeLabel: 'Change the delivery address',
 		noAddressDescription: 'Add where we should deliver, then place your order.',
 		addressUnavailable: 'We can’t deliver to this address any more. Choose another.',
-		preparingCart: 'Moving the items you added before signing in into your account',
-		mergeFailedTitle: 'Your cart isn’t ready',
-		mergeFailed:
-			'We couldn’t move the items you added before signing in into your account. Try again.',
 		loadFailedTitle: 'Checkout didn’t load',
 		packageTitle: 'Package {index} of {count} · {store}',
 		arrives: 'Arrives {dates}',

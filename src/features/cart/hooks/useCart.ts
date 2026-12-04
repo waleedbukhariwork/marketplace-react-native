@@ -1,9 +1,8 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { AccessibilityInfo } from 'react-native'
 
 import { appConfig } from '@/config/app'
-import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { noSignedInCustomer, useCustomerId } from '@/features/auth/hooks/useCustomerId'
 import { useIsCurrentCustomer } from '@/features/auth/hooks/useIsCurrentCustomer'
 import type { AccountActionHandlers } from '@/features/auth/navigation/accountIntent'
@@ -14,97 +13,41 @@ import { queryKeys } from '@/lib/query/queryKeys'
 import type { QueryState } from '@/lib/query/queryState'
 import { useRefetchOnFocus } from '@/lib/query/useRefetchOnFocus'
 
-import { countGuestItems, setGuestQuantity, useGuestCart } from './guestCart'
-import { useGuestCartMergeState } from './guestCartMerge'
-import { addToCart, getCart, quoteCart, setCartQuantity } from '../services/cartService'
+import { addToCart, getCart, setCartQuantity } from '../services/cartService'
 import type { Cart } from '../types'
-
-const EMPTY_CART: Cart = {
-	lines: [],
-	itemCount: 0,
-	subtotalMinor: 0,
-	currency: 'PKR',
-	delivery: null,
-	totalMinor: null,
-}
 
 /** The cart's query state (for `QueryStateView`): undefined data until the first price arrives. */
 export type CartState = QueryState<Cart>
 
-const EMPTY_GUEST_CART: CartState = {
-	data: EMPTY_CART,
-	error: null,
-	isError: false,
-	isRefetchError: false,
-	isFetching: false,
-	fetchStatus: 'idle',
-	refetch: () => Promise.resolve(),
-}
-
-/**
- * The account cart for customers, or the device cart priced by the server for guests;
- * revalidated whenever the screen showing it regains focus.
- */
+/** The signed-in customer's cart (guests have none), revalidated when its screen regains focus. */
 export function useCart(): CartState {
-	const route = useAppRoute()
 	const userId = useCustomerId()
 	const cityId = useBuyerCityId()
-	const guestLines = useGuestCart()
 	useRefetchOnFocus(queryKeys.cart.own(userId ?? '', cityId), { enabled: userId !== null })
-	useRefetchOnFocus(queryKeys.cart.guestQuote(guestLines, cityId), {
-		enabled: route === 'guest' && guestLines.length > 0,
-	})
 	return useCartQuery()
 }
 
 /** The cart from the shared cache, without focus revalidation. */
-function useCartQuery({ quoteGuest = true }: { quoteGuest?: boolean } = {}): CartState {
-	const route = useAppRoute()
+function useCartQuery(): CartState {
 	const userId = useCustomerId()
 	const cityId = useBuyerCityId()
-	const guestLines = useGuestCart()
-	const isGuest = route === 'guest'
-	const ownKey = queryKeys.cart.own(userId ?? '', cityId)
-	const guestKey = queryKeys.cart.guestQuote(guestLines, cityId)
-
-	const own = useQuery({
-		queryKey: ownKey,
+	return useQuery({
+		queryKey: queryKeys.cart.own(userId ?? '', cityId),
 		queryFn: ({ signal }) => getCart(cityId, signal),
 		staleTime: appConfig.cart.staleTimeMs,
 		enabled: userId !== null,
 	})
-	const guest = useQuery({
-		queryKey: guestKey,
-		queryFn: ({ signal }) => quoteCart(guestLines, cityId, signal),
-		staleTime: appConfig.cart.staleTimeMs,
-		enabled: quoteGuest && isGuest && guestLines.length > 0,
-		// A quantity change makes a new key; keep showing the last priced cart meanwhile.
-		placeholderData: keepPreviousData,
-	})
-
-	if (isGuest && guestLines.length === 0) return EMPTY_GUEST_CART
-	return isGuest ? guest : own
 }
 
 /** Variants in the account cart, as the server last priced it; empty for guests. */
 export function useCartVariantIds(): ReadonlySet<string> {
-	const route = useAppRoute()
-	const cart = useCartQuery({ quoteGuest: false })
-	const lines = route === 'customer' ? cart.data?.lines : undefined
+	const lines = useCartQuery().data?.lines
 	return useMemo(() => new Set(lines?.map((line) => line.variantId)), [lines])
 }
 
-/**
- * Items in the cart for the tab badge. Guests count device lines (no request needed); customers
- * also count device lines still waiting to join the account, so they never seem to vanish.
- */
+/** Items in the cart for the tab badge; 0 for guests, who have no cart. */
 export function useCartCount(): number {
-	const route = useAppRoute()
-	const guestLines = useGuestCart()
-	const merge = useGuestCartMergeState()
-	const cart = useCartQuery({ quoteGuest: false })
-	if (route === 'guest') return countGuestItems(guestLines)
-	return (cart.data?.itemCount ?? 0) + merge.waitingCount
+	return useCartQuery().data?.itemCount ?? 0
 }
 
 interface CartChange {
@@ -133,13 +76,9 @@ function withChange(cart: Cart, { kind, variantId, quantity }: CartChange): Cart
 
 const pendingCart = createPendingChanges<Cart, CartRequest>(withChange)
 
-/**
- * Customers: one request per change, in order, each returning the priced cart.
- * Guests: the device cart changes and the quote follows from its key.
- */
+/** One request per change, in order, each returning the priced cart. */
 export function useCartActions() {
 	const queryClient = useQueryClient()
-	const route = useAppRoute()
 	const userId = useCustomerId()
 	const cityId = useBuyerCityId()
 	const isCurrentCustomer = useIsCurrentCustomer()
@@ -182,19 +121,12 @@ export function useCartActions() {
 		await mutation.mutateAsync({ ...change, userId, cityId })
 	}
 
-	const isGuest = route === 'guest'
-
 	return {
-		/** Account carts only; resolves once the cart holds the line, else rejects with an AppError. */
+		/** Resolves once the cart holds the line; rejects with an AppError the UI can show. */
 		add: (variantId: string): Promise<void> => send({ kind: 'add', variantId, quantity: 1 }),
 		/** 0 removes the line. */
-		setQuantity: async (variantId: string, quantity: number): Promise<void> => {
-			if (isGuest) {
-				setGuestQuantity(variantId, quantity)
-				return
-			}
-			await send({ kind: 'set', variantId, quantity })
-		},
+		setQuantity: (variantId: string, quantity: number): Promise<void> =>
+			send({ kind: 'set', variantId, quantity }),
 		/** A change is on its way to the server; totals shown may be out of date. */
 		isUpdating: mutation.isPending,
 	}

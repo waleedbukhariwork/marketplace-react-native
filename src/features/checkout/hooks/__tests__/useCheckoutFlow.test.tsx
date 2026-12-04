@@ -5,7 +5,6 @@ import { router } from 'expo-router'
 import { hrefs } from '@/config/routes'
 import { listAddresses } from '@/features/addresses/services/addressService'
 import type { Address } from '@/features/addresses/types'
-import type { GuestCartMergeState } from '@/features/cart/hooks/guestCartMerge'
 import { setCartQuantity } from '@/features/cart/services/cartService'
 import { getCheckoutQuote, placeOrder } from '@/features/checkout/services/checkoutService'
 import type { CheckoutQuote, PlacedCheckout } from '@/features/checkout/types'
@@ -21,15 +20,10 @@ jest.mock('expo-router', () => ({ router: { replace: jest.fn() }, useFocusEffect
 jest.mock('@/features/auth/hooks/useAppRoute', () => ({ useAppRoute: () => 'customer' }))
 jest.mock('@/features/auth/hooks/useCustomerId', () => ({ useCustomerId: () => 'user-a' }))
 jest.mock('@/features/catalog/hooks/buyerCity', () => ({ useBuyerCityId: () => null }))
-let mockMerge: GuestCartMergeState
-jest.mock('@/features/cart/hooks/guestCartMerge', () => ({
-	useGuestCartMergeState: () => mockMerge,
-}))
 jest.mock('@/features/addresses/services/addressService', () => ({ listAddresses: jest.fn() }))
 jest.mock('@/features/cart/services/cartService', () => ({
 	addToCart: jest.fn(),
 	getCart: jest.fn(() => new Promise(() => {})),
-	quoteCart: jest.fn(),
 	setCartQuantity: jest.fn(),
 }))
 jest.mock('@/features/checkout/services/checkoutService', () => ({
@@ -99,7 +93,6 @@ async function loaded() {
 }
 
 beforeEach(() => {
-	mockMerge = { pending: false, failed: false, waitingCount: 0, retry: jest.fn() }
 	jest
 		.mocked(listAddresses)
 		.mockResolvedValue([addressFor(WORK_ID, false), addressFor(HOME_ID, true)])
@@ -120,14 +113,6 @@ describe('useCheckoutFlow address', () => {
 
 		expect(flow.current.address?.id).toBe(WORK_ID)
 		await waitFor(() => expect(getCheckoutQuote).toHaveBeenCalledWith(WORK_ID, expect.anything()))
-	})
-
-	it('holds the quote back while the guest cart is joining the account', async () => {
-		mockMerge = { ...mockMerge, pending: true, waitingCount: 1 }
-		const flow = await setup()
-		await waitFor(() => expect(flow.current.address?.id).toBe(HOME_ID))
-		expect(getCheckoutQuote).not.toHaveBeenCalled()
-		expect(flow.current.quote.fetchStatus).toBe('idle')
 	})
 })
 

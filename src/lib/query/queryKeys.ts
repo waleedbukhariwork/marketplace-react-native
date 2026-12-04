@@ -7,11 +7,6 @@ export const queryKeys = {
 	cart: {
 		all: ['cart'] as const,
 		own: (userId: string, cityId: string | null) => ['cart', 'own', userId, cityId] as const,
-		/** A guest's device cart, priced by the server; the lines are part of the key. */
-		guestQuote: (
-			lines: readonly { variantId: string; quantity: number }[],
-			cityId: string | null,
-		) => ['cart', 'guest', lines, cityId] as const,
 	},
 	addresses: {
 		all: ['addresses'] as const,
@@ -73,7 +68,6 @@ const KEY_NAMES: ReadonlySet<string> = new Set([
 	'delivery',
 	'detail',
 	'facets',
-	'guest',
 	'home',
 	'ids',
 	'latest-active',

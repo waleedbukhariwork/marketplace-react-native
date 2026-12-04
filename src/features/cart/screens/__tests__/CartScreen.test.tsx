@@ -1,8 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react-native'
+import { router } from 'expo-router'
 
 import { routes } from '@/config/routes'
-import { addGuestLine, clearGuestCart } from '@/features/cart/hooks/guestCart'
-import { quoteCart } from '@/features/cart/services/cartService'
+import type { AppRoute } from '@/features/auth/navigation/resolveAppRoute'
+import { getCart } from '@/features/cart/services/cartService'
 import { copy } from '@/i18n'
 import { AppError } from '@/lib/errors'
 import { cartLine, cartOf } from '@/test-utils/cartFixtures'
@@ -11,18 +12,22 @@ import { renderWithQueryClient } from '@/test-utils/renderWithQueryClient'
 import { CartScreen } from '../CartScreen'
 
 const mockRequireAccount = jest.fn()
+let mockRoute: AppRoute = 'customer'
 
-jest.mock('expo-router', () => ({ router: { navigate: jest.fn() }, useFocusEffect: jest.fn() }))
-jest.mock('@/features/auth/hooks/useAppRoute', () => ({ useAppRoute: () => 'guest' }))
-jest.mock('@/features/auth/hooks/useCustomerId', () => ({ useCustomerId: () => null }))
+jest.mock('expo-router', () => ({
+	router: { navigate: jest.fn(), push: jest.fn() },
+	useFocusEffect: jest.fn(),
+}))
+jest.mock('@/features/auth/hooks/useAppRoute', () => ({ useAppRoute: () => mockRoute }))
+jest.mock('@/features/auth/hooks/useCustomerId', () => ({
+	useCustomerId: () => (mockRoute === 'customer' ? 'buyer-1' : null),
+}))
 jest.mock('@/features/auth/hooks/useRequireAccount', () => ({
 	useRequireAccount: () => mockRequireAccount,
 }))
 jest.mock('@/features/cart/services/cartService', () => ({
 	addToCart: jest.fn(),
 	getCart: jest.fn(),
-	mergeCart: jest.fn(),
-	quoteCart: jest.fn(),
 	setCartQuantity: jest.fn(),
 }))
 jest.mock('@/features/catalog/services/deliveryService', () => ({
@@ -58,31 +63,41 @@ const priced = cartOf([
 	}),
 ])
 
-beforeEach(() => clearGuestCart())
+beforeEach(() => {
+	mockRoute = 'customer'
+})
 
-describe('CartScreen (guest)', () => {
-	it('invites an empty cart to start shopping, without asking the server', async () => {
+describe('CartScreen', () => {
+	it('asks a guest to sign in instead of showing a cart, without asking the server', async () => {
+		mockRoute = 'guest'
 		await renderWithQueryClient(<CartScreen />)
-		expect(screen.getByText(t.emptyTitle)).toBeOnTheScreen()
-		expect(quoteCart).not.toHaveBeenCalled()
+
+		expect(screen.getByText(t.guestTitle)).toBeOnTheScreen()
+		await fireEvent.press(screen.getByRole('button', { name: copy.account.signIn }))
+		expect(router.push).toHaveBeenCalledWith(routes.signIn)
+		expect(getCart).not.toHaveBeenCalled()
 	})
 
-	it('shows the priced lines and sends the guest to sign in on the way to checkout', async () => {
-		addGuestLine(VARIANT_ID, 1)
-		jest.mocked(quoteCart).mockResolvedValue(priced)
+	it('waits for a sign-in that is still resolving without asking for a cart', async () => {
+		mockRoute = 'resolving'
+		await renderWithQueryClient(<CartScreen />)
+
+		expect(screen.queryByText(t.guestTitle)).toBeNull()
+		expect(getCart).not.toHaveBeenCalled()
+	})
+
+	it('shows the customer’s priced lines and goes on to checkout', async () => {
+		jest.mocked(getCart).mockResolvedValue(priced)
 		await renderWithQueryClient(<CartScreen />)
 
 		expect(await screen.findByText('Redmi Note 14')).toBeOnTheScreen()
-		expect(screen.getByText(t.guestNote)).toBeOnTheScreen()
-
 		await fireEvent.press(screen.getByRole('button', { name: t.checkout }))
 		expect(mockRequireAccount).toHaveBeenCalledWith(routes.shopCheckout)
 	})
 
-	it('offers a retry when the cart cannot be priced', async () => {
-		addGuestLine(VARIANT_ID, 1)
+	it('offers a retry when the cart cannot be loaded', async () => {
 		jest
-			.mocked(quoteCart)
+			.mocked(getCart)
 			.mockRejectedValue(
 				new AppError('failed', { kind: 'unexpected', userMessage: 'safe message' }),
 			)

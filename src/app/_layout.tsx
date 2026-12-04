@@ -11,8 +11,6 @@ import { useOnSignOut } from '@/features/auth/hooks/useOnSignOut'
 import { useSessionEndResume } from '@/features/auth/hooks/useSessionEndResume'
 import { canBrowseShop, isRoutePending } from '@/features/auth/navigation/resolveAppRoute'
 import { alertCartError } from '@/features/cart/components/cartFeedback'
-import { clearGuestCart } from '@/features/cart/hooks/guestCart'
-import { useGuestCartMerge } from '@/features/cart/hooks/guestCartMerge'
 import { useCartIntentHandler } from '@/features/cart/hooks/useCart'
 import { clearBrowsingHistory } from '@/features/catalog/hooks/browsingHistory'
 import { alertWishlistError } from '@/features/wishlist/components/wishlistFeedback'
@@ -46,13 +44,8 @@ function RootNavigator() {
 	const addToCart = useCartIntentHandler(alertCartError)
 	useAccountIntentResume(route, { saveToWishlist, addToCart })
 	useSessionEndResume(route, RESUME_AFTER_SESSION_END)
-	// A guest's device cart joins their account cart once they sign in.
-	useGuestCartMerge(route)
 	// A shared phone must not show the next person what this account searched for and viewed.
 	useOnSignOut(clearBrowsingHistory)
-	// Device cart lines still waiting to join this account (a failed merge) must never join the
-	// next account that signs in on this phone.
-	useOnSignOut(clearGuestCart)
 
 	useEffect(() => {
 		if (!isRoutePending(route)) SplashScreen.hide()

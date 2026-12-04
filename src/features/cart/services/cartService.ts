@@ -4,27 +4,9 @@ import { productImageUrl } from '@/lib/supabase/storage'
 
 import { toCart } from '../schemas/cartMapping'
 import { cartRowSchema, type CartRow } from '../schemas/cartSchemas'
-import type { Cart, GuestCartLine } from '../types'
+import type { Cart } from '../types'
 
 const priced = (row: CartRow): Cart => toCart(row, productImageUrl)
-
-const toLinesParam = (lines: readonly GuestCartLine[]) =>
-	lines.map((line) => ({ variant_id: line.variantId, quantity: line.quantity }))
-
-/** A guest's device cart, priced by the server (prices, limits, delivery). */
-export async function quoteCart(
-	lines: readonly GuestCartLine[],
-	cityId: string | null,
-	signal: AbortSignal,
-): Promise<Cart> {
-	const row = unwrapAs(
-		await supabase
-			.rpc('quote_cart', { p_lines: toLinesParam(lines), p_city_id: cityId ?? undefined })
-			.abortSignal(signal),
-		cartRowSchema,
-	)
-	return priced(row)
-}
 
 export async function getCart(cityId: string | null, signal: AbortSignal): Promise<Cart> {
 	const row = unwrapAs(
@@ -63,22 +45,6 @@ export async function setCartQuantity(
 			await supabase.rpc('cart_set_quantity', {
 				p_variant_id: variantId,
 				p_quantity: quantity,
-				p_city_id: cityId ?? undefined,
-			}),
-			cartRowSchema,
-		),
-	)
-}
-
-/** Moves a guest's lines into the account; safe to repeat. Returns the priced cart. */
-export async function mergeCart(
-	lines: readonly GuestCartLine[],
-	cityId: string | null,
-): Promise<Cart> {
-	return priced(
-		unwrapAs(
-			await supabase.rpc('merge_cart', {
-				p_lines: toLinesParam(lines),
 				p_city_id: cityId ?? undefined,
 			}),
 			cartRowSchema,

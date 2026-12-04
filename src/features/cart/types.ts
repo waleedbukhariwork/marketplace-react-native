@@ -40,9 +40,3 @@ export interface Cart {
 	delivery: CartDelivery | null
 	totalMinor: number | null
 }
-
-/** A guest's line, kept on the device: ids and quantities only, never prices. */
-export interface GuestCartLine {
-	variantId: string
-	quantity: number
-}

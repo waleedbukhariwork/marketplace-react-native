@@ -45,18 +45,3 @@ export const cartRowSchema = z.object({
 	total_minor: minorUnitsSchema.nullable(),
 })
 export type CartRow = z.infer<typeof cartRowSchema>
-
-/** The device-held guest cart: untrusted on read, so invalid lines are dropped. */
-export const guestCartSchema = z.array(z.unknown()).transform((items) =>
-	items
-		.flatMap((item) => {
-			const line = z
-				.object({ variantId: z.uuid(), quantity: quantitySchema.min(1) })
-				.safeParse(item)
-			return line.success ? [line.data] : []
-		})
-		.filter(
-			(line, index, all) => all.findIndex((other) => other.variantId === line.variantId) === index,
-		)
-		.slice(0, appConfig.cart.maxLines),
-)

@@ -4,7 +4,6 @@ import type * as ReactModule from 'react'
 import { Text } from 'react-native'
 
 import { routes } from '@/config/routes'
-import { clearGuestCart } from '@/features/cart/hooks/guestCart'
 import { clearBrowsingHistory } from '@/features/catalog/hooks/browsingHistory'
 import { emitAuthEvent, fakeSession, resetSupabaseMock } from '@/test-utils/supabaseMock'
 
@@ -24,10 +23,6 @@ jest.mock('@/lib/supabase/secureSessionStorage', () =>
 	jest.requireActual('@/test-utils/secureStorageMock'),
 )
 jest.mock('@/features/catalog/hooks/browsingHistory', () => ({ clearBrowsingHistory: jest.fn() }))
-jest.mock('@/features/cart/hooks/guestCart', () => ({
-	...jest.requireActual('@/features/cart/hooks/guestCart'),
-	clearGuestCart: jest.fn(),
-}))
 jest.mock('@/features/auth/hooks/useAppRoute', () => {
 	const { useSyncExternalStore } = jest.requireActual<typeof ReactModule>('react')
 	return {
@@ -373,12 +368,11 @@ describe('protected navigation', () => {
 		})
 	})
 
-	it('clears browsing history and device cart lines when a signed-in session ends', async () => {
+	it('clears browsing history when a signed-in session ends', async () => {
 		setRoute('customer')
 		await renderApp('/shop')
 		await act(async () => emitAuthEvent('INITIAL_SESSION', fakeSession()))
 		expect(clearBrowsingHistory).not.toHaveBeenCalled()
-		expect(clearGuestCart).not.toHaveBeenCalled()
 
 		await act(async () => {
 			emitAuthEvent('SIGNED_OUT', null)
@@ -386,6 +380,5 @@ describe('protected navigation', () => {
 		})
 
 		expect(clearBrowsingHistory).toHaveBeenCalledTimes(1)
-		expect(clearGuestCart).toHaveBeenCalledTimes(1)
 	})
 })
