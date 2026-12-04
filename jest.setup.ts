@@ -1,3 +1,5 @@
+import { cleanup } from '@testing-library/react-native'
+
 import type * as QueryClientModule from '@/lib/query/queryClient'
 import * as testQueryClients from '@/test-utils/queryClients'
 
@@ -26,4 +28,9 @@ jest.mock('@/lib/query/queryClient', () => {
 	}
 })
 
-afterEach(() => testQueryClients.clearQueryClients())
+// Unmounted first: an observer that outlives its cleared client rebuilds its query and leaves a
+// five-minute gc timer that keeps the Jest worker from exiting.
+afterEach(async () => {
+	await cleanup()
+	testQueryClients.clearQueryClients()
+})

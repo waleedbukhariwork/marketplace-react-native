@@ -1,7 +1,9 @@
 import { Slot, router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
+import type * as ReactModule from 'react'
 import { Text } from 'react-native'
 
+import type * as ImageViewerModule from '@/features/catalog/components/ImageViewer'
 import { getProduct } from '@/features/catalog/services/catalogService'
 import type { ProductDetail } from '@/features/catalog/types'
 import { copy } from '@/i18n'
@@ -15,6 +17,19 @@ jest.mock('@/features/catalog/services/catalogService', () => ({ getProduct: jes
 jest.mock('@/features/catalog/components/ZoomableView', () => ({
 	ZoomableView: ({ children }: { children: React.ReactNode }) => children,
 }))
+// Only the native structure around the real frame is pinned here; ProductPhotosScreen.test renders
+// the pager, which would otherwise make this router test load and lay out a photo list too.
+jest.mock('@/features/catalog/components/ImageViewer', () => {
+	const { createElement } = jest.requireActual<typeof ReactModule>('react')
+	const actual = jest.requireActual<typeof ImageViewerModule>(
+		'@/features/catalog/components/ImageViewer',
+	)
+	return {
+		...actual,
+		ImageViewer: ({ onClose }: ImageViewerModule.ImageViewerProps) =>
+			createElement(actual.PhotoViewerFrame, { title: 'photos', onClose, children: null }),
+	}
+})
 
 const product = {
 	slug: 'pixel-9',
