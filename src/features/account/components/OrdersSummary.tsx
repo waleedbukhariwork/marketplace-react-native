@@ -39,14 +39,21 @@ export function OrdersSummary() {
 					onPress: () => router.push(routes.shopOrders),
 				}}
 			>
-				<GroupShortcuts counts={counts.data} />
+				<GroupShortcuts counts={counts.data} loading={counts.isLoading} />
 			</SettingsSection>
 			{latest ? <OrderRow order={latest} /> : null}
 		</Column>
 	)
 }
 
-function GroupShortcuts({ counts }: { counts: OrderCounts | undefined }) {
+/** Without counts (failed, or offline before the first load) the shortcuts still open each group. */
+function GroupShortcuts({
+	counts,
+	loading,
+}: {
+	counts: OrderCounts | undefined
+	loading: boolean
+}) {
 	const { colors } = useTheme()
 	return (
 		<View style={styles.shortcuts}>
@@ -67,11 +74,11 @@ function GroupShortcuts({ counts }: { counts: OrderCounts | undefined }) {
 							size={layout.iconSize.md}
 							tintColor={colors.primary}
 						/>
-						{count === undefined ? (
-							<Skeleton height={spacing.xl} width={spacing.xl} />
-						) : (
+						{count !== undefined ? (
 							<AppText variant='headline'>{formatInteger(count)}</AppText>
-						)}
+						) : loading ? (
+							<Skeleton height={spacing.xl} width={spacing.xl} />
+						) : null}
 						<AppText variant='caption' color='textSecondary' align='center'>
 							{label}
 						</AppText>

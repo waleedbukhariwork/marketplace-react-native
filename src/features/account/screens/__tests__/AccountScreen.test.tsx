@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react-native'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { Linking } from 'react-native'
 
@@ -8,6 +8,7 @@ import { hrefs, routes } from '@/config/routes'
 import { getLatestActiveOrder, getOrderCounts } from '@/features/orders/services/orderService'
 import type { OrderSummary } from '@/features/orders/types'
 import { copy, formatMessage } from '@/i18n'
+import { AppError } from '@/lib/errors'
 import { renderWithQueryClient } from '@/test-utils/renderWithQueryClient'
 
 import { AccountScreen } from '../AccountScreen'
@@ -151,6 +152,20 @@ describe('AccountScreen for a customer', () => {
 
 		await fireEvent.press(screen.getByRole('button', { name: t.seeAllOrdersLabel }))
 		expect(router.push).toHaveBeenCalledWith(routes.shopOrders)
+	})
+
+	it('keeps the group shortcuts usable without a loading placeholder when counts fail', async () => {
+		jest
+			.mocked(getOrderCounts)
+			.mockRejectedValue(new AppError('failed', { kind: 'network', userMessage: 'safe message' }))
+		await renderWithQueryClient(<AccountScreen />)
+
+		await waitFor(() => expect(getOrderCounts).toHaveBeenCalled())
+		await waitFor(() =>
+			expect(screen.queryAllByTestId('shimmer', { includeHiddenElements: true })).toHaveLength(0),
+		)
+		await fireEvent.press(screen.getByRole('button', { name: copy.orders.groups.delivered }))
+		expect(router.push).toHaveBeenCalledWith(hrefs.orders('delivered'))
 	})
 
 	it('shows the latest order in progress', async () => {
