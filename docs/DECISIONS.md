@@ -380,6 +380,13 @@ Append new decisions at the end. Don't rewrite history: supersede an entry with 
 - **Alternatives.** Hard-coding which filters belong to which category (drifts as the catalog grows); disjunctive facets, each counted under every other applied filter (one query per facet per change); returning a total with every list page (changes the shared page contract and counts on every page).
 - **Trade-offs.** Option counts describe the scope, not the other applied filters, so an option can still lead to no results in combination. `count_products` repeats `list_products`' predicate; the pgTAP equivalence test and this ADR are the guard, and both must change together.
 
+## ADR-050: The cart is account-only; the guest cart is removed
+
+- **Context.** ADR-046 made adding to the cart account-only but kept the device cart, `quote_cart` and the merge for carts saved by earlier versions. The app has never been released (owner, 2026-12-04), so no such cart exists. This supersedes the guest half of ADR-037 and ADR-046's transition.
+- **Decision.** A migration drops `public.quote_cart`, `public.merge_cart` and `private.validate_cart_lines`, and revokes `anon`'s execute on `private.price_cart`; `get_cart`, the cart writes and checkout keep pricing through it as the signed-in buyer. The app loses the device cart (`guestCart`, its device key), the merge (`guestCartMerge`), checkout's wait for it and the merge notices. Guests see `SignInPrompt` on the Cart tab, shared with the Wishlist tab. Pricing tests moved from `quote_cart` to `price_cart` and the account cart.
+- **Alternatives.** Keeping the transition code until a later release: it protects carts that do not exist.
+- **Trade-offs.** None for buyers. Signed-out clients can no longer reach any cart function, which narrows what `anon` can execute.
+
 ## Dependencies added
 
 | Package                                                                                             | Why                                                                                                                                                            |
