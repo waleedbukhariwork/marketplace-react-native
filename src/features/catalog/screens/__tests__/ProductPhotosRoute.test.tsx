@@ -7,6 +7,7 @@ import type { ProductDetail } from '@/features/catalog/types'
 import { copy } from '@/i18n'
 import { createTestQueryClient } from '@/test-utils/queryClients'
 import { queryClientWrapper } from '@/test-utils/queryClientWrapper'
+import { colors } from '@/theme'
 
 jest.mock('@/features/auth/hooks/useAppRoute', () => ({ useAppRoute: () => 'guest' }))
 jest.mock('@/features/catalog/services/catalogService', () => ({ getProduct: jest.fn() }))
@@ -91,4 +92,17 @@ it('closes from the header while the photos are still loading', async () => {
 
 	expect(screen).toHavePathname('/shop/p/pixel-9')
 	expect(screen.getByText('product screen')).toBeOnTheScreen()
+})
+
+it('draws the header black with light items in the light scheme', async () => {
+	await openPhotos()
+
+	const path = nativeAncestors(await screen.findByRole('button', { name: copy.common.close }))
+	const header = path.find((view) => view.type === 'RNSScreenStackHeaderConfig')
+
+	expect(header?.props).toMatchObject({
+		backgroundColor: colors.light.media,
+		color: colors.light.onMedia,
+		titleColor: colors.light.onMedia,
+	})
 })

@@ -19,3 +19,18 @@ export function useStackScreenOptions(): NativeStackNavigationOptions {
 		[colors],
 	)
 }
+
+/** Overrides for a screen over black media: the bar, its items and the content stay dark. */
+export function useMediaScreenOptions(): NativeStackNavigationOptions {
+	const { colors } = useTheme()
+	return useMemo(
+		() => ({
+			headerStyle: { backgroundColor: colors.media },
+			// Also the title's colour; `dark` gives the iOS bar's own items the dark appearance.
+			headerTintColor: colors.onMedia,
+			headerUserInterfaceStyle: 'dark',
+			contentStyle: { backgroundColor: colors.media },
+		}),
+		[colors],
+	)
+}

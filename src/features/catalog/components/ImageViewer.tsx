@@ -1,11 +1,12 @@
 import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import { useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 
 import { AppText, BottomInset, CloseButton, RemoteImage } from '@/components/ui'
 import { appConfig } from '@/config/app'
 import { copy, formatMessage } from '@/i18n'
-import { spacing, useThemedStyles, type Theme } from '@/theme'
+import { ColorSchemeScope, spacing, useThemedStyles, type Theme } from '@/theme'
 
 import { usePhotoPager } from './usePhotoPager'
 import { ZoomableView } from './ZoomableView'
@@ -20,16 +21,29 @@ export interface PhotoViewerFrameProps {
 }
 
 /**
- * The viewer's page. Title and close sit in the native header, which UIKit and Android place below
- * the status bar on every open; every state (photos, loading, error) renders this frame.
+ * The viewer's page, black with dark-theme content in both schemes. Title and close sit in the
+ * native header, below the status bar on every open; every state (photos, loading, error) uses it.
  */
 export function PhotoViewerFrame({ title, onClose, children }: PhotoViewerFrameProps) {
 	const styles = useThemedStyles(createStyles)
 	return (
-		<View style={styles.root}>
-			<Stack.Screen options={{ title, headerLeft: () => <CloseButton onPress={onClose} /> }} />
-			{children}
-		</View>
+		<ColorSchemeScope scheme='dark'>
+			<View style={styles.root} onAccessibilityEscape={onClose} testID='photo-viewer'>
+				<StatusBar style='light' />
+				<Stack.Screen
+					options={{
+						title,
+						// The header renders outside this tree, so the button needs its own scope.
+						headerLeft: () => (
+							<ColorSchemeScope scheme='dark'>
+								<CloseButton onPress={onClose} />
+							</ColorSchemeScope>
+						),
+					}}
+				/>
+				{children}
+			</View>
+		</ColorSchemeScope>
 	)
 }
 
@@ -43,7 +57,7 @@ function largestSource(image: ProductImage) {
 	return [...image.sources].sort((a, b) => b.width - a.width).slice(0, 1)
 }
 
-/** Full-screen photos at the largest rendition, with pinch, pan and double-tap zoom. */
+/** Full-screen photos at the largest rendition, with zoom and pull down to close. */
 export function ImageViewer({ images, startIndex, onClose }: ImageViewerProps) {
 	const styles = useThemedStyles(createStyles)
 	const { index, width, listProps } = usePhotoPager(startIndex)
@@ -73,6 +87,7 @@ export function ImageViewer({ images, startIndex, onClose }: ImageViewerProps) {
 								maxScale={appConfig.catalog.imageMaxZoom}
 								doubleTapScale={appConfig.catalog.imageDoubleTapZoom}
 								onZoomChange={setZoomed}
+								onDismiss={onClose}
 							>
 								<RemoteImage
 									sources={largestSource(item)}
@@ -96,7 +111,7 @@ export function ImageViewer({ images, startIndex, onClose }: ImageViewerProps) {
 
 const createStyles = ({ colors }: Theme) =>
 	StyleSheet.create({
-		root: { flex: 1, backgroundColor: colors.background },
+		root: { flex: 1, backgroundColor: colors.media },
 		pager: { flex: 1, overflow: 'hidden' },
 		hint: { paddingVertical: spacing.sm },
 	})

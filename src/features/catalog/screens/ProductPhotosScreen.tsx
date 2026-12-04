@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router'
+import { useRef } from 'react'
 import { StyleSheet } from 'react-native'
 
 import { QueryStateView } from '@/components/shared/QueryStateView'
@@ -24,8 +25,12 @@ export function ProductPhotosScreen() {
 	const variantId = parseVariantParam(params.variant)
 	const startIndex = parsePhotoIndexParam(params.photo)
 	const product = useProduct(slug)
+	const closing = useRef(false)
 
+	// Once only: a ✕ tapped while a pulled-down photo is released would otherwise pop the page too.
 	const close = () => {
+		if (closing.current) return
+		closing.current = true
 		if (router.canGoBack()) router.back()
 		else if (slug) router.replace(hrefs.product(slug))
 	}

@@ -48,6 +48,9 @@ export const appConfig = {
 		recentlyViewedMax: 20,
 		imageMaxZoom: 3,
 		imageDoubleTapZoom: 2,
+		// Pulled a fifth of a small phone down, or flicked down, a photo closes the viewer (pt, pt/s).
+		// `slop` decides paging versus closing: whichever axis the finger passes first.
+		photoDismiss: { distance: 120, velocity: 1000, slop: 12, minScale: 0.85 },
 		// Bounds a photo position taken from a link; galleries are far smaller.
 		maxPhotoIndex: 99,
 		// Mirrors the server's filter limits so a deep link cannot build a request it would reject.

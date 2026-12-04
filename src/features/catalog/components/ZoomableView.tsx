@@ -2,13 +2,26 @@ import { useState, type ReactNode } from 'react'
 import { StyleSheet, type LayoutChangeEvent } from 'react-native'
 import {
 	GestureDetector,
+	useCompetingGestures,
 	usePanGesture,
 	usePinchGesture,
 	useSimultaneousGestures,
 	useTapGesture,
 } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, {
+	useAnimatedStyle,
+	useSharedValue,
+	withSpring,
+	withTiming,
+} from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+
+import { appConfig } from '@/config/app'
+import { useReduceMotion } from '@/theme'
+
+import { photoDragTransform, shouldDismissPhoto } from './photoDismiss'
+
+const { slop } = appConfig.catalog.photoDismiss
 
 export interface ZoomableViewProps {
 	children: ReactNode
@@ -17,19 +30,24 @@ export interface ZoomableViewProps {
 	doubleTapScale: number
 	/** True while zoomed in, so the parent can pause paging between photos. */
 	onZoomChange: (zoomed: boolean) => void
+	/** Called on the JS thread when the photo is pulled down and released past the threshold. */
+	onDismiss: () => void
 }
 
 /**
- * Pinch, pan and double-tap zoom for one photo, on iOS and Android alike. Runs on the UI thread
- * (Reanimated); the photo can never be dragged out of its frame or below its fitted size.
+ * Pinch, pan and double-tap zoom for one photo, and pull down to close while not zoomed. Runs on
+ * the UI thread (Reanimated); the photo can never be dragged out of its frame or below its fit.
  */
 export function ZoomableView({
 	children,
 	maxScale,
 	doubleTapScale,
 	onZoomChange,
+	onDismiss,
 }: ZoomableViewProps) {
 	const [zoomed, setZoomed] = useState(false)
+	const reduceMotion = useReduceMotion()
+	const dragY = useSharedValue(0)
 	const scale = useSharedValue(1)
 	const scaleAtStart = useSharedValue(1)
 	const x = useSharedValue(0)
@@ -103,15 +121,45 @@ export function ZoomableView({
 		},
 	})
 
-	const gesture = useSimultaneousGestures(pinch, pan, doubleTap)
+	// Starts only downward (`activeOffsetY` > 0) and fails if the finger first moves sideways, so the
+	// pager keeps horizontal swipes. One finger only, so a pinch never closes the viewer.
+	const dismiss = usePanGesture({
+		enabled: !zoomed,
+		maxPointers: 1,
+		activeOffsetY: slop,
+		failOffsetX: [-slop, slop],
+		onUpdate: (event) => {
+			'worklet'
+			dragY.value = event.translationY
+		},
+		onDeactivate: (event) => {
+			'worklet'
+			if (!event.canceled && shouldDismissPhoto(event.translationY, event.velocityY)) {
+				scheduleOnRN(onDismiss)
+			} else {
+				dragY.value = withSpring(0)
+			}
+		},
+	})
 
-	const animatedStyle = useAnimatedStyle(() => ({
-		transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
-	}))
+	const zoom = useSimultaneousGestures(pinch, pan, doubleTap)
+	// The first to start wins, so closing never runs alongside a pinch or a double tap.
+	const gesture = useCompetingGestures(dismiss, zoom)
+
+	const animatedStyle = useAnimatedStyle(() => {
+		const drag = photoDragTransform(dragY.value, height.value, reduceMotion)
+		return {
+			transform: [
+				{ translateX: x.value },
+				{ translateY: y.value + drag.offset },
+				{ scale: scale.value * drag.scale },
+			],
+		}
+	})
 
 	const measure = (event: LayoutChangeEvent) => {
-		width.value = event.nativeEvent.layout.width
-		height.value = event.nativeEvent.layout.height
+		width.set(event.nativeEvent.layout.width)
+		height.set(event.nativeEvent.layout.height)
 	}
 
 	return (

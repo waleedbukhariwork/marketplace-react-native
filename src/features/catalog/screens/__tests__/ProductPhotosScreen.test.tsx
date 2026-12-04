@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { router, useLocalSearchParams, type NativeStackNavigationOptions } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import type * as ReactNativeModule from 'react-native'
 import { StyleSheet } from 'react-native'
 
@@ -9,6 +10,7 @@ import type { ProductDetail } from '@/features/catalog/types'
 import { copy } from '@/i18n'
 import { AppError } from '@/lib/errors'
 import { renderWithQueryClient } from '@/test-utils/renderWithQueryClient'
+import { colors } from '@/theme'
 
 import { ProductPhotosScreen } from '../ProductPhotosScreen'
 
@@ -29,6 +31,7 @@ jest.mock('expo-router', () => {
 		useLocalSearchParams: jest.fn(),
 	}
 })
+jest.mock('expo-status-bar', () => ({ StatusBar: jest.fn(() => null) }))
 // Gestures run on the UI thread, which Jest does not have.
 jest.mock('@/features/catalog/components/ZoomableView', () => ({
 	ZoomableView: ({ children }: { children: React.ReactNode }) => children,
@@ -126,4 +129,45 @@ it('keeps the close button when the product is no longer listed', async () => {
 	await fireEvent.press(screen.getByRole('button', { name: copy.common.close }))
 
 	expect(router.back).toHaveBeenCalledTimes(1)
+})
+
+it('closes with the screen reader escape gesture', async () => {
+	await renderScreen({ slug: 'pixel-9' })
+
+	await screen.findByRole('header', { name: '1 / 2' })
+	await fireEvent(screen.getByTestId('photo-viewer'), 'accessibilityEscape')
+
+	expect(router.back).toHaveBeenCalledTimes(1)
+})
+
+it('closes once when a second close arrives while the first is under way', async () => {
+	await renderScreen({ slug: 'pixel-9' })
+
+	await screen.findByRole('header', { name: '1 / 2' })
+	await fireEvent.press(screen.getByRole('button', { name: copy.common.close }))
+	await fireEvent(screen.getByTestId('photo-viewer'), 'accessibilityEscape')
+
+	expect(router.back).toHaveBeenCalledTimes(1)
+})
+
+it('is black with light text and status bar while the system is in light mode', async () => {
+	await renderScreen({ slug: 'pixel-9' })
+
+	await screen.findByRole('header', { name: '1 / 2' })
+	expect(StyleSheet.flatten(screen.getByTestId('photo-viewer').props.style)).toMatchObject({
+		backgroundColor: colors.light.media,
+	})
+	expect(screen.getByText(copy.catalog.product.photos.zoomHint)).toHaveStyle({
+		color: colors.dark.textSecondary,
+	})
+	expect(jest.mocked(StatusBar).mock.calls.at(-1)?.[0]).toEqual({ style: 'light' })
+})
+
+it('keeps the unavailable notice legible on black', async () => {
+	jest.mocked(getProduct).mockResolvedValue(null)
+	await renderScreen({ slug: 'pixel-9' })
+
+	expect(await screen.findByText(copy.catalog.product.unavailableTitle)).toHaveStyle({
+		color: colors.dark.textPrimary,
+	})
 })
