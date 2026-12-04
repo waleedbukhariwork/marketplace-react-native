@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 
 import { emptyFilters } from '@/features/catalog/schemas/catalogSchemas'
+import type { ProductSort } from '@/features/catalog/types'
 import { copy, formatMessage } from '@/i18n'
 
 import type { AppliedFilter } from '../filterLabels'
@@ -11,13 +12,17 @@ const filters = { ...emptyFilters('smartphones', 'redmi'), sort: 'popular' as co
 const chip = (key: string): AppliedFilter => ({ key, label: key, without: () => filters })
 const onOpenFilters = jest.fn()
 
-async function renderToolbar(scopeChips: AppliedFilter[], filterChips: AppliedFilter[]) {
+async function renderToolbar(
+	scopeChips: AppliedFilter[],
+	filterChips: AppliedFilter[],
+	{ productCount = 12, sort = filters.sort }: { productCount?: number; sort?: ProductSort } = {},
+) {
 	await render(
 		<ListingToolbar
-			filters={filters}
+			filters={{ ...filters, sort }}
 			scopeChips={scopeChips}
 			filterChips={filterChips}
-			productCount={12}
+			productCount={productCount}
 			onOpenFilters={onOpenFilters}
 			onChange={jest.fn()}
 			onClearAll={jest.fn()}
@@ -50,5 +55,14 @@ describe('ListingToolbar', () => {
 			formatMessage(f.openHintOne, { sort: 'Best selling' }),
 		)
 		expect(screen.getByText('12 products')).toBeOnTheScreen()
+	})
+
+	it.each([
+		['relevance', 736, '400+ products'],
+		['popular', 736, '736 products'],
+		['relevance', 120, '120 products'],
+	] as const)('under %s, counts %i as %s', async (sort, productCount, text) => {
+		await renderToolbar([], [], { productCount, sort })
+		expect(screen.getByText(text)).toBeOnTheScreen()
 	})
 })

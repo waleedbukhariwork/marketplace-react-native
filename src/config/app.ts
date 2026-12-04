@@ -69,6 +69,8 @@ export const appConfig = {
 		recentMax: 10,
 		// Counts above this are shown as "1,000+": exact large numbers add nothing for buyers.
 		resultCountCap: 1000,
+		// Mirrors the server: relevance pages stop at 400 rows, so a larger count under it reads "400+".
+		relevanceResultCap: 400,
 	},
 	cart: {
 		// Prices and stock change at any time: always revalidated when the cart is shown.

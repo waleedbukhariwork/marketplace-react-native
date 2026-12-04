@@ -6,7 +6,7 @@ import { copy, formatInteger, formatMessage } from '@/i18n'
 import { layout, spacing } from '@/theme'
 
 import type { AppliedFilter } from './filterLabels'
-import type { ProductListFilters } from '../types'
+import type { ProductListFilters, ProductSort } from '../types'
 
 const f = copy.catalog.filters
 
@@ -48,7 +48,7 @@ export function ListingToolbar({
 				/>
 				{productCount !== null ? (
 					<AppText variant='caption' color='textSecondary' style={styles.count}>
-						{productCountText(productCount)}
+						{productCountText(productCount, filters.sort)}
 					</AppText>
 				) : null}
 			</View>
@@ -79,15 +79,19 @@ function openHint(sort: string, count: number): string {
 	return formatMessage(f.openHintCount, { sort, count: formatInteger(count) })
 }
 
-function productCountText(count: number): string {
+function productCountText(count: number, sort: ProductSort): string {
 	const { listing } = copy.catalog
 	if (count === 1) return listing.productCountOne
-	if (count >= appConfig.search.resultCountCap) {
-		return formatMessage(listing.productCountCapped, {
-			count: formatInteger(appConfig.search.resultCountCap),
-		})
-	}
+	const cap = countCap(count, sort)
+	if (cap !== null) return formatMessage(listing.productCountCapped, { count: formatInteger(cap) })
 	return formatMessage(listing.productCount, { count: formatInteger(count) })
+}
+
+// Under relevance the list ends at its cap, so a larger count would promise rows it never shows.
+function countCap(count: number, sort: ProductSort): number | null {
+	const { relevanceResultCap, resultCountCap } = appConfig.search
+	if (sort === 'relevance' && count > relevanceResultCap) return relevanceResultCap
+	return count >= resultCountCap ? resultCountCap : null
 }
 
 const styles = StyleSheet.create({
