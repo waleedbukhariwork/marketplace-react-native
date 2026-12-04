@@ -11,6 +11,7 @@ const palette = {
 	ink100: '#E6E8EC',
 	ink50: '#F4F5F7',
 	white: '#FFFFFF',
+	black: '#000000',
 	blue700: '#1D4ED8',
 	blue600: '#2563EB',
 	blue300: '#93AFFF',
@@ -57,6 +58,9 @@ export interface ThemeColors {
 	warning: string
 	warningSubtle: string
 	focus: string
+	/** Behind full-screen photos, and the header and text over them: the same in both schemes. */
+	media: string
+	onMedia: string
 }
 
 // Text/background pairs meet WCAG AA (>= 4.5:1).
@@ -85,6 +89,8 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 		warning: palette.amber700,
 		warningSubtle: palette.amber50,
 		focus: palette.blue700,
+		media: palette.black,
+		onMedia: palette.white,
 	},
 	dark: {
 		background: palette.ink950,
@@ -110,6 +116,8 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 		warning: palette.amber300,
 		warningSubtle: palette.amber950,
 		focus: palette.blue300,
+		media: palette.black,
+		onMedia: palette.white,
 	},
 }
 
