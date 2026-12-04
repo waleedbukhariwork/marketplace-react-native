@@ -49,6 +49,7 @@ pnpm lint                       # expo lint (ESLint flat config + Prettier)
 pnpm format                     # prettier --write .
 pnpm test                       # Jest
 pnpm check                      # typecheck + lint + test: run before declaring work done
+pnpm ci:local                   # every CI step, on a freshly reset local database (Docker; wipes local data)
 pnpm db:start | db:stop         # local Supabase (Docker)
 pnpm db:reset                   # re-apply migrations + seed to the LOCAL database
 pnpm test:db                    # pgTAP database tests (local)
@@ -287,7 +288,7 @@ Lint and Jest cannot see layout. Before a UI change is done, check each item tha
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and on `main`: `pnpm check` + `pnpm format:check`, then a fresh local Postgres with all migrations, `pnpm test:db` and `pnpm db:types:check`. Keep it green; never skip or weaken a step to merge.
+`.github/workflows/ci.yml` runs on every pull request and on `main`: `pnpm check` + `pnpm format:check`, then a fresh local Postgres with all migrations, `pnpm test:db` and `pnpm db:types:check`. Keep it green; never skip or weaken a step to merge. `pnpm ci:local` runs the same steps locally; run it before any change that touches `supabase/` is called done. `pnpm test:db` alone against a database that has not been reset since the last migration can pass or fail differently from CI.
 
 ## Migrations
 

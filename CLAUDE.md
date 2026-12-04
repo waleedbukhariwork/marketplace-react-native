@@ -19,7 +19,7 @@ AGENTS.md (imported above) is the source of truth. Its **Hard rules** apply to e
 2. Make the smallest change that solves the problem properly, using existing building blocks.
 3. Add or update tests with every behaviour change (Jest; pgTAP for database security).
 4. For UI changes, walk the UI review checklist in AGENTS.md and name what needs a device check.
-5. Before declaring done, run and report real results: `pnpm check` (plus `pnpm test:db` for SQL when Docker is available; otherwise say it was not run).
+5. Before declaring done, run and report real results: `pnpm check` and `pnpm format:check`; for any change under `supabase/`, `pnpm ci:local` (fresh database, as CI). Without Docker, say the database job was not run.
 6. Update docs in the same change when architecture, schema, security or setup changes; add an ADR for decisions.
 7. Never claim external setup (Supabase dashboard, EAS, store accounts) is done. List it as a manual step.
 8. Expo, Supabase and pnpm APIs change: verify against current docs or installed types before use.

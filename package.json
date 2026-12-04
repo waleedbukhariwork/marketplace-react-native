@@ -20,6 +20,7 @@
     "test:watch": "jest --watchAll",
     "test:db": "supabase test db",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "ci:local": "pnpm check && pnpm format:check && pnpm db:reset && pnpm test:db && pnpm db:types:check",
     "db:start": "node -e \"require('node:fs').mkdirSync('supabase/seed-assets/product-images',{recursive:true})\" && supabase start",
     "db:stop": "supabase stop",
     "db:reset": "node -e \"require('node:fs').mkdirSync('supabase/seed-assets/product-images',{recursive:true})\" && supabase db reset",

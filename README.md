@@ -249,6 +249,7 @@ Every command below names the project explicitly with `--remote=$STAGING_REF`, s
 pnpm check         # typecheck, lint (including architecture boundaries) and Jest
 pnpm format:check  # Prettier
 pnpm test:db       # pgTAP security and behaviour tests against local Supabase (Docker)
+pnpm ci:local      # every CI step, on a freshly reset local database (wipes local data)
 pnpm test:watch
 ```
 
