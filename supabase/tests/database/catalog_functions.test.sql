@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(80);
+select plan(95);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('c2010000-0000-0000-0000-000000000001', 'fn-vendor@test.local',
@@ -242,6 +242,40 @@ select is(public.count_products('fn-leaf', p_pta_approved_only => true, p_condit
 select is(public.count_products('fn-no-such-category'), 0, 'an unknown category counts nothing');
 select throws_ok($$ select public.count_products(p_min_rating => 6) $$, '22023', 'invalid filter',
   'the count refuses what the list refuses');
+
+-- One row per filter combination, each small enough for one 50-row page, so the list's length is
+-- its full count; a mismatch names the combination.
+select is(
+  public.count_products(
+    p_category_slug => c.category, p_brand_slugs => c.brands, p_min_price_minor => c.min_price,
+    p_max_price_minor => c.max_price, p_in_stock_only => c.in_stock, p_conditions => c.conditions,
+    p_warranty_types => c.warranties, p_pta_approved_only => c.pta, p_min_rating => c.min_rating,
+    p_specs => c.specs, p_query => c.query),
+  jsonb_array_length(public.list_products(
+    p_category_slug => c.category, p_brand_slugs => c.brands, p_min_price_minor => c.min_price,
+    p_max_price_minor => c.max_price, p_in_stock_only => c.in_stock, p_conditions => c.conditions,
+    p_warranty_types => c.warranties, p_pta_approved_only => c.pta, p_min_rating => c.min_rating,
+    p_specs => c.specs, p_query => c.query, p_limit => 50) -> 'items'),
+  'count_products equals list_products: ' || c.name)
+from (values
+  ('no filters', 'fn-leaf', null::text[], null::bigint, null::bigint, false,
+    null::public.product_condition[], null::public.warranty_type[], false, null::numeric, null::jsonb, null::text),
+  ('brands', 'fn-leaf', '{fn-brand-a}', null, null, false, null, null, false, null, null, null),
+  ('a price range', 'fn-leaf', null, 150000, 250000, false, null, null, false, null, null, null),
+  ('in stock', 'fn-leaf', null, null, null, true, null, null, false, null, null, null),
+  ('conditions', 'fn-leaf', null, null, null, false, '{new,used}', null, false, null, null, null),
+  ('warranty types', 'fn-leaf', null, null, null, false, null, '{seller,brand_official}', false, null, null, null),
+  ('PTA', 'fn-leaf', null, null, null, false, null, null, true, null, null, null),
+  ('minimum rating', 'fn-leaf', null, null, null, false, null, null, false, 4, null, null),
+  ('specs', 'fn-leaf', null, null, null, false, null, null, false, null, '{"fn_ram": ["8"]}', null),
+  ('a query', null, null, null, null, false, null, null, false, null, null, 'zqfmany item 7'),
+  ('a query within a category', 'fn-many', null, null, null, false, null, null, false, null, null, 'zqfmany item 7'),
+  ('a query outside the category', 'fn-leaf', null, null, null, false, null, null, false, null, null, 'zqfmany'),
+  ('a query with a price filter', null, null, null, 40000, true, null, null, false, null, null, 'zqfmany'),
+  ('several filters combined', 'fn-leaf', '{fn-brand-a}', 100000, null, true, '{new,used}', null, false, 4,
+    '{"fn_ram": ["8"]}', null),
+  ('filters that match nothing', 'fn-leaf', null, null, null, false, '{refurbished}', null, true, null, null, null)
+) as c(name, category, brands, min_price, max_price, in_stock, conditions, warranties, pta, min_rating, specs, query);
 
 select is(public.get_product('fn-alpha') ->> 'slug', 'fn-alpha', 'a listed product has a page');
 select is(public.get_product('fn-alpha') -> 'images', '[{"storage_key": "test/fn-a-0", "width": 10, "height": 10, "alt_text": "Front", "placeholder_color": null, "variant_id": null}]'::jsonb,
