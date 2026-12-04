@@ -4,8 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { PaginatedList } from '@/components/shared/PaginatedList'
 import { ScreenHeader } from '@/components/shared/ScreenHeader'
-import { AppText, Button, Column, EmptyState } from '@/components/ui'
+import { AppText, Button } from '@/components/ui'
 import { routes } from '@/config/routes'
+import { SignInPrompt } from '@/features/auth/components/SignInPrompt'
 import { useAppRoute } from '@/features/auth/hooks/useAppRoute'
 import { ProductGridSkeleton } from '@/features/catalog/components/ProductGridSkeleton'
 import { ProductTile } from '@/features/catalog/components/ProductTile'
@@ -44,22 +45,10 @@ function GuestWishlist() {
 	return (
 		<View style={styles.padded}>
 			<ScreenHeader title={t.title} />
-			<EmptyState
+			<SignInPrompt
 				icon={{ ios: 'heart', android: 'favorite_border', web: 'favorite_border' }}
 				title={t.guestTitle}
 				description={t.guestDescription}
-				action={
-					<Column gap='sm'>
-						<Button label={t.signIn} onPress={() => router.push(routes.signIn)} />
-						<Button
-							label={t.createAccount}
-							variant='secondary'
-							onPress={() =>
-								router.push({ pathname: routes.signUp, params: { accountType: 'customer' } })
-							}
-						/>
-					</Column>
-				}
 			/>
 		</View>
 	)

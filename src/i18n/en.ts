@@ -493,8 +493,6 @@ export const en = {
 		guestTitle: 'Keep a list of what you like',
 		guestDescription:
 			'Sign in to save products, see when their price drops and add them to your cart in one tap.',
-		signIn: 'Sign in',
-		createAccount: 'Create account',
 		savedCount: '{count} saved',
 		savedCountOne: '1 saved',
 		chooseOptions: 'Choose options',

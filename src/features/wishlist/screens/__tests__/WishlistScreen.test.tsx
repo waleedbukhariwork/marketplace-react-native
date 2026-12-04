@@ -73,7 +73,7 @@ describe('WishlistScreen', () => {
 		await renderWithQueryClient(<WishlistScreen />)
 
 		expect(screen.getByText(t.guestTitle)).toBeOnTheScreen()
-		await fireEvent.press(screen.getByRole('button', { name: t.signIn }))
+		await fireEvent.press(screen.getByRole('button', { name: copy.account.signIn }))
 		expect(router.push).toHaveBeenCalledWith(routes.signIn)
 		expect(listWishlist).not.toHaveBeenCalled()
 		expect(listWishlistIds).not.toHaveBeenCalled()
