@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 import { Modal, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { AppText, IconButton } from '@/components/ui'
-import { copy } from '@/i18n'
+import { AppText, CloseButton } from '@/components/ui'
 import { layout, spacing, useThemedStyles, type Theme } from '@/theme'
 
 export interface SheetModalProps {
@@ -22,11 +21,7 @@ export function SheetModal({ title, onClose, children }: SheetModalProps) {
 					<AppText variant='headline' accessibilityRole='header' style={styles.title}>
 						{title}
 					</AppText>
-					<IconButton
-						icon={{ ios: 'xmark', android: 'close', web: 'close' }}
-						accessibilityLabel={copy.common.close}
-						onPress={onClose}
-					/>
+					<CloseButton onPress={onClose} />
 				</View>
 				{children}
 			</SafeAreaView>

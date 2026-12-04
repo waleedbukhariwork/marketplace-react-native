@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router'
 
 import { useStackScreenOptions } from '@/components/shared/useStackScreenOptions'
-import { AuthModalCloseButton } from '@/features/auth/components/AuthModalCloseButton'
+import { CloseButton } from '@/components/ui'
 import { useAuthModal } from '@/features/auth/hooks/useAuthModal'
 
 // Presented as a modal over the shop. The first screen gets a close button; later ones go back.
@@ -12,7 +12,7 @@ export default function AuthLayout() {
 		<Stack
 			screenOptions={({ route, navigation }) =>
 				navigation.getState()?.routes[0]?.key === route.key
-					? { ...stackOptions, headerLeft: () => <AuthModalCloseButton onPress={close} /> }
+					? { ...stackOptions, headerLeft: () => <CloseButton onPress={close} /> }
 					: stackOptions
 			}
 		>
